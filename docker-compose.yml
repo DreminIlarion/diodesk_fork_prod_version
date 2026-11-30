@@ -29,21 +29,22 @@ services:
       timeout: 3s
       retries: 3
 
-  maildev:
-    image: maildev/maildev
-    environment:
-      - TZ=Asia/Yekaterinburg
-      - MAILDEV_WEB_PORT=1080
-      - MAILDEV_SMTP_PORT=1025
-    ports:
-      - "8081:1080"
-      - "1026:1025"
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "1m"
+  # maildev:
+  #   image: maildev/maildev
+  #   environment:
+  #     - TZ=Asia/Yekaterinburg
+  #     - MAILDEV_WEB_PORT=1080
+  #     - MAILDEV_SMTP_PORT=1025
+  #   ports:
+  #     - "8081:1080"
+  #     - "1026:1025"
+  #   logging:
+  #     driver: "json-file"
+  #     options:
+  #       max-size: "1m"
+  #   restart: unless-stopped
 
-  
+
 
   languagetool:
     image: erikvl87/languagetool:latest
@@ -59,6 +60,7 @@ services:
 
   rabbitmq:
     image: rabbitmq:4.3-management-alpine
+    restart: unless-stopped
     ports:
       - "5673:5672"
       - "15673:15672"
@@ -121,11 +123,11 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-     
+
       languagetool:
         condition: service_healthy
-      rabbitmq:                          
-        condition: service_healthy       
+      rabbitmq:
+        condition: service_healthy
 
   frontend:
     build:
@@ -210,7 +212,7 @@ services:
     command: -config.file=/etc/loki/config.yml
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3100/ready"]
-      interval: 30s
+      interval: 30sо
       timeout: 10s
       retries: 3
 

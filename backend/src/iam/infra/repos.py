@@ -54,7 +54,7 @@ class SqlUserRepository(SqlAlchemyRepository[User, UserOrm]):
     model_mapper = UserMapper
 
     def _apply_user_filters(
-            self, stmt: Select[tuple[UserOrm]], filters: UserFilters
+        self, stmt: Select[tuple[UserOrm]], filters: UserFilters
     ) -> Select[tuple[UserOrm]]:
         if filters.roles is not None and filters.roles:
             roles_as_strings: list[str] = [role.value for role in filters.roles]
@@ -71,7 +71,7 @@ class SqlUserRepository(SqlAlchemyRepository[User, UserOrm]):
 
     @override
     async def paginate(
-            self, pagination: Pagination, filters: UserFilters | None = None
+        self, pagination: Pagination, filters: UserFilters | None = None
     ) -> Page[User]:
         stmt = select(self.model)
 
@@ -111,17 +111,10 @@ class SqlUserRepository(SqlAlchemyRepository[User, UserOrm]):
         if active_only:
             stmt = stmt.where(self.model.is_active.is_(True))
 
-        stmt = (
-            stmt
-            .order_by(self.model.full_name.asc().nulls_last())
-            .limit(limit)
-        )
+        stmt = stmt.order_by(self.model.full_name.asc().nulls_last()).limit(limit)
         models = (await self.session.execute(stmt)).scalars().all()
 
-        return [
-            self.model_mapper.to_entity(model)
-            for model in models
-        ]
+        return [self.model_mapper.to_entity(model) for model in models]
 
     async def get_customer_admins(self, counterparty_id: UUID) -> list[User]:
         stmt = select(self.model).where(
@@ -185,9 +178,9 @@ class SqlInvitationRepository(SqlAlchemyRepository[Invitation, InvitationOrm]):
         stmt = (
             select(self.model)
             .where(
-                (self.model.email == email.value) &
-                (self.model.granted_roles.contains(list(roles))) &
-                (self.model.is_used.is_(False))
+                (self.model.email == email.value)
+                & (self.model.granted_roles.contains(list(roles)))
+                & (self.model.is_used.is_(False))
             )
             .limit(1)
         )

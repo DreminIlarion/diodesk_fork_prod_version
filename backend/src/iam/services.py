@@ -80,12 +80,12 @@ def build_invitation_mail(invitation: Invitation) -> dict[str, Any]:
 
 class AuthService:
     def __init__(
-            self,
-            uow: UnitOfWork,
-            user_repo: UserRepository,
-            invitation_repo: InvitationRepository,
-            counterparty_repo: CounterpartyRepository,
-            token_store: TokenStore,
+        self,
+        uow: UnitOfWork,
+        user_repo: UserRepository,
+        invitation_repo: InvitationRepository,
+        counterparty_repo: CounterpartyRepository,
+        token_store: TokenStore,
     ) -> None:
         self.uow = uow
         self.user_repo = user_repo
@@ -111,9 +111,7 @@ class AuthService:
         if invitation.contact_person_id is not None:
             if invitation.counterparty_id is None:
                 raise InvariantViolationError("Contact person requires a counterparty")
-            counterparty = await self.counterparty_repo.read_for_update(
-                invitation.counterparty_id
-            )
+            counterparty = await self.counterparty_repo.read_for_update(invitation.counterparty_id)
             if counterparty is None:
                 raise NotFoundError("Counterparty not found")
 
@@ -147,23 +145,24 @@ class AuthService:
             raise UnauthorizedError(f"User not found by email - {email}")
 
         if (
-                not await verify_password_async(password, user.password_hash.get_hashed_value()) or
-                not user.is_active
+            not await verify_password_async(password, user.password_hash.get_hashed_value())
+            or not user.is_active
         ):
             raise UnauthorizedError("Invalid password or user is not active")
 
         return create_tokens_for_user(user)
 
     async def refresh_tokens(self, refresh_token: str) -> Tokens:
-        """
-        Обновление пары токенов с ротацией.
-        """
+        """Обновление пары токенов с ротацией."""
 
         payload = validate_token(refresh_token)
         user_id, jti, exp = payload.get("sub"), payload.get("jti"), payload.get("exp", 0)
 
-        if jti is None and user_id is None:
+        if payload.get("type") != "refresh" or jti is None or user_id is None or not exp:
             raise UnauthorizedError("Refresh token is invalid or expired")
+
+        if await self.token_store.is_revoked(jti):
+            raise UnauthorizedError("Refresh token has been revoked")
 
         user = await self.user_repo.read(user_id)
         if user is None or not user.is_active:
@@ -172,7 +171,10 @@ class AuthService:
             )
             raise UnauthorizedError("User is not active")
 
-        await self.token_store.revoke(jti, user_id=user_id, exp=exp, reason="refresh_tokens")
+        if not await self.token_store.revoke(
+            jti, user_id=user_id, exp=exp, reason="refresh_tokens"
+        ):
+            raise UnauthorizedError("Refresh token has been revoked or expired")
 
         return create_tokens_for_user(user)
 
@@ -209,12 +211,12 @@ class AuthService:
 
 class InvitationService:
     def __init__(
-            self,
-            uow: UnitOfWork,
-            invitation_repo: InvitationRepository,
-            counterparty_repo: CounterpartyRepository,
-            mail_sender: MailSender,
-            event_publisher: EventPublisher,
+        self,
+        uow: UnitOfWork,
+        invitation_repo: InvitationRepository,
+        counterparty_repo: CounterpartyRepository,
+        mail_sender: MailSender,
+        event_publisher: EventPublisher,
     ) -> None:
         self.uow = uow
         self.invitation_repo = invitation_repo
@@ -223,13 +225,18 @@ class InvitationService:
         self.event_publisher = event_publisher
 
     async def create(
-            self, data: InvitationCreate, current_subject: Subject
+        self,
+        data: InvitationCreate,
+        current_subject: Subject,
     ) -> InvitationResponse:
         """
         Создаёт приглашение + публикует событие для отправки на почту.
         """
 
-        permission = can_create_invitation(subject=current_subject)
+        permission = can_create_invitation(
+            subject=current_subject,
+            granted_roles=data.granted_roles,
+        )
         if not permission.allowed:
             raise PermissionDeniedError(permission.reason)
 
@@ -293,7 +300,9 @@ class InvitationService:
 
         logger.info(
             "Invitation sent: %s -> %s (%s)",
-            invitation.invited_by, invitation.email, "; ".join(invitation.granted_roles)
+            invitation.invited_by,
+            invitation.email,
+            "; ".join(invitation.granted_roles),
         )
 
     async def revoke_invitation(self, invitation_id: UUID, current_subject: Subject) -> None:
@@ -306,7 +315,8 @@ class InvitationService:
         permission = can_revoke_invitation(subject=current_subject, invitation=invitation)
         if not permission.allowed:
             raise PermissionDeniedError(permission.reason)
-
+        if invitation.is_used:
+            raise InvariantViolationError("Cannot revoke an already accepted invitation")
         await self.invitation_repo.delete(invitation_id)
         await self.uow.commit()
         logger.info("Invitation deleted successfully")

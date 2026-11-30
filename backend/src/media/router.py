@@ -25,10 +25,12 @@ router = APIRouter(prefix="/attachments", tags=["Медиа контент"])
     description="""\
     Создаёт подписанный URL на стороне хранилища (S3)
     для прямой загрузки файла с клиентской части.
-    """
+    """,
 )
 async def create_presigned_upload_url(
-        request: PresignedUploadRequest, service: AttachmentServiceDep,
+    _current_user: CurrentUserDep,
+    request: PresignedUploadRequest,
+    service: AttachmentServiceDep,
 ) -> PresignedUploadResponse:
     return await service.create_presigned_upload_url(request)
 
@@ -37,10 +39,12 @@ async def create_presigned_upload_url(
     path="/confirm-upload",
     status_code=status.HTTP_201_CREATED,
     response_model=AttachmentResponse,
-    summary="Подтвердить загрузку и создать вложение"
+    summary="Подтвердить загрузку и создать вложение",
 )
 async def confirm_upload(
-        current_user: CurrentUserDep, request: ConfirmUploadRequest, service: AttachmentServiceDep
+    current_user: CurrentUserDep,
+    request: ConfirmUploadRequest,
+    service: AttachmentServiceDep,
 ) -> AttachmentResponse:
     return await service.confirm_upload(request, uploaded_by=current_user.id)
 
@@ -49,10 +53,12 @@ async def confirm_upload(
     path="/{attachment_id}/presigned-download",
     status_code=status.HTTP_200_OK,
     response_model=PresignedDownloadResponse,
-    summary="Получить presigned URL для скачивания"
+    summary="Получить presigned URL для скачивания",
 )
 async def get_presigned_download_url(
-        attachment_id: UUID, service: AttachmentServiceDep
+    _current_user: CurrentUserDep,
+    attachment_id: UUID,
+    service: AttachmentServiceDep,
 ) -> PresignedDownloadResponse:
     return await service.create_presigned_download_url(attachment_id)
 
@@ -61,9 +67,13 @@ async def get_presigned_download_url(
     path="/{attachment_id}",
     status_code=status.HTTP_200_OK,
     response_model=AttachmentResponse,
-    summary="Получение информации и файле"
+    summary="Получение информации и файле",
 )
-async def get_attachment(attachment_id: UUID, repository: AttachmentRepoDep) -> AttachmentResponse:
+async def get_attachment(
+    attachment_id: UUID,
+    repository: AttachmentRepoDep,
+    _current_user: CurrentUserDep,
+) -> AttachmentResponse:
     attachment = await repository.read(attachment_id)
     if attachment is None:
         raise NotFoundError(f"Attachment with ID {attachment_id} not found")
@@ -73,13 +83,15 @@ async def get_attachment(attachment_id: UUID, repository: AttachmentRepoDep) -> 
 @router.delete(
     path="/{attachment_id}",
     status_code=status.HTTP_204_NO_CONTENT,
-    summary="Удалить файл (Soft-delete)"
+    summary="Удалить файл (Soft-delete)",
 )
 async def delete_attachment(
+    _current_user: CurrentUserDep,
     attachment_id: UUID,
     service: AttachmentServiceDep,
 ) -> None:
     await service.delete_attachment(attachment_id)
+
 
 """
 @router.get(
