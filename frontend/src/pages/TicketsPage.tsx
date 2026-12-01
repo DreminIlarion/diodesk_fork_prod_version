@@ -128,6 +128,10 @@ function toItems<T>(res: any): T[] {
   return [];
 }
 
+function sameStringArray(a: string[], b: string[]) {
+  return a.length === b.length && a.every((value, index) => value === b[index]);
+}
+
 /* ═══ ИНТЕРФЕЙСЫ ═══ */
 
 interface DropdownOption {
@@ -1469,18 +1473,18 @@ export default function TicketsPage() {
 
   const navigate = useNavigate();
   const { user } = useAuthStore();
-  const [searchParams] = useSearchParams();
-  const getMultiParam = useCallback(
-    (key: string) => {
-      const all = searchParams.getAll(key).map((x) => x.trim()).filter(Boolean);
-      if (all.length > 0) return all;
+const [searchParams, setSearchParams] = useSearchParams();
+const lastSyncedQueryRef = useRef(searchParams.toString());
 
-      // на случай если кто-то передаст CSV: status=open,in_progress
-      const csv = searchParams.get(key);
-      return csv ? csv.split(',').map((x) => x.trim()).filter(Boolean) : [];
-    },
-    [searchParams],
-  );
+const getMultiParam = useCallback(
+  (key: string) =>
+    searchParams
+      .getAll(key)
+      .flatMap((value) => value.split(','))
+      .map((value) => value.trim())
+      .filter(Boolean),
+  [searchParams],
+);
 
   const [stats, setStats] = useState({
     total: 0,
@@ -1671,9 +1675,18 @@ export default function TicketsPage() {
     });
   }, []);
   /* ── State ── */
-  const initialSearch = searchParams.get('search') || '';
-  const initialStatus = getMultiParam('status');
-  const initialPriority = searchParams.get('priority') || '';
+const initialSearch = searchParams.get('search') || '';
+const initialStatus = getMultiParam('status');
+const initialPriority = searchParams.get('priority') || '';
+const initialType =
+  searchParams.get('ticket_type') || searchParams.get('type') || '';
+const initialCounterparty = searchParams.get('counterparty_id') || '';
+const initialProjects = getMultiParam('project_id');
+const initialStages = getMultiParam('stage_id');
+const initialAssignee = searchParams.get('assignee_id') || '';
+const initialReporter = searchParams.get('reporter_id') || '';
+const initialDateFrom = searchParams.get('created_after') || '';
+const initialDateTo = searchParams.get('created_before') || '';
 
   const [tickets, setTickets] = useState<TicketListItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1684,20 +1697,20 @@ export default function TicketsPage() {
   const [search, setSearch] = useState(initialSearch);
   const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
 
-  const [statusFilter, setStatusFilter] = useState<string[]>(initialStatus);
-  const [priorityFilter, setPriorityFilter] = useState(initialPriority);
-  const [typeFilter, setTypeFilter] = useState('');
-  const [counterpartyFilter, setCounterpartyFilter] = useState('');
-  const [projectFilter, setProjectFilter] = useState<string[]>([]);
-  const [stageFilter, setStageFilter] = useState<string[]>([]);
+const [statusFilter, setStatusFilter] = useState<string[]>(initialStatus);
+const [priorityFilter, setPriorityFilter] = useState(initialPriority);
+const [typeFilter, setTypeFilter] = useState(initialType);
+const [counterpartyFilter, setCounterpartyFilter] = useState(initialCounterparty);
+const [projectFilter, setProjectFilter] = useState<string[]>(initialProjects);
+const [stageFilter, setStageFilter] = useState<string[]>(initialStages);
+const [assigneeFilter, setAssigneeFilter] = useState(initialAssignee);
+const [reporterFilter, setReporterFilter] = useState(initialReporter);
+const [dateFrom, setDateFrom] = useState(initialDateFrom);
+const [dateTo, setDateTo] = useState(initialDateTo);
 
   const [projectStages, setProjectStages] = useState<ProjectStageResponse[]>([]);
 
   const [loadingStages, setLoadingStages] = useState(false);
-  const [assigneeFilter, setAssigneeFilter] = useState('');
-  const [reporterFilter, setReporterFilter] = useState('');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
 
   const [showFilters, setShowFilters] = useState(false);
 
@@ -1735,20 +1748,120 @@ export default function TicketsPage() {
   const initialPage = parseInt(searchParams.get('page') || '1', 10) || 1;
   const [page, setPage] = useState(initialPage);
 
-  // 2. Синхронизация page с URL
-  useEffect(() => {
-    const params = new URLSearchParams(searchParams);
-    if (page > 1) {
-      params.set('page', String(page));
-    } else {
-      params.delete('page');
-    }
-    const qs = params.toString();
-    const target = qs ? `/tickets?${qs}` : '/tickets';
-    if (window.location.pathname + window.location.search !== target) {
-      navigate(target, { replace: true });
-    }
-  }, [page, searchParams, navigate]);
+// Синхронизация всех фильтров и страницы с URL
+useEffect(() => {
+  const currentQuery = searchParams.toString();
+
+  // URL изменился извне — например, при переходе назад/вперёд.
+  // Восстанавливаем фильтры из URL.
+  if (lastSyncedQueryRef.current !== currentQuery) {
+    lastSyncedQueryRef.current = currentQuery;
+
+    const urlSearch = searchParams.get('search') || '';
+    const urlStatus = getMultiParam('status');
+    const urlPriority = searchParams.get('priority') || '';
+    const urlType =
+      searchParams.get('ticket_type') || searchParams.get('type') || '';
+    const urlCounterparty = searchParams.get('counterparty_id') || '';
+    const urlProjects = getMultiParam('project_id');
+    const urlStages = getMultiParam('stage_id');
+    const urlAssignee = searchParams.get('assignee_id') || '';
+    const urlReporter = searchParams.get('reporter_id') || '';
+    const urlDateFrom = searchParams.get('created_after') || '';
+    const urlDateTo = searchParams.get('created_before') || '';
+    const parsedPage = parseInt(searchParams.get('page') || '1', 10);
+    const urlPage = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+
+    setSearch((prev) => (prev === urlSearch ? prev : urlSearch));
+    setDebouncedSearch((prev) =>
+      prev === urlSearch ? prev : urlSearch,
+    );
+    setStatusFilter((prev) =>
+      sameStringArray(prev, urlStatus) ? prev : urlStatus,
+    );
+    setPriorityFilter((prev) =>
+      prev === urlPriority ? prev : urlPriority,
+    );
+    setTypeFilter((prev) => (prev === urlType ? prev : urlType));
+    setCounterpartyFilter((prev) =>
+      prev === urlCounterparty ? prev : urlCounterparty,
+    );
+    setProjectFilter((prev) =>
+      sameStringArray(prev, urlProjects) ? prev : urlProjects,
+    );
+    setStageFilter((prev) =>
+      sameStringArray(prev, urlStages) ? prev : urlStages,
+    );
+    setAssigneeFilter((prev) =>
+      prev === urlAssignee ? prev : urlAssignee,
+    );
+    setReporterFilter((prev) =>
+      prev === urlReporter ? prev : urlReporter,
+    );
+    setDateFrom((prev) => (prev === urlDateFrom ? prev : urlDateFrom));
+    setDateTo((prev) => (prev === urlDateTo ? prev : urlDateTo));
+    setPage((prev) => (prev === urlPage ? prev : urlPage));
+
+    return;
+  }
+
+  // Фильтры изменились в интерфейсе — записываем их в URL.
+  const next = new URLSearchParams(searchParams);
+
+  const setSingleParam = (key: string, value: string) => {
+    if (value) next.set(key, value);
+    else next.delete(key);
+  };
+
+  const setMultiParam = (key: string, values: string[]) => {
+    next.delete(key);
+    values
+      .map((value) => value.trim())
+      .filter(Boolean)
+      .forEach((value) => next.append(key, value));
+  };
+
+  setSingleParam('search', search.trim());
+  setMultiParam('status', statusFilter);
+  setSingleParam('priority', priorityFilter);
+
+  // ticket_type — основное имя параметра; type удаляем как старый вариант.
+  next.delete('type');
+  setSingleParam('ticket_type', typeFilter);
+
+  setSingleParam('counterparty_id', counterpartyFilter);
+  setMultiParam('project_id', projectFilter);
+  setMultiParam('stage_id', stageFilter);
+  setSingleParam('assignee_id', assigneeFilter);
+  setSingleParam('reporter_id', reporterFilter);
+  setSingleParam('created_after', dateFrom);
+  setSingleParam('created_before', dateTo);
+  setSingleParam('page', page > 1 ? String(page) : '');
+
+  const nextQuery = next.toString();
+
+  if (nextQuery !== currentQuery) {
+    // Помечаем обновление, чтобы не принять собственную запись за внешний переход.
+    lastSyncedQueryRef.current = nextQuery;
+    setSearchParams(next, { replace: true });
+  }
+}, [
+  searchParams,
+  setSearchParams,
+  getMultiParam,
+  page,
+  search,
+  statusFilter,
+  priorityFilter,
+  typeFilter,
+  counterpartyFilter,
+  projectFilter,
+  stageFilter,
+  assigneeFilter,
+  reporterFilter,
+  dateFrom,
+  dateTo,
+]);
 
   // 3. Сохранение состояния
   const saveScrollState = useCallback((ticketId?: string) => {
@@ -1804,20 +1917,6 @@ export default function TicketsPage() {
   }, [isClientUser]);
 
 
-  useEffect(() => {
-    const spSearch = searchParams.get('search') || '';
-    const spStatus = getMultiParam('status');
-    const spPriority = searchParams.get('priority') || '';
-    const spPage = parseInt(searchParams.get('page') || '1', 10) || 1;
-
-    setSearch(spSearch);
-    setDebouncedSearch(spSearch);
-
-    setStatusFilter(spStatus);
-    setPriorityFilter(spPriority);
-
-    setPage(spPage); // ✅ вместо setPage(1)
-  }, [searchParams, getMultiParam]);
 
   /* ── Загрузка справочников при открытии фильтров ── */
   useEffect(() => {
@@ -2204,7 +2303,7 @@ export default function TicketsPage() {
         </div>
         <button
           type="button"
-          onClick={() => navigate('/tickets/new')}
+          onClick={() => navigate(-1)}
           className="create-ticket-btn"
         >
           <span className="create-ticket-btn__trace" aria-hidden="true">
