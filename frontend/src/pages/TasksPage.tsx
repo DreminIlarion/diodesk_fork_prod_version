@@ -4196,20 +4196,30 @@ export default function TasksPage() {
     ['admin', 'support_manager', 'support_agent', 'executor'].includes(r),
   );
 
-  const [mode, setMode] = useState<CtxMode>(() => {
-    if (up) return 'project';
-    if (ua) return 'assignee';
-    if (ut) return 'ticket';
-    return 'my';
-  });
+  const mode = (searchParams.get('mode') as CtxMode)
+    ?? (up ? 'project' : ua ? 'assignee' : ut ? 'ticket' : 'my');
+  const setMode = (m: CtxMode) => setFilter({ mode: m === 'my' ? null : m });
 
-    const [selP, setSelP] = useState(up ?? '');
-  const [selA, setSelA] = useState(ua ?? '');
-  const [selT, setSelT] = useState(ut ?? '');
-  const [selStage, setSelStage] = useState<string>('');
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const selP = searchParams.get('project_id') ?? '';
+  const selA = searchParams.get('assignee_id') ?? '';
+  const selT = searchParams.get('ticket_id') ?? '';
+  const selStage = searchParams.get('stage_id') ?? '';
   const [projectStages, setProjectStages] = useState<any[]>([]);
   const [loadingStages, setLoadingStages] = useState(false);
   const [selTLabel, setSelTLabel] = useState('');
+
+  const setFilter = useCallback((patch: Record<string, string | null>) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      Object.entries(patch).forEach(([k, v]) => {
+        if (v === null || v === '') next.delete(k);
+        else next.set(k, v);
+      });
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
   const ticketLabelsRef = useRef<Record<string, string>>({});
   const ticketNumbersRef = useRef<Record<string, string>>({});
 
@@ -4283,9 +4293,18 @@ export default function TasksPage() {
     };
   }, []);
 
-  const [q, setQ] = useState('');
-  const [fp, setFp] = useState<TaskPriority[]>([]);
-  const [fo, setFo] = useState(false);
+  const q = searchParams.get('q') ?? '';
+  const fp = (searchParams.get('priorities')?.split(',').filter(Boolean) ?? []) as TaskPriority[];
+  const fo = searchParams.get('overdue') === '1';
+  const setQ = (v: string) => setFilter({ q: v });
+  const setFp = (v: TaskPriority[] | ((prev: TaskPriority[]) => TaskPriority[])) => {
+    const next = typeof v === 'function' ? v(fp) : v;
+    setFilter({ priorities: next.join(',') || null });
+  };
+  const setFo = (v: boolean | ((prev: boolean) => boolean)) => {
+    const next = typeof v === 'function' ? v(fo) : v;
+    setFilter({ overdue: next ? '1' : null });
+  };
   const [sf, setSf] = useState(false);
 
   const [view, setView] = useState<TaskViewItem | null>(null);
@@ -4305,8 +4324,8 @@ export default function TasksPage() {
   const [completeLd, setCompleteLd] = useState(false);
   const [profileUser, setProfileUser] = useState<SimpleUser | CounterpartyCustomer | null>(null);
 
-  const [viewMode, setViewMode] = useState<ViewMode>('kanban');
-
+    const viewMode = (searchParams.get('view') ?? 'kanban') as ViewMode;
+  const setViewMode = (v: ViewMode) => setFilter({ view: v === 'kanban' ? null : v });
   const fpR = useRef(fp);
   const foR = useRef(fo);
   fpR.current = fp;
@@ -4316,11 +4335,7 @@ export default function TasksPage() {
     if (shouldCreate && ut) setCreate('backlog');
   }, [shouldCreate, ut]);
 
-    useEffect(() => {
-    if (up) setMode('project');
-    else if (ua) setMode('assignee');
-    else if (ut) setMode('ticket');
-  }, [up, ua, ut]);
+
 
   // Загрузка этапов при выборе проекта
   useEffect(() => {
@@ -5027,10 +5042,7 @@ export default function TasksPage() {
                   {hf && (
                     <div className="border-t border-[var(--border-color)] pt-2">
                       <button
-                        onClick={() => {
-                          setFp([]);
-                          setFo(false);
-                        }}
+                         onClick={() => setFilter({ priorities: null, overdue: null })}
                         className="w-full text-center text-sm font-medium text-[var(--accent)] hover:underline"
                       >
                         Сбросить
@@ -5083,36 +5095,39 @@ export default function TasksPage() {
                     {mode === 'project' && (
             <div className="flex items-center gap-2 flex-wrap">
               <div className="w-72">
-                <AsyncDD
-                  value={selP}
-                  onChange={setSelP}
-                  loadFn={ldProjAsync}
-                  placeholder="Выберите проект"
-                  icon={FolderOpen}
-                />
+<AsyncDD
+  value={selP}
+  onChange={(v) => setFilter({ project_id: v || null, stage_id: null })}
+  loadFn={ldProjAsync}
+  placeholder="Выберите проект"
+  icon={FolderOpen}
+/>
               </div>
 
               {selP && (
                 <div className="w-64">
+
+
                   <SelectDD
-                    value={selStage}
-                    onChange={setSelStage}
-                    options={projectStages.map((s: any) => ({
-                      value: s.id,
-                      label: `${s.execution_order}. ${s.name}`,
-                      sublabel: STAGE_STATUS_LABEL[s.status] ?? s.status,
-                    }))}
-                    placeholder={
+  value={selStage}
+  onChange={(v) => setFilter({ stage_id: v || null })}
+  options={projectStages.map((s: any) => ({
+    value: s.id,
+    label: `${s.execution_order}. ${s.name}`,
+    sublabel: STAGE_STATUS_LABEL[s.status] ?? s.status,
+  }))}
+  placeholder={
                       loadingStages
                         ? 'Загрузка...'
                         : projectStages.length === 0
                           ? 'В проекте нет этапов'
                           : 'Все этапы'
                     }
-                    icon={Milestone}
-                    searchable
-                    disabled={loadingStages || projectStages.length === 0}
-                  />
+  icon={Milestone}
+  searchable
+  disabled={loadingStages || projectStages.length === 0}
+/>
+                  
                 </div>
               )}
 
@@ -5134,17 +5149,17 @@ export default function TasksPage() {
           {mode === 'ticket' && (
             <div className="flex items-center gap-2">
               <div className="w-80">
-                <AsyncDD
-                  value={selT}
-                  onChange={(v) => {
-                    setSelT(v);
-                    setSelTLabel(v ? ticketLabelsRef.current[v] ?? '' : '');
-                  }}
-                  loadFn={ldTicketsAsync}
-                  placeholder="Выберите заявку"
-                  icon={Ticket}
-                  wide
-                />
+              <AsyncDD
+  value={selT}
+  onChange={(v) => {
+    setFilter({ ticket_id: v || null });
+    setSelTLabel(v ? ticketLabelsRef.current[v] ?? '' : '');
+  }}
+  loadFn={ldTicketsAsync}
+  placeholder="Выберите заявку"
+  icon={Ticket}
+  wide
+/>
               </div>
 
               {selT && ticketNumbersRef.current[selT] && (
@@ -5165,13 +5180,13 @@ export default function TasksPage() {
           {mode === 'assignee' && (
             <div className="flex items-center gap-2">
               <div className="w-72">
-                <AsyncDD
-                  value={selA}
-                  onChange={setSelA}
-                  loadFn={ldAssAsync}
-                  placeholder="Выберите исполнителя"
-                  icon={UserCheck}
-                />
+<AsyncDD
+  value={selA}
+  onChange={(v) => setFilter({ assignee_id: v || null })}
+  loadFn={ldAssAsync}
+  placeholder="Выберите исполнителя"
+  icon={UserCheck}
+/>
               </div>
 
               {selA && (() => {

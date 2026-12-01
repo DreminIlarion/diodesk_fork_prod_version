@@ -124,6 +124,7 @@ class TaskUpdate(BaseModel):
     )
     actual_hours: NonNegativeFloat | None = Field(None, description="Фактические трудозатраты (часы)")
     due_date: date | None = Field(None, description="Срок выполнения (deadline)")
+    stage_id: UUID | None = Field(None, description="Этап проекта")
 
 
 class TaskViewResponse(BaseModel):

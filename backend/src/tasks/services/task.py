@@ -217,6 +217,17 @@ class TaskService:
         if not permission.allowed:
             raise PermissionDeniedError(permission.reason)
 
+        # Валидация stage_id (как в create)
+        if data.stage_id is not None:
+            project_id = data.project_id if hasattr(data, "project_id") else task.project_id
+            if project_id is None:
+                raise InvalidStateError("Stage cannot be specified without project")
+            project = await get_or_raise_404(self.project_repo.read, project_id, Project)
+            if project.find_stage(data.stage_id) is None:
+                raise NotFoundError(
+                    f"Stage with ID {data.stage_id} does not exist in project {project_id}"
+                )
+
         task.edit(
             title=data.title,
             description=data.description,
@@ -224,6 +235,7 @@ class TaskService:
             story_points=data.story_points,
             estimated_hours=data.estimated_hours,
             due_date=data.due_date,
+            stage_id=data.stage_id,
         )
 
         if data.actual_hours is not None:
