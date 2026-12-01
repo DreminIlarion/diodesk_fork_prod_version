@@ -4158,14 +4158,26 @@ function DetailModal({
 
 export default function TasksPage() {
   const navigate = useNavigate();
-  const [sp] = useSearchParams();
   const { user } = useAuthStore();
   const { toast } = useToast();
 
-  const up = sp.get('project_id');
-  const ua = sp.get('assignee_id');
-  const ut = sp.get('ticket_id');
-  const shouldCreate = sp.get('create') === '1';
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const setFilter = useCallback((patch: Record<string, string | null>) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      Object.entries(patch).forEach(([k, v]) => {
+        if (v === null || v === '') next.delete(k);
+        else next.set(k, v);
+      });
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
+
+  const up = searchParams.get('project_id');
+  const ua = searchParams.get('assignee_id');
+  const ut = searchParams.get('ticket_id');
+  const shouldCreate = searchParams.get('create') === '1';
 
   const boardScrollRef = useRef<HTMLDivElement>(null);
   const boardInnerRef = useRef<HTMLDivElement>(null);
@@ -4196,11 +4208,12 @@ export default function TasksPage() {
     ['admin', 'support_manager', 'support_agent', 'executor'].includes(r),
   );
 
+
+
+
   const mode = (searchParams.get('mode') as CtxMode)
     ?? (up ? 'project' : ua ? 'assignee' : ut ? 'ticket' : 'my');
   const setMode = (m: CtxMode) => setFilter({ mode: m === 'my' ? null : m });
-
-  const [searchParams, setSearchParams] = useSearchParams();
 
   const selP = searchParams.get('project_id') ?? '';
   const selA = searchParams.get('assignee_id') ?? '';
@@ -4209,17 +4222,6 @@ export default function TasksPage() {
   const [projectStages, setProjectStages] = useState<any[]>([]);
   const [loadingStages, setLoadingStages] = useState(false);
   const [selTLabel, setSelTLabel] = useState('');
-
-  const setFilter = useCallback((patch: Record<string, string | null>) => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      Object.entries(patch).forEach(([k, v]) => {
-        if (v === null || v === '') next.delete(k);
-        else next.set(k, v);
-      });
-      return next;
-    }, { replace: true });
-  }, [setSearchParams]);
   const ticketLabelsRef = useRef<Record<string, string>>({});
   const ticketNumbersRef = useRef<Record<string, string>>({});
 
@@ -4337,10 +4339,13 @@ export default function TasksPage() {
 
 
 
-  // Загрузка этапов при выборе проекта
   useEffect(() => {
     let cancelled = false;
-    if (!selP) { setProjectStages([]); setSelStage(''); return; }
+    if (!selP) {
+      setProjectStages([]);
+      if (selStage) setFilter({ stage_id: null });
+      return;
+    }
     setLoadingStages(true);
     projectsApi.getById(selP)
       .then(proj => {
@@ -4349,12 +4354,14 @@ export default function TasksPage() {
           (a: any, b: any) => a.execution_order - b.execution_order,
         );
         setProjectStages(sorted);
-        setSelStage(prev => sorted.some((s: any) => s.id === prev) ? prev : '');
+        if (selStage && !sorted.some((s: any) => s.id === selStage)) {
+          setFilter({ stage_id: null });
+        }
       })
       .catch(() => { if (!cancelled) setProjectStages([]); })
       .finally(() => { if (!cancelled) setLoadingStages(false); });
     return () => { cancelled = true; };
-  }, [selP]);
+  }, [selP, selStage, setFilter]);
 
   const ctx = useCallback((): TaskKanbanContext => {
     if (mode === 'project' && selP) return { type: 'project', project_id: selP };
