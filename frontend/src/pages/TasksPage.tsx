@@ -4296,7 +4296,8 @@ export default function TasksPage() {
   }, []);
 
   const q = searchParams.get('q') ?? '';
-  const fp = (searchParams.get('priorities')?.split(',').filter(Boolean) ?? []) as TaskPriority[];
+    const fp = (searchParams.get('priorities')?.split(',').filter(Boolean) ?? []) as TaskPriority[];
+  const fpKey = fp.join(',');
   const fo = searchParams.get('overdue') === '1';
   const setQ = (v: string) => setFilter({ q: v });
   const setFp = (v: TaskPriority[] | ((prev: TaskPriority[]) => TaskPriority[])) => {
@@ -4541,7 +4542,7 @@ export default function TasksPage() {
 
   useEffect(() => {
     fetchBoard(true);
-  }, [fp, fo, fetchBoard]);
+  }, [fpKey, fo, fetchBoard]);
 
   const more = useCallback(
     async (st: TaskStatus) => {

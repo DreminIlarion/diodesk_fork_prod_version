@@ -186,7 +186,7 @@ const canInvite = user?.roles?.some(r => ['support_agent', 'support_manager', 'e
           <div className="relative flex-shrink-0 flex items-center justify-center">
             <div className="absolute inset-0 bg-[var(--accent)]/20 blur-xl rounded-full opacity-0 group-hover:opacity-100 transition-opacity" />
             <img
-              src="http://80.93.62.177:8000/media/images/Logo_bez_fona_bez_teksta.width-80.height-80.png"
+              src="/images/services/dios-logo.png"
               alt="ДИО-Консалт"
               className="relative w-10 h-10 object-contain"
             />

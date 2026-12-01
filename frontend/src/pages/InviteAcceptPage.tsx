@@ -109,7 +109,7 @@ export default function InviteAcceptPage() {
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center mb-6">
             <img
-              src="http://80.93.62.177:8000/media/images/Logo_bez_fona_bez_teksta.width-80.height-80.png"
+              src="/images/services/dios-logo.png"
               alt="ДИО-Консалт"
               className="w-20 h-20 object-contain"
             />
