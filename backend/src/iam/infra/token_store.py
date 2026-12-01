@@ -1,5 +1,4 @@
 import json
-from datetime import timedelta
 from uuid import UUID
 
 from redis.asyncio import Redis
@@ -17,15 +16,13 @@ class RedisTokenStore:
 
     async def revoke(self, jti: UUID, user_id: UUID, exp: int, reason: str) -> bool:
         now = int(current_datetime().timestamp())
-        ttl = exp - now
-        if ttl <= 0:
+        ttl_seconds = int(exp) - now
+        if ttl_seconds <= 0:
             return False
 
-        ttl = timedelta(seconds=ttl)
         key = self._build_key(jti)
-        value = json.dumps({"revoked_at": now, "author_id": f"{user_id}", "reason": reason})
-        await self.redis_client.setex(key, ttl, value)
-        return True
+        value = json.dumps({"revoked_at": now, "author_id": str(user_id), "reason": reason})
+        return bool(await self.redis_client.set(key, value, ex=ttl_seconds, nx=True))
 
     async def is_revoked(self, jti: UUID) -> bool:
         key = self._build_key(jti)

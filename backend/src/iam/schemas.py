@@ -4,7 +4,7 @@ from datetime import datetime
 from uuid import UUID
 
 from fastapi import Body
-from pydantic import BaseModel, EmailStr, Field, PositiveInt, AliasChoices
+from pydantic import AliasChoices, BaseModel, EmailStr, Field, PositiveInt
 
 from .domain.vo import UserRole, UserType
 
@@ -31,9 +31,7 @@ class UserCreate(BaseModel):
     Форма для создания/регистрации пользователя.
     """
 
-    username: str | None = Field(
-        None, description="Никнейм пользователя", examples=["i.i.ivanov"]
-    )
+    username: str | None = Field(None, description="Никнейм пользователя", examples=["i.i.ivanov"])
     full_name: str | None = Field(
         None, max_length=150, description="ФИО", examples=["Иванов Иван Иванович"]
     )
