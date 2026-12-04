@@ -776,13 +776,14 @@ export const ticketsApi = {
           reporter_id: filters?.reporter_id || undefined,
         } : undefined,
 
-
+        //  Даты создания (DSL: createdAt $gte/$lte) — передаём в теле,
+        //  бэк читает их из QueryDTO, а не из query params
+        created_after: filters?.created_after || undefined,
+        created_before: filters?.created_before || undefined,
       },
       {
         params: {
           page, size,
-          created_after: filters?.created_after || undefined,
-          created_before: filters?.created_before || undefined,
         }
       }
     );
