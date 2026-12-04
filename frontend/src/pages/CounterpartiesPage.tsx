@@ -47,7 +47,7 @@ const TYPE_OPTIONS = [
     icon: <User className="w-4 h-4 text-[var(--text-primary)]/40" />,
   },
   {
-    value: 'ИП',
+    value: 'Индивидуальный предприниматель',
     label: 'ИП',
     icon: <Briefcase className="w-4 h-4 text-[var(--text-primary)]/40" />,
   },
@@ -58,10 +58,18 @@ const TYPE_OPTIONS = [
 // БД хранит UPPER_SNAKE, а фильтр/иконки — русские строки.
 // Приводим оба варианта к одному ключу.
 const COUNTERPARTY_TYPE_LABELS: Record<string, string> = {
+  // как хранится в БД (enum name)
   LEGAL_ENTITY: 'Юридическое лицо',
+  FOREIGN_LEGAL_ENTITY: 'Иностранное юридическое лицо',
   INDIVIDUAL: 'Физическое лицо',
-  INDIVIDUAL_ENTREPRENEUR: 'ИП',
+  INDIVIDUAL_ENTREPRENEUR: 'Индивидуальный предприниматель',
   BRANCH: 'Обособленное подразделение',
+  // как отдаёт API (enum value — русские строки)
+  'Юридическое лицо': 'Юридическое лицо',
+  'Иностранное юридическое лицо': 'Иностранное юридическое лицо',
+  'Физическое лицо': 'Физическое лицо',
+  'Индивидуальный предприниматель': 'Индивидуальный предприниматель',
+  'Обособленное подразделение': 'Обособленное подразделение',
 };
 
 const normalizeCounterpartyType = (raw?: string | null): string => {
@@ -594,7 +602,7 @@ const getTypeIcon = (type: string, size: 'sm' | 'md' = 'md') => {
         return <Building2 className={`${cls} text-[var(--text-secondary)]`} />;
       case 'Физическое лицо':
         return <User className={`${cls} text-[var(--text-secondary)]`} />;
-      case 'ИП':
+      case 'Индивидуальный предприниматель':
         return <Briefcase className={`${cls} text-[var(--text-secondary)]`} />;
       default:
         return <Building2 className={`${cls} text-[var(--text-secondary)]`} />;
