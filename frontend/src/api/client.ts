@@ -1400,7 +1400,7 @@ export const contractsApi = {
     const r = await api.get<Contract>(`/api/v1/contracts/${id}`);
     return r.data;
   },
-  list: async (params: { counterparty_id?: string; page?: number; size?: number }) => {
+    list: async (params: { counterparty_id?: string; project_id?: string; page?: number; size?: number }) => {
     const r = await api.get<PaginatedResponse<Contract>>('/api/v1/contracts', { params });
     return r.data;
   },

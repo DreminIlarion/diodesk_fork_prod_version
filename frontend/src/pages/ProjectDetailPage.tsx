@@ -807,6 +807,7 @@ export default function ProjectDetailPage() {
 
   const [projectTickets, setProjectTickets] = useState<TicketListItem[]>([]);
   const [loadingTickets, setLoadingTickets] = useState(false);
+  const [contractsCount, setContractsCount] = useState(0);
 
   const [stages, setStages] = useState<ProjectStageResponse[]>([]);
 
@@ -856,6 +857,20 @@ export default function ProjectDetailPage() {
 
         setProject(data);
         setStages(data.stages ?? []);
+
+        if (data.counterparty_id) {
+  try {
+    const res = await contractsApi.list({
+      counterparty_id: data.counterparty_id,
+      project_id: data.id,
+      page: 1,
+      size: 1,
+    });
+    setContractsCount(Number(res.total_items ?? 0));
+  } catch {
+    setContractsCount(0);
+  }
+}
 
         if (data.counterparty_id) {
           try {
@@ -1457,7 +1472,12 @@ const creatorDisplay = project
             icon: Ticket,
             count: projectTickets.length,
           },
-          { id: 'contracts' as TabType, label: 'Договоры', icon: FileText },
+                    {
+            id: 'contracts' as TabType,
+            label: 'Договоры',
+            icon: FileText,
+            count: contractsCount,
+          },
         ].map(tab => {
           const Icon = tab.icon;
 
@@ -1871,11 +1891,12 @@ const creatorDisplay = project
 
           {/* CONTRACTS */}
           {activeTab === 'contracts' && project.counterparty_id && (
-            <ContractsTab
-              counterpartyId={project.counterparty_id}
-              projectId={project.id}
-            />
-          )}
+  <ContractsTab
+    counterpartyId={project.counterparty_id}
+    projectId={project.id}
+    onCountChange={setContractsCount}
+  />
+)}
         </div>
 
         {/* SIDEBAR — сохранён исходный макет */}
