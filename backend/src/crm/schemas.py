@@ -225,6 +225,8 @@ class CounterpartyReference(BaseModel):
 
     id: UUID = Field(description="Идентификатор контрагента")
     name: str = Field(description="Наименование", examples=["Шмяндекс"])
-    email: EmailStr = Field(
-        description="Официальная почта контрагента", examples=["shmyandex@mail.ru"]
+    email: EmailStr | None = Field(
+        None,
+        description="Официальная почта контрагента",
+        examples=["shmyandex@mail.ru"],
     )

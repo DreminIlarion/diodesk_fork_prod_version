@@ -911,12 +911,34 @@ export default function ProjectsPage() {
   }, [loadStats]);
 
   /* ── Загрузка контрагентов ── */
-  useEffect(() => {
-    if (isCustomerOrAdmin) return;
-    counterpartiesApi.getAll(1, 100)
-      .then(res => setCounterparties(res.items))
-      .catch(() => setCounterparties([]));
-  }, [isCustomerOrAdmin]);
+useEffect(() => {
+  if (isCustomerOrAdmin) return;
+
+  let cancelled = false;
+
+  (async () => {
+    try {
+      const all: { id: string; name: string }[] = [];
+      let page = 1;
+      let totalPages = 1;
+
+      do {
+        const res = await counterpartiesApi.getAll(page, 100);
+        all.push(...res.items.map((c: any) => ({ id: c.id, name: c.name })));
+        totalPages = res.total_pages ?? 1;
+        page += 1;
+      } while (page <= totalPages);
+
+      if (!cancelled) setCounterparties(all);
+    } catch {
+      if (!cancelled) setCounterparties([]);
+    }
+  })();
+
+  return () => {
+    cancelled = true;
+  };
+}, [isCustomerOrAdmin]);
 
   /* ── Загрузка проектов ── */
   const loadProjects = useCallback(async () => {

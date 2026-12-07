@@ -126,8 +126,18 @@ export default function NewProjectPage() {
   const loadCounterparties = async () => {
     setLoading(true);
     try {
-      const response = await counterpartiesApi.getAll(1, 100);
-      setCounterparties(response.items);
+      const all: Counterparty[] = [];
+      let page = 1;
+      let totalPages = 1;
+
+      do {
+        const response = await counterpartiesApi.getAll(page, 100);
+        all.push(...response.items);
+        totalPages = response.total_pages;
+        page += 1;
+      } while (page <= totalPages);
+
+      setCounterparties(all);
     } catch (error) {
       console.error('Failed to load counterparties:', error);
     } finally {
@@ -255,10 +265,16 @@ export default function NewProjectPage() {
     return u.full_name || u.username || u.email;
   };
 
-  const filteredCounterparties = counterparties.filter(cp =>
-    getCounterpartyDisplay(cp).toLowerCase().includes(search.toLowerCase()) ||
-    cp.inn?.includes(search)
-  );
+  const filteredCounterparties = counterparties.filter((cp) => {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+
+    const display = getCounterpartyDisplay(cp).toLowerCase();
+    const legal = (cp.legal_name ?? '').toLowerCase();
+    const inn = (cp.inn ?? '').toLowerCase();
+
+    return display.includes(q) || legal.includes(q) || inn.includes(q);
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

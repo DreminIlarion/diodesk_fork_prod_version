@@ -2312,9 +2312,11 @@ onCountChange?.(res.total_items);
                 })()}
 
                 <div className="flex-1 min-w-0">
-                  <p className="text-base font-medium text-[var(--text-primary)] truncate">
-                    {selectedProduct.display_name ||
-                      selectedProduct.name}
+                 <p
+  className="text-base font-medium text-[var(--text-primary)] line-clamp-2 break-words"
+  title={selectedProduct.display_name || selectedProduct.name}
+>
+  {selectedProduct.display_name || selectedProduct.name}
                   </p>
 
                   <p className="text-sm text-[var(--text-primary)]/40">
@@ -2396,8 +2398,11 @@ onCountChange?.(res.total_items);
                           </div>
 
                           <div className="flex-1 min-w-0">
-                            <p className="text-base text-[var(--text-primary)] truncate">
-                              {p.display_name || p.name}
+                            <p
+  className="text-base text-[var(--text-primary)] line-clamp-2 break-words"
+  title={p.display_name || p.name}
+>
+  {p.display_name || p.name}
                             </p>
 
                             <p className="text-sm text-[var(--text-primary)]/40">
@@ -2541,7 +2546,10 @@ onCountChange?.(res.total_items);
 
                                     <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-0.5">
-                      <span className="text-base font-semibold text-[var(--text-primary)] truncate">
+                     <span
+  className="text-base font-semibold text-[var(--text-primary)] line-clamp-2 break-words"
+  title={product.display_name || product.name}
+>
                         {product.display_name || product.name}
                       </span>
                     </div>

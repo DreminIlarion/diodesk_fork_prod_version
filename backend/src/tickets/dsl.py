@@ -1,9 +1,22 @@
-from datetime import datetime
+from datetime import datetime, time, timezone
 
 from ddf.application.dsl import Condition, Expression, Group, Search
 
 from .schemas import LegacyTicketSearch
 
+
+def _ensure_tz(value: datetime) -> datetime:
+    """Condition.value требует timezone-aware datetime."""
+    if value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value
+
+
+def _end_of_day(value: datetime) -> datetime:
+    """Если пришла дата без времени — трактуем как конец дня (включительно)."""
+    if value.time() == time(0, 0):
+        return value.replace(hour=23, minute=59, second=59, microsecond=999999)
+    return value
 
 def legacy_ticket_search_to_expression(  # noqa: C901
     search: LegacyTicketSearch,
@@ -96,13 +109,12 @@ def legacy_ticket_search_to_expression(  # noqa: C901
             for field, value in actor_fields
             if value is not None
         )
-
     if created_after:
         expressions.append(
             Condition(
                 field="createdAt",
                 op="$gte",
-                value=created_after,
+                value=_ensure_tz(created_after),
             )
         )
 
@@ -111,7 +123,7 @@ def legacy_ticket_search_to_expression(  # noqa: C901
             Condition(
                 field="createdAt",
                 op="$lte",
-                value=created_before,
+                value=_ensure_tz(_end_of_day(created_before)),
             )
         )
 

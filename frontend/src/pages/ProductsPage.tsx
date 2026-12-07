@@ -507,47 +507,48 @@ export default function ProductsPage() {
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filterCategory, setFilterCategory] = useState('');
-  const [filterStatus, setFilterStatus] = useState('');
-  const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
+const [searchQuery, setSearchQuery] = useState('');
+const [debouncedSearch, setDebouncedSearch] = useState('');
+const [filterCategory, setFilterCategory] = useState('');
+const [filterStatus, setFilterStatus] = useState('');
+const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
 
   const loadProducts = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+  setLoading(true);
+  setError(null);
 
-    try {
-      const res = await productsApi.getProducts({
-        page,
-        size: 30,
-        category: filterCategory || undefined,
-        status: filterStatus || undefined,
-      });
+  try {
+    const res = await productsApi.getProducts({
+      page,
+      size: 30,
+      category: filterCategory || undefined,
+      status: filterStatus || undefined,
+      query: debouncedSearch || undefined,
+    });
 
-      setProducts(res.items);
-      setTotalPages(res.total_pages);
-    } catch {
-      setError('Не удалось загрузить продукты');
-    } finally {
-      setLoading(false);
-    }
-  }, [page, filterCategory, filterStatus]);
+    setProducts(res.items);
+    setTotalPages(res.total_pages);
+  } catch {
+    setError('Не удалось загрузить продукты');
+  } finally {
+    setLoading(false);
+  }
+}, [page, filterCategory, filterStatus, debouncedSearch]);
 
-  useEffect(() => {
-    loadProducts();
-  }, [loadProducts]);
+useEffect(() => {
+  const timer = setTimeout(() => setDebouncedSearch(searchQuery), 400);
+  return () => clearTimeout(timer);
+}, [searchQuery]);
 
-  const normalizedSearch = searchQuery.trim().toLowerCase();
+useEffect(() => {
+  setPage(1);
+}, [debouncedSearch, filterCategory, filterStatus]);
 
-  const filteredProducts = useMemo(() => {
-    if (!normalizedSearch) return products;
+useEffect(() => {
+  loadProducts();
+}, [loadProducts]);
 
-    return products.filter(p =>
-      (p.display_name || p.name || '').toLowerCase().includes(normalizedSearch) ||
-      (p.vendor || '').toLowerCase().includes(normalizedSearch) ||
-      (p.description || '').toLowerCase().includes(normalizedSearch)
-    );
-  }, [products, normalizedSearch]);
+const filteredProducts = products;
 
   const categoryOptions: FilterOption[] = CATEGORIES.map(c => ({
     value: c.value,

@@ -316,7 +316,7 @@ export default function RegisterPage() {
           <div className="p-8 pb-0 text-center">
             <div className="flex justify-center mb-4">
               <img
-                src="http://80.93.62.177:8000/media/images/Logo_bez_fona_bez_teksta.width-80.height-80.png"
+                src="/images/services/dios-logo.png"
                 alt="ДИО-Консалт"
                 className="h-15 w-auto object-contain"
               />

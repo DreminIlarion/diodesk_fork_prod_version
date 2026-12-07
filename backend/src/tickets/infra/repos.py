@@ -32,6 +32,7 @@ TICKET_FILTER_WHITELIST = (
     "reporterId",
     "createdBy",
     "createdAt",
+    "updatedAt"
 )
 
 
