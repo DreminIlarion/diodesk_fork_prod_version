@@ -189,7 +189,7 @@ async def get_kanban_board_v2(
     status_code=status.HTTP_200_OK,
     response_model=Page[TaskViewResponse],
     dependencies=[Depends(get_current_subject)],
-    summary="Поиск задач через DDF DSL (без context)",
+    summary="Поиск задач через DDF DSL",
 )
 async def search_tasks(
     query: DslTaskSearchExpressionDep,
