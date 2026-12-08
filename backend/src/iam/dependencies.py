@@ -3,13 +3,16 @@ from typing import Annotated
 from collections.abc import Iterable
 from uuid import UUID
 
+from ddf.application.outbox import OutboxStore
+from ddf.infra.outbox.sqlalchemy import SqlAlchemyOutboxStore
 from fastapi import Depends, Query
 from fastapi.security import OAuth2PasswordBearer
 
 from src.core.redis import redis_client
 from src.core.settings import settings
 from src.crm.dependencies import CounterpartyRepoDep
-from src.shared.dependencies import EventPublisherDep, PaginationDep, SessionDep
+from src.event_config import OUTBOX_CHANNEL
+from src.shared.dependencies import PaginationDep, SessionDep
 from src.shared.domain.exceptions import NotFoundError
 from src.shared.domain.repos import get_or_raise_404
 from src.shared.infra.mail import SmtpMailSender
@@ -74,19 +77,26 @@ def get_mail_sender() -> SmtpMailSender:
     )
 
 
+def get_outbox(session: SessionDep) -> OutboxStore:
+    return SqlAlchemyOutboxStore(session, notify_channel=OUTBOX_CHANNEL)
+
+
+OutboxDep = Annotated[OutboxStore, Depends(get_outbox)]
+
+
 def get_invitation_service(
     session: SessionDep,
     invitation_repo: InvitationRepoDep,
     counterparty_repo: CounterpartyRepoDep,
     mail_sender: Annotated[SmtpMailSender, Depends(get_mail_sender)],
-    event_publisher: EventPublisherDep,
+    outbox: OutboxDep,
 ) -> InvitationService:
     return InvitationService(
         uow=session,
         invitation_repo=invitation_repo,
         counterparty_repo=counterparty_repo,
         mail_sender=mail_sender,
-        event_publisher=event_publisher,
+        outbox=outbox,
     )
 
 

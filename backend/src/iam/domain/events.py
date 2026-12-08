@@ -1,7 +1,9 @@
+from typing import ClassVar
+
 from dataclasses import dataclass
 from uuid import UUID
 
-from src.shared.domain.events import Event
+from ddf.domain.models.entity import Event
 
 from .vo import Email, UserRole
 
@@ -11,6 +13,8 @@ class UserInvited(Event):
     """
     Пользователю отправлено приглашение.
     """
+
+    event_type: ClassVar[str] = "user.invite"
 
     invitation_id: UUID
     email: Email

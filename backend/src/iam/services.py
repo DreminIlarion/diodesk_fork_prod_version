@@ -4,9 +4,10 @@ import logging
 from datetime import timedelta
 from uuid import UUID
 
+from ddf.application.outbox import OutboxStore, save_events_to_outbox
+
 from src.core.settings import settings
 from src.crm.domain.repo import CounterpartyRepository
-from src.shared.domain.events import EventPublisher
 from src.shared.domain.exceptions import AlreadyExistsError, InvariantViolationError, NotFoundError
 from src.shared.domain.repos import UnitOfWork, get_or_raise_404
 from src.shared.infra.mail import MailSender
@@ -216,13 +217,13 @@ class InvitationService:
         invitation_repo: InvitationRepository,
         counterparty_repo: CounterpartyRepository,
         mail_sender: MailSender,
-        event_publisher: EventPublisher,
+        outbox: OutboxStore,
     ) -> None:
         self.uow = uow
         self.invitation_repo = invitation_repo
         self.counterparty_repo = counterparty_repo
         self.mail_sender = mail_sender
-        self.event_publisher = event_publisher
+        self.outbox = outbox
 
     async def create(
         self,
@@ -270,7 +271,6 @@ class InvitationService:
                 contact_person_id=data.contact_person_id,
             )
             await self.invitation_repo.create(invitation)
-            await self.uow.commit()
         else:
             if (
                 invitation.counterparty_id != data.counterparty_id
@@ -280,23 +280,21 @@ class InvitationService:
                     "Active invitation has different counterparty or contact person"
                 )
             invitation.invite()
-
-        for event in invitation.collect_events():
-            await self.event_publisher.publish(event)
+        await save_events_to_outbox(self.outbox, invitation)
+        await self.uow.commit()
 
         return map_invitation_to_response(invitation)
 
     async def send(self, invitation_id: UUID) -> None:
-        logger.info(f"📧 Sending invitation {invitation_id}")
+        logger.info("📧 Sending invitation %s", invitation_id)
         invitation = await self.invitation_repo.read(invitation_id)
         if invitation is None:
             logger.warning("Invitation with ID %s not found, skip send mail", invitation_id)
             return
-        logger.info(f"📧 Invitation found: {invitation.email}")
+        logger.info("📧 Invitation found: %s", invitation.email)
         payload = build_invitation_mail(invitation)
-        logger.info(f"📧 Payload: {payload}")
         await self.mail_sender.send(**payload)
-        logger.info(f"📧 Email sent to {invitation.email}")
+        logger.info("📧 Email sent to %s", invitation.email)
 
         logger.info(
             "Invitation sent: %s -> %s (%s)",

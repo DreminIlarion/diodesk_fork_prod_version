@@ -15,3 +15,5 @@ EVENT_TOPIC_MAP: dict[type[EventT], str] = {
     WorklogApproved: "worklogs.approve",
     UserInvited: "user.invite",
 }
+
+OUTBOX_CHANNEL = "desk_outbox"

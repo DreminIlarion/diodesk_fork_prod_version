@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -9,6 +11,8 @@ from .vo import AggregateType
 @dataclass(frozen=True, kw_only=True)
 class CommentCreated(Event):
     """Комментарий создан."""
+
+    event_type: ClassVar[str] = "comments.create"
 
     comment_id: UUID
     parent_comment_id: UUID | None = None
@@ -22,6 +26,8 @@ class CommentCreated(Event):
 class CommentEdited(Event):
     """Комментарий был изменён."""
 
+    event_type: ClassVar[str] = "comments.edit"
+
     comment_id: UUID
     aggregate_type: AggregateType
     aggregate_id: UUID
@@ -31,6 +37,8 @@ class CommentEdited(Event):
 @classmethod
 class ReactionCreated(Event):
     """Оставлена реакция под комментарием."""
+
+    event_type: ClassVar[str] = "comments.reaction.create"
 
     comment_id: UUID
     author_id: UUID

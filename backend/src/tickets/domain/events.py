@@ -1,9 +1,12 @@
+from typing import ClassVar
+
 from dataclasses import dataclass, field
 from uuid import UUID
 
+from ddf.domain.events import Event
+
 from src.activity_logs.domain.models import ActivityLog
 from src.activity_logs.registry import register_activity_log_mapper
-from src.shared.domain.events import Event
 from src.shared.domain.vo import Priority
 
 from .vo import CommentType, ReactionType, TicketNumber, TicketStatus
@@ -12,6 +15,8 @@ from .vo import CommentType, ReactionType, TicketNumber, TicketStatus
 @dataclass(frozen=True, kw_only=True)
 class TicketCreated(Event):
     """Тикет успешно создан"""
+
+    event_type: ClassVar[str] = "tickets.create"
 
     ticket_id: UUID
     title: str
@@ -27,6 +32,8 @@ class TicketCreated(Event):
 class TicketEdited(Event):
     """Тикет был изменён."""
 
+    event_type: ClassVar[str] = "tickets.edit"
+
     ticket_id: UUID
     number: TicketNumber
     changes: dict[str, list[str]] = field(default_factory=dict)
@@ -38,6 +45,8 @@ class TicketApprovalSubmitted(Event):
     """
     Тикет отправлен на согласование.
     """
+
+    event_type: ClassVar[str] = "tickets.approval.submit"
 
     ticket_id: UUID
     number: TicketNumber
@@ -51,6 +60,8 @@ class TicketApproved(Event):
     Тикет был успешно согласован.
     """
 
+    event_type: ClassVar[str] = "tickets.approve"
+
     ticket_id: UUID
     number: TicketNumber
     approved_by: UUID
@@ -62,6 +73,8 @@ class TicketAssigned(Event):
     """
     Тикет назначен на исполнителя.
     """
+
+    event_type: ClassVar[str] = "tickets.assign"
 
     ticket_id: UUID
     number: TicketNumber
@@ -77,6 +90,8 @@ class TicketStatusChanged(Event):
     Изменён статус заявки.
     """
 
+    event_type: ClassVar[str] = "tickets.status_changed"
+
     ticket_id: UUID
     number: TicketNumber
     old_status: TicketStatus
@@ -87,6 +102,8 @@ class TicketStatusChanged(Event):
 @dataclass(frozen=True, kw_only=True)
 class TicketPriorityChanged(Event):
     """Изменён приоритет тикета"""
+
+    event_type: ClassVar[str] = "tickets.priority.change"
 
     ticket_id: UUID
     number: TicketNumber
@@ -101,6 +118,8 @@ class TicketPaused(Event):
     Тикет был поставлен на паузу.
     """
 
+    event_type: ClassVar[str] = "tickets.pause"
+
     ticket_id: UUID
     ticket_number: TicketNumber
     reason: str
@@ -112,6 +131,8 @@ class TicketResolved(Event):
     """
     Тикет решён.
     """
+
+    event_type: ClassVar[str] = "tickets.resolve"
 
     ticket_id: UUID
     number: TicketNumber
@@ -125,6 +146,8 @@ class TicketClosed(Event):
     Тикет был успешно закрыт.
     """
 
+    event_type: ClassVar[str] = "tickets.close"
+
     ticket_id: UUID
     number: TicketNumber
     closed_by: UUID
@@ -136,6 +159,8 @@ class TicketReopened(Event):
     Тикет был переоткрыт после завершения.
     """
 
+    event_type: ClassVar[str] = "tickets.reopen"
+
     ticket_id: UUID
     number: TicketNumber
     assignee_id: UUID | None = None
@@ -145,6 +170,8 @@ class TicketReopened(Event):
 @dataclass(frozen=True, kw_only=True)
 class TicketCanceled(Event):
     """Тикет был отменён."""
+
+    event_type: ClassVar[str] = "tickets.cancel"
 
     ticket_id: UUID
     number: TicketNumber
@@ -157,6 +184,8 @@ class TicketCanceled(Event):
 class TicketArchived(Event):
     """Тикет архивирован"""
 
+    event_type: ClassVar[str] = "tickets.archive"
+
     ticket_id: UUID
     number: TicketNumber
     reporter_id: UUID
@@ -164,6 +193,7 @@ class TicketArchived(Event):
 
 
 # =========================== Аудит бизнес действий ===========================
+
 
 @register_activity_log_mapper(TicketCreated)
 def map_ticket_created_to_activity_log(event: TicketCreated) -> ActivityLog:
@@ -233,7 +263,8 @@ def map_ticket_priority_changed_to_activity_log(event: TicketPriorityChanged) ->
         action="ticket.priority_changed",
         actor_id=event.changed_by,
         changes={
-            "old_priority": event.old_priority.value, "new_priority": event.new_priority.value
+            "old_priority": event.old_priority.value,
+            "new_priority": event.new_priority.value,
         },
         event_id=event.event_id,
     )
@@ -310,6 +341,8 @@ def map_ticket_archived_to_activity_log(event: TicketArchived) -> ActivityLog:
 class CommentAdded(Event):
     """Добавлен комментарий"""
 
+    event_type: ClassVar[str] = "tickets.comment.add"
+
     ticket_id: UUID
     comment_id: UUID
     author_id: UUID
@@ -321,6 +354,8 @@ class CommentAdded(Event):
 class CommentEdited(Event):
     """Комментарий отредактирован"""
 
+    event_type: ClassVar[str] = "tickets.comment.edit"
+
     ticket_id: UUID
     comment_id: UUID
     edited_by: UUID
@@ -329,6 +364,8 @@ class CommentEdited(Event):
 @dataclass(frozen=True, kw_only=True)
 class ReactionAdded(Event):
     """Реакция поставлена"""
+
+    event_type: ClassVar[str] = "tickets.reaction.add"
 
     comment_id: UUID
     author_id: UUID
