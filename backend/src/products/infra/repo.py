@@ -1,6 +1,6 @@
 from typing import override
 
-from sqlalchemy import String, cast, desc, func, select, text
+from sqlalchemy import or_, select
 
 from ...shared.infra.repos import ModelMapper, SqlAlchemyRepository
 from ...shared.schemas import Page, Pagination
@@ -77,13 +77,14 @@ class SqlProductRepository(SqlAlchemyRepository[SoftwareProduct, SoftwareProduct
             stmt = stmt.where(self.model.category == category)
         if status is not None:
             stmt = stmt.where(self.model.status == status)
-        if search is not None:
-            search_term = cast(search, String)
-            trigram_condition = text(
-                "(name % :search OR vendor % :search OR description % :search)"
-            ).bindparams(search=search)
-            stmt = stmt.where(trigram_condition).order_by(
-                desc(func.similarity(self.model.name, search_term))
+        if search is not None and search.strip():
+            pattern = f"%{search.strip()}%"
+            stmt = stmt.where(
+                or_(
+                    self.model.name.ilike(pattern),
+                    self.model.vendor.ilike(pattern),
+                    self.model.description.ilike(pattern),
+                )
             )
 
         return await self._paginate(stmt, pagination)
