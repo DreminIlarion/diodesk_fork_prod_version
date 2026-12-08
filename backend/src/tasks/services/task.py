@@ -1,6 +1,8 @@
 from decimal import Decimal
 from uuid import UUID
 
+from ddf.application.dsl import Expression
+
 from src.activity_logs.recorder import ActivityLogRecorder
 from src.iam.domain.authz import Subject
 from src.iam.domain.entities import User
@@ -12,6 +14,7 @@ from src.shared.domain.events import EventPublisher
 from src.shared.domain.exceptions import InvalidStateError, NotFoundError
 from src.shared.domain.repos import UnitOfWork, finalize, get_or_raise_404
 from src.shared.domain.vo import Priority, Tag
+from src.shared.schemas import Page, Pagination
 from src.tickets.domain.entities import Ticket
 from src.tickets.domain.repos import TicketRepository
 
@@ -19,8 +22,14 @@ from ..domain.authz import TaskAuthZService
 from ..domain.entities import Task
 from ..domain.repos import TaskRepository
 from ..domain.vo import TaskNumber, TaskStatus
-from ..mappers import map_task_to_response
-from ..schemas import ReviewDecision, TaskCreate, TaskResponse, TaskUpdate
+from ..mappers import map_task_to_response, map_task_view_to_response
+from ..schemas import (
+    ReviewDecision,
+    TaskCreate,
+    TaskResponse,
+    TaskUpdate,
+    TaskViewResponse,
+)
 
 
 class TaskService:
@@ -74,6 +83,24 @@ class TaskService:
             return ticket.priority
 
         return data.priority
+
+    async def search(
+        self,
+        pagination: Pagination,
+        query: Expression | None = None,
+    ) -> Page[TaskViewResponse]:
+        """
+        Поиск задач через DDF DSL (без context, все задачи).
+        """
+
+        page = await self.task_repo.search(pagination, query=query)
+
+        return Page.create(
+            items=[map_task_view_to_response(v) for v in page.items],
+            total_items=page.total_items,
+            page=page.page,
+            size=page.size,
+        )
 
     async def create(self, data: TaskCreate, current_subject: Subject) -> TaskResponse:
         """
@@ -151,7 +178,7 @@ class TaskService:
         if data.mark_as_todo:
             task.change_status(new_status=TaskStatus.TODO, changed_by=current_subject.id)
 
-        # ✅ Добавить назначение исполнителя при создании
+        #  Добавить назначение исполнителя при создании
         if data.assignee_id:
             assignee = await get_or_raise_404(self.user_repo.read, data.assignee_id, User)
             permission = await self.task_authz_service.can_assign_task(
@@ -291,7 +318,7 @@ class TaskService:
         reviewer = await get_or_raise_404(self.user_repo.read, reviewer_id, User)
 
         permission = await self.task_authz_service.can_request_review(
-            subject=current_subject, 
+            subject=current_subject,
             task=task,
             reviewer=reviewer
         )

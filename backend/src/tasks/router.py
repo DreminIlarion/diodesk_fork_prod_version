@@ -4,8 +4,10 @@ from fastapi import APIRouter, Depends, status
 
 from src.iam.dependencies import CurrentSubjectDep, get_current_subject
 from src.shared.dependencies import PaginationDep
+from src.shared.schemas import Page
 
 from .dependencies import (
+    DslTaskSearchExpressionDep,
     KanbanQueryDep,
     TaskBoardServiceDep,
     TaskServiceDep,
@@ -22,6 +24,7 @@ from .schemas import (
     TaskCreate,
     TaskResponse,
     TaskUpdate,
+    TaskViewResponse,
 )
 
 router = APIRouter(prefix="/tasks", tags=["Задания сотрудникам"])
@@ -179,3 +182,18 @@ async def get_kanban_board_v2(
         query=request.query,
         current_subject=current_subject,
     )
+
+
+@v2_router.post(
+    path="/search",
+    status_code=status.HTTP_200_OK,
+    response_model=Page[TaskViewResponse],
+    dependencies=[Depends(get_current_subject)],
+    summary="Поиск задач через DDF DSL (без context)",
+)
+async def search_tasks(
+    query: DslTaskSearchExpressionDep,
+    pagination: PaginationDep,
+    service: TaskServiceDep,
+) -> Page[TaskViewResponse]:
+    return await service.search(pagination, query=query)
