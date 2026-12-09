@@ -74,6 +74,7 @@ services:
       retries: 5
 
   backend:
+    image: diodesk-backend:local
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -131,6 +132,34 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 30s
+
+
+  outbox-relay:
+    image: diodesk-backend:local
+    pull_policy: never
+    command: ["python", "-m", "src.shared.relay"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+
+      RABBIT_HOST: rabbitmq
+      RABBIT_PORT: "5672"
+      RABBIT_USER: ${RABBIT_USER}
+      RABBIT_PASSWORD: ${RABBIT_PASSWORD}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+
 
   frontend:
     build:
