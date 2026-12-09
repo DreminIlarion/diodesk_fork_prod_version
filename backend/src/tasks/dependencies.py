@@ -1,4 +1,3 @@
-# /app/src/tasks/dependencies.py
 from datetime import datetime, timezone
 from typing import Annotated, Any
 from uuid import UUID
@@ -17,7 +16,6 @@ from src.tickets.dependencies import TicketRepoDep
 from .domain.authz import TaskAuthZService
 from .domain.repos import TaskRepository
 from .dsl import legacy_kanban_filters_to_expression
-from .infra.repos import SqlTaskRepository
 from .infra.repos import SqlTaskRepository, TASK_FILTER_WHITELIST
 from .mappers import map_task_to_response
 from .schemas import TaskResponse

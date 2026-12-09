@@ -24,13 +24,18 @@ from ..domain.entities import Task
 from ..domain.events import TaskRelationChanged
 from ..domain.repos import RelationKind, TaskRepository
 from ..domain.vo import TaskNumber, TaskStatus
-from ..mappers import map_task_brief_to_response, map_task_to_response
+from ..mappers import (
+    map_task_brief_to_response,
+    map_task_to_response,
+    map_task_view_to_response,
+)
 from ..schemas import (
     ReviewDecision,
     TaskBriefResponse,
     TaskCreate,
     TaskResponse,
     TaskUpdate,
+    TaskViewResponse,
 )
 from ..validators import inherit_parent_context, validate_parent_target
 
@@ -82,14 +87,6 @@ def _resolve_stage_id(
         )
 
     return stage_id
-from ..mappers import map_task_to_response, map_task_view_to_response
-from ..schemas import (
-    ReviewDecision,
-    TaskCreate,
-    TaskResponse,
-    TaskUpdate,
-    TaskViewResponse,
-)
 
 
 class TaskService:
@@ -149,35 +146,6 @@ class TaskService:
         data: TaskCreate,
         parent: Task | None,
     ) -> tuple[Ticket | None, Project | None, UUID | None, UUID | None]:
-    async def search(
-        self,
-        pagination: Pagination,
-        query: Expression | None = None,
-    ) -> Page[TaskViewResponse]:
-        """
-        Поиск задач через DDF DSL (без context, все задачи).
-        """
-
-        page = await self.task_repo.search(pagination, query=query)
-
-        return Page.create(
-            items=[map_task_view_to_response(v) for v in page.items],
-            total_items=page.total_items,
-            page=page.page,
-            size=page.size,
-        )
-
-    async def create(self, data: TaskCreate, current_subject: Subject) -> TaskResponse:
-        """
-        Создание новой задачи.
-        """
-
-        permission = await self.task_authz_service.can_create_task(
-            subject=current_subject, project_id=data.project_id
-        )
-        if not permission.allowed:
-            raise PermissionDeniedError(permission.reason)
-
         ticket = None
         if data.ticket_id is not None:
             ticket = await self.ticket_repo.read(data.ticket_id)
@@ -204,6 +172,24 @@ class TaskService:
             inherit_from_ticket=parent is None,
         )
         return ticket, project, project_id, stage_id
+
+    async def search(
+        self,
+        pagination: Pagination,
+        query: Expression | None = None,
+    ) -> Page[TaskViewResponse]:
+        """
+        Поиск задач через DDF DSL (без context, все задачи).
+        """
+
+        page = await self.task_repo.search(pagination, query=query)
+
+        return Page.create(
+            items=[map_task_view_to_response(v) for v in page.items],
+            total_items=page.total_items,
+            page=page.page,
+            size=page.size,
+        )
 
     async def create(self, data: TaskCreate, current_subject: Subject) -> TaskResponse:
         """
