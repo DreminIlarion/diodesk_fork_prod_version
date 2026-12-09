@@ -1,10 +1,11 @@
 # /app/src/tasks/dependencies.py
-from typing import Annotated
-
+from datetime import datetime, timezone
+from typing import Annotated, Any
 from uuid import UUID
 
-from ddf.application.dsl import Expression
-from fastapi import Depends, Query
+from ddf.application.dsl import Condition, Expression, Group
+from ddf.application.dtos import QueryDTO
+from fastapi import Body, Depends, Query
 
 from src.activity_logs.dependencies import ActivityLogRecorderDep
 from src.iam.dependencies import UserRepoDep
@@ -17,8 +18,40 @@ from .domain.authz import TaskAuthZService
 from .domain.repos import TaskRepository
 from .dsl import legacy_kanban_filters_to_expression
 from .infra.repos import SqlTaskRepository
+from .infra.repos import SqlTaskRepository, TASK_FILTER_WHITELIST
+from .mappers import map_task_to_response
 from .schemas import TaskResponse
 from .services import TaskBoardService, TaskService
+
+_DATE_FIELDS = frozenset(
+    f for f in TASK_FILTER_WHITELIST if f.endswith("At")
+) | {"dueDate"}
+
+
+def _parse_dt(value: Any) -> Any:
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+    if isinstance(value, str):
+        try:
+            dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+        except ValueError:
+            return value
+    return value
+
+
+def _normalize_dates(node: Any) -> Any:
+    if node is None:
+        return None
+    if isinstance(node, Condition):
+        if node.field in _DATE_FIELDS:
+            return node.model_copy(update={"value": _parse_dt(node.value)})
+        return node
+    if isinstance(node, Group):
+        return node.model_copy(
+            update={"filters": tuple(_normalize_dates(f) for f in node.filters)}
+        )
+    return node
 
 
 def get_task_repo(session: SessionDep) -> SqlTaskRepository:
@@ -98,4 +131,16 @@ def get_kanban_query(
 KanbanQueryDep = Annotated[
     Expression | None,
     Depends(get_kanban_query),
+]
+
+
+def get_dsl_task_search_expression(
+    request: Annotated[QueryDTO | None, Body()] = None,
+) -> Expression | None:
+    return _normalize_dates(request)
+
+
+DslTaskSearchExpressionDep = Annotated[
+    Expression | None,
+    Depends(get_dsl_task_search_expression),
 ]

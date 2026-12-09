@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -16,6 +18,8 @@ class TaskCreated(Event):
     Задача создана.
     """
 
+    event_type: ClassVar[str] = "tasks.create"
+
     task_id: UUID
     ticket_id: UUID | None = None
     title: str
@@ -27,6 +31,8 @@ class TaskStatusChanged(Event):
     """
     Статус задачи изменён.
     """
+
+    event_type: ClassVar[str] = "tasks.status.change"
 
     task_id: UUID
     ticket_id: UUID | None = None
@@ -44,6 +50,8 @@ class TaskAssigned(Event):
     На задачу назначен исполнитель.
     """
 
+    event_type: ClassVar[str] = "tasks.assign"
+
     task_id: UUID
     ticket_id: UUID | None = None
     old_assignee: UUID | None = None
@@ -57,6 +65,8 @@ class TaskUnassigned(Event):
     Исполнитель снят с задачи.
     """
 
+    event_type: ClassVar[str] = "tasks.unassign"
+
     task_id: UUID
     number: TaskNumber
     old_assignee: UUID
@@ -68,6 +78,8 @@ class TaskWorkingStarted(Event):
     """
     Началась работа над задачей.
     """
+
+    event_type: ClassVar[str] = "tasks.work.start"
 
     task_id: UUID
     number: TaskNumber
@@ -82,6 +94,8 @@ class TaskWorkingFinished(Event):
     Работа над задачей окончена/приостановлена.
     """
 
+    event_type: ClassVar[str] = "tasks.work.finish"
+
     task_id: UUID
     number: TaskNumber
     assignee_id: UUID
@@ -94,6 +108,8 @@ class TaskReviewRequested(Event):
     """
     Исполнитель запросил проверку своей задачи.
     """
+
+    event_type: ClassVar[str] = "tasks.review.request"
 
     task_id: UUID
     ticket_id: UUID | None = None
@@ -108,6 +124,8 @@ class TaskCompleted(Event):
     Задача успешно выполнена.
     """
 
+    event_type: ClassVar[str] = "tasks.complete"
+
     task_id: UUID
     number: TaskNumber
     completed_by: UUID
@@ -119,6 +137,8 @@ class TaskArchived(Event):
     """
     Задачи перенесена в архив.
     """
+
+    event_type: ClassVar[str] = "tasks.archive"
 
     task_id: UUID
     ticket_id: UUID | None = None

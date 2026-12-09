@@ -7,4 +7,5 @@ redis_client = Redis(
     port=settings.redis.port,
     db=settings.redis.db,
     decode_responses=True,
+    password=settings.redis.password,
 )

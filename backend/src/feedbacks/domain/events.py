@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 from dataclasses import dataclass
 from uuid import UUID
 
@@ -9,6 +11,8 @@ class FeedbackCreated(Event):
     """
     Клиент оставил отзыв по тикету.
     """
+
+    event_type: ClassVar[str] = "feedbacks.create"
 
     feedback_id: UUID
     ticket_id: UUID

@@ -186,7 +186,7 @@ export default function Header({ onMenuClick }: HeaderProps) {
         <div className="flex items-center justify-between px-6">
           <div className="flex items-center gap-4 lg:hidden">
             <img
-              src="http://80.93.62.177:8000/media/images/Logo_bez_fona_bez_teksta.width-80.height-80.png"
+              src="/images/services/dios-logo.png"
               alt="ДИО-Консалт"
               className="w-10 h-10 object-contain"
             />

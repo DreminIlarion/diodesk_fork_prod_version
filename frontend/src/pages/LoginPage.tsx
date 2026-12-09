@@ -59,7 +59,7 @@ export default function LoginPageV2() {
           <div>
             <div className="flex items-center gap-3 mb-12">
               <img
-                src="http://80.93.62.177:8000/media/images/Logo_bez_fona_bez_teksta.width-80.height-80.png"
+                src="/images/services/dios-logo.png"
                 alt="ДИО-Консалт"
                 className="w-12 h-12 object-contain"
               />
@@ -97,7 +97,7 @@ export default function LoginPageV2() {
           <div className="lg:hidden text-center mb-8">
             <div className="inline-flex items-center justify-center mb-4">
               <img
-                src="http://80.93.62.177:8000/media/images/Logo_bez_fona_bez_teksta.width-80.height-80.png"
+                src="/images/services/dios-logo.png"
                 alt="ДИО-Консалт"
                 className="w-16 h-16 object-contain"
               />

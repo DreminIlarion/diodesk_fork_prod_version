@@ -47,11 +47,35 @@ const TYPE_OPTIONS = [
     icon: <User className="w-4 h-4 text-[var(--text-primary)]/40" />,
   },
   {
-    value: 'ИП',
+    value: 'Индивидуальный предприниматель',
     label: 'ИП',
     icon: <Briefcase className="w-4 h-4 text-[var(--text-primary)]/40" />,
   },
 ] as const;
+
+
+
+// БД хранит UPPER_SNAKE, а фильтр/иконки — русские строки.
+// Приводим оба варианта к одному ключу.
+const COUNTERPARTY_TYPE_LABELS: Record<string, string> = {
+  // как хранится в БД (enum name)
+  LEGAL_ENTITY: 'Юридическое лицо',
+  FOREIGN_LEGAL_ENTITY: 'Иностранное юридическое лицо',
+  INDIVIDUAL: 'Физическое лицо',
+  INDIVIDUAL_ENTREPRENEUR: 'Индивидуальный предприниматель',
+  BRANCH: 'Обособленное подразделение',
+  // как отдаёт API (enum value — русские строки)
+  'Юридическое лицо': 'Юридическое лицо',
+  'Иностранное юридическое лицо': 'Иностранное юридическое лицо',
+  'Физическое лицо': 'Физическое лицо',
+  'Индивидуальный предприниматель': 'Индивидуальный предприниматель',
+  'Обособленное подразделение': 'Обособленное подразделение',
+};
+
+const normalizeCounterpartyType = (raw?: string | null): string => {
+  if (!raw) return '';
+  return COUNTERPARTY_TYPE_LABELS[raw] ?? raw;
+};
 
 interface DropdownOption {
   value: string;
@@ -460,7 +484,8 @@ const [quickFilter, setQuickFilter] = useState<'all' | 'head' | 'branches' | 'ac
       const branches = branchesByParent.get(company.id) || [];
       if (branches.length === 0) return false;
 
-      const matchesType = !typeFilter || branches.some(b => b.counterparty_type === typeFilter);
+
+            const matchesType = !typeFilter || branches.some(b => normalizeCounterpartyType(b.counterparty_type) === typeFilter);
       if (!matchesType) return false;
 
       if (!hasSearch) return true;
@@ -473,7 +498,7 @@ const [quickFilter, setQuickFilter] = useState<'all' | 'head' | 'branches' | 'ac
     return headCompanies.filter(company => {
       if (!company.is_active) return false;
 
-      const matchesType = !typeFilter || company.counterparty_type === typeFilter;
+            const matchesType = !typeFilter || normalizeCounterpartyType(company.counterparty_type) === typeFilter;
       if (!matchesType) return false;
 
       if (!hasSearch) return true;
@@ -485,7 +510,7 @@ const [quickFilter, setQuickFilter] = useState<'all' | 'head' | 'branches' | 'ac
 
   if (quickFilter === 'head') {
     return headCompanies.filter(company => {
-      const matchesType = !typeFilter || company.counterparty_type === typeFilter;
+            const matchesType = !typeFilter || normalizeCounterpartyType(company.counterparty_type) === typeFilter;
       if (!matchesType) return false;
 
       if (!hasSearch) return true;
@@ -497,7 +522,7 @@ const [quickFilter, setQuickFilter] = useState<'all' | 'head' | 'branches' | 'ac
 
   // quickFilter === 'all' — обычное поведение
   return headCompanies.filter(company => {
-    const matchesType = !typeFilter || company.counterparty_type === typeFilter;
+        const matchesType = !typeFilter || normalizeCounterpartyType(company.counterparty_type) === typeFilter;
     if (!matchesType) return false;
 
     if (!hasSearch) return true;
@@ -569,15 +594,15 @@ const [quickFilter, setQuickFilter] = useState<'all' | 'head' | 'branches' | 'ac
 
   const hasFilters = !!(search || typeFilter || quickFilter !== 'all');
 
-  const getTypeIcon = (type: string, size: 'sm' | 'md' = 'md') => {
-    const cls = size === 'sm' ? 'w-4 h-4' : 'w-6 h-6';
+const getTypeIcon = (type: string, size: 'sm' | 'md' = 'md') => {
+  const cls = size === 'sm' ? 'w-4 h-4' : 'w-6 h-6';
 
-    switch (type) {
+  switch (normalizeCounterpartyType(type)) {
       case 'Юридическое лицо':
         return <Building2 className={`${cls} text-[var(--text-secondary)]`} />;
       case 'Физическое лицо':
         return <User className={`${cls} text-[var(--text-secondary)]`} />;
-      case 'ИП':
+      case 'Индивидуальный предприниматель':
         return <Briefcase className={`${cls} text-[var(--text-secondary)]`} />;
       default:
         return <Building2 className={`${cls} text-[var(--text-secondary)]`} />;
@@ -915,7 +940,7 @@ return (
 
                           <div className="flex flex-wrap gap-2 mt-4">
                             <span className="px-3 py-1 rounded-lg text-sm bg-[var(--hover-2)] text-[var(--text-primary)]/70 border border-[var(--border-color)]">
-                              {company.counterparty_type}
+                              {normalizeCounterpartyType(company.counterparty_type)}
                             </span>
 
                             <span className="px-3 py-1 rounded-lg text-sm bg-[var(--hover-2)] text-[var(--text-primary)]/70 border border-[var(--border-color)] font-mono">

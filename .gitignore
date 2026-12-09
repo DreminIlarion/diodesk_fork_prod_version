@@ -87,3 +87,5 @@ backups
 node_modules/
 
 db_backup/
+*.dump
+.env.dev

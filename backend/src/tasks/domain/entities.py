@@ -233,6 +233,7 @@ class Task(AggregateRoot):
             story_points: int | None = None,
             estimated_hours: Decimal | None = None,
             due_date: date | None = None,
+            stage_id: UUID | None = None,
     ) -> None:
         """Редактирование задачи"""
 
@@ -286,6 +287,12 @@ class Task(AggregateRoot):
 
         if due_date is not None and due_date != self.due_date:
             self.due_date = due_date
+            is_edited = True
+
+        if stage_id is not None and stage_id != self.stage_id:
+            if self.project_id is None:
+                raise InvalidStateError("Stage cannot be specified without project")
+            self.stage_id = stage_id
             is_edited = True
 
         if is_edited:

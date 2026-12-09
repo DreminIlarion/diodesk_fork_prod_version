@@ -35,6 +35,14 @@ from .schemas import (
     LegacyTicketSearch,
     TicketResponse,
 )
+from datetime import datetime, timezone
+
+from ddf.application.dsl import Condition, Expression, Group
+
+_DATE_FIELDS = {"createdAt", "updatedAt", "resolvedAt", "closedAt", "approvedAt"}
+
+
+
 from .services import CommentService, ReactionService, TicketQueryService, TicketService
 
 
@@ -185,11 +193,38 @@ LegacyTicketSearchExpressionDep = Annotated[
 ]
 
 
+
+
+def _parse_dt(value):
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+    if isinstance(value, str):
+        try:
+            dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+        except ValueError:
+            return value
+    return value
+
+
+def _normalize_datetime_conditions(node):
+    if node is None:
+        return None
+    if isinstance(node, Condition):
+        if node.field in _DATE_FIELDS:
+            return node.model_copy(update={"value": _parse_dt(node.value)})
+        return node
+    if isinstance(node, Group):
+        return node.model_copy(
+            update={"filters": tuple(_normalize_datetime_conditions(f) for f in node.filters)}
+        )
+    return node
+
+
 def get_dsl_ticket_search_expression(
     request: Annotated[QueryDTO | None, Body()] = None,
 ) -> Expression | None:
-    return request
-
+    return _normalize_datetime_conditions(request)
 
 DslTicketSearchExpressionDep = Annotated[
     Expression | None,

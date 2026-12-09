@@ -109,16 +109,17 @@ app.mount("/mcp", mcp_app)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[settings.frontend_url.rstrip("/")],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 app.add_middleware(LoggingMiddleware)
 
 
 @app.exception_handler(ValueError)
-def value_exception_handler(request: Request, exc: ValueError) -> JSONResponse:  # noqa: ARG001
+def value_exception_handler(request: Request, exc: ValueError) -> JSONResponse:  # ruff: ignore[unused-function-argument]
     return JSONResponse(
         status_code=status.HTTP_400_BAD_REQUEST,
         content={
@@ -133,7 +134,7 @@ def value_exception_handler(request: Request, exc: ValueError) -> JSONResponse: 
 
 
 @app.exception_handler(AppError)
-def app_exception_handler(request: Request, exc: AppError) -> JSONResponse:  # noqa: ARG001
+def app_exception_handler(request: Request, exc: AppError) -> JSONResponse:  # ruff: ignore[unused-function-argument]
     return JSONResponse(
         status_code=exc.status_code,
         content={
@@ -150,4 +151,4 @@ def app_exception_handler(request: Request, exc: AppError) -> JSONResponse:  # n
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    uvicorn.run(app, host="0.0.0.0", port=settings.app.port)  # noqa: S104
+    uvicorn.run(app, host="0.0.0.0", port=settings.app.port)  # ruff: ignore[hardcoded-bind-all-interfaces]

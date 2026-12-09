@@ -18,7 +18,7 @@ from .domain.authz import Subject, SubjectType
 from .domain.exceptions import UnauthorizedError
 from .domain.vo import Email, UserRole
 
-MEMORY_COST = 100
+MEMORY_COST = 32 * 1024
 TIME_COST = 2
 PARALLELISM = 2
 SALT_SIZE = 16

@@ -326,11 +326,7 @@ export const counterpartiesApi = {
     return response.data;
   },
 
-  // Создать/обновить контактное лицо
-  updateContactPerson: async (id: string, data: ContactPersonInput): Promise<ContactPerson> => {
-    const response = await api.post<ContactPerson>(`/api/v1/counterparties/${id}/contact-persons`, data);
-    return response.data;
-  },
+ 
 
   // Получить клиентов контрагента
   getCustomers: async (id: string): Promise<CounterpartyCustomer[]> => {
@@ -338,15 +334,7 @@ export const counterpartiesApi = {
     return response.data;
   },
 
-  deleteContactPerson: async (
-    counterpartyId: string,
-    contactPersonId: string,
-  ): Promise<Counterparty> => {
-    const response = await api.delete<Counterparty>(
-      `/api/v1/counterparties/${counterpartyId}/contact-persons/${contactPersonId}`,
-    );
-    return response.data;
-  },
+  
 
   // Получить подразделения — теперь грузим все страницы
   getBranches: async (id: string): Promise<Counterparty[]> => {
@@ -393,6 +381,43 @@ export const counterpartiesApi = {
       data
     );
     return res.data;
+  },
+
+
+    // Добавить контактное лицо
+  createContactPerson: async (
+    counterpartyId: string,
+    data: CreateContactPersonInput,
+  ): Promise<Counterparty> => {
+    const response = await api.post<Counterparty>(
+      `/api/v1/counterparties/${counterpartyId}/contact-persons`,
+      data,
+    );
+    return response.data;
+  },
+
+  // Редактировать контактное лицо
+  updateContactPerson: async (
+    counterpartyId: string,
+    contactPersonId: string,
+    data: UpdateContactPersonInput,
+  ): Promise<Counterparty> => {
+    const response = await api.patch<Counterparty>(
+      `/api/v1/counterparties/${counterpartyId}/contact-persons/${contactPersonId}`,
+      data,
+    );
+    return response.data;
+  },
+
+  // Удалить контактное лицо — этот метод у вас уже был с правильным URL
+  deleteContactPerson: async (
+    counterpartyId: string,
+    contactPersonId: string,
+  ): Promise<Counterparty> => {
+    const response = await api.delete<Counterparty>(
+      `/api/v1/counterparties/${counterpartyId}/contact-persons/${contactPersonId}`,
+    );
+    return response.data;
   },
 };
 
@@ -1185,7 +1210,7 @@ export interface NotificationStreamPayload {
 function getNotificationStreamUrl() {
   return (
     import.meta.env.VITE_NOTIFICATIONS_STREAM_URL ||
-    'http://10.1.50.109:8001/notifications/stream'
+    `${import.meta.env.VITE_API_URL}/api/v1/notifications/stream`
   );
 }
 
@@ -1219,8 +1244,7 @@ function parseNotificationStreamData(raw: string): NotificationStreamPayload | n
     return null;
   }
 }
-const NOTIFICATIONS_BASE = 'http://10.1.50.109:8001';
-
+const NOTIFICATIONS_BASE = 'http://10.1.50.109:8001/api/v1';
 export const notificationsApi = {
   getAll: async (page = 1, size = 20, unreadOnly = false) => {
     const response = await api.get(`${NOTIFICATIONS_BASE}/notifications`, {
@@ -1376,7 +1400,7 @@ export const contractsApi = {
     const r = await api.get<Contract>(`/api/v1/contracts/${id}`);
     return r.data;
   },
-  list: async (params: { counterparty_id?: string; page?: number; size?: number }) => {
+    list: async (params: { counterparty_id?: string; project_id?: string; page?: number; size?: number }) => {
     const r = await api.get<PaginatedResponse<Contract>>('/api/v1/contracts', { params });
     return r.data;
   },

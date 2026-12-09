@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -9,6 +11,8 @@ from ...shared.domain.events import Event
 @dataclass(frozen=True, kw_only=True)
 class WorklogCreated(Event):
     """Создана запись о потраченном времени"""
+
+    event_type: ClassVar[str] = "timetracking.worklog.create"
 
     worklog_id: UUID
     ticket_id: UUID | None = None
@@ -22,6 +26,8 @@ class WorklogCreated(Event):
 class WorklogSubmitted(Event):
     """Запись отправлена на согласование"""
 
+    event_type: ClassVar[str] = "timetracking.worklog.submit"
+
     worklog_id: UUID
     ticket_id: UUID | None = None
     task_id: UUID | None = None
@@ -32,6 +38,8 @@ class WorklogSubmitted(Event):
 @dataclass(frozen=True, kw_only=True)
 class WorklogApproved(Event):
     """Потраченные часы согласованы"""
+
+    event_type: ClassVar[str] = "worklogs.approve"
 
     worklog_id: UUID
     ticket_id: UUID | None = None
@@ -46,6 +54,8 @@ class WorklogApproved(Event):
 class WorklogRejected(Event):
     """Запись отклонена"""
 
+    event_type: ClassVar[str] = "timetracking.worklog.reject"
+
     worklog_id: UUID
     rejected_by: UUID
     hours_spent: Decimal
@@ -56,8 +66,11 @@ class WorklogRejected(Event):
 class WorklogRemoved(Event):
     """Запись удалена"""
 
+    event_type: ClassVar[str] = "timetracking.worklog.remove"
+
     worklog_id: UUID
     deleted_by: UUID
+
 
 # =================================== События для ЛУРВ ===================================
 
@@ -65,6 +78,8 @@ class WorklogRemoved(Event):
 @dataclass(frozen=True, kw_only=True)
 class TimesheetSubmitted(Event):
     """ЛУРВ отправлен на согласование"""
+
+    event_type: ClassVar[str] = "timetracking.timesheet.submit"
 
     timesheet_id: UUID
     user_id: UUID
@@ -76,6 +91,8 @@ class TimesheetSubmitted(Event):
 class TimesheetApproved(Event):
     """ЛУРВ согласован"""
 
+    event_type: ClassVar[str] = "timetracking.timesheet.approve"
+
     timesheet_id: UUID
     approved_by: UUID
     approved_at: date
@@ -85,6 +102,8 @@ class TimesheetApproved(Event):
 @dataclass(frozen=True, kw_only=True)
 class TimesheetRejected(Event):
     """ЛУРВ отклонён"""
+
+    event_type: ClassVar[str] = "timetracking.timesheet.reject"
 
     timesheet_id: UUID
     rejected_by: UUID

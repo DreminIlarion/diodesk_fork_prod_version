@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState,useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -37,9 +37,11 @@ import {
   counterpartiesApi,
   projectsApi,
   ticketsApi,
+  contractsApi,
   usersApi,
 } from '../api/client';
 import { attachmentsApi } from '../api/attachments';
+
 
 import type {
   Counterparty,
@@ -502,10 +504,40 @@ export default function NewTicketPage() {
   const [loadingCounterparties, setLoadingCounterparties] =
     useState(false);
 
+    const filteredCounterparties = useMemo(() => {
+  const query = counterpartySearch.trim().toLowerCase();
+
+  return counterparties
+    .filter((cp) => {
+      if (!query) return true;
+
+      return [
+        cp.name,
+        cp.legal_name,
+        cp.inn,
+        cp.kpp,
+        cp.email,
+        cp.phone,
+      ].some((value) => value?.toLowerCase().includes(query));
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+}, [counterparties, counterpartySearch]);
+
+
+
+
   const [projects, setProjects] = useState<Project[]>([]);
 
   const [selectedProject, setSelectedProject] =
     useState<Project | null>(null);
+
+  const [workType, setWorkType] = useState('');
+const [workTypeOptions, setWorkTypeOptions] = useState<string[]>([]);
+const [loadingWorkTypes, setLoadingWorkTypes] = useState(false);
+
+
+const [showWorkTypeDropdown, setShowWorkTypeDropdown] = useState(false);
+
 
   const [projectStages, setProjectStages] =
     useState<ProjectStageResponse[]>([]);
@@ -598,6 +630,14 @@ export default function NewTicketPage() {
 
   const canSelectReporter = !isCustomer;
 
+const workTypeCounterpartyId =
+  selectedProject?.counterparty_id ||
+  (ticketViewType === 'company'
+    ? DIO_COMPANY_ID
+    : isCustomer
+      ? customerCounterparty?.id
+      : selectedCounterparty?.id);
+
   const hasDescription = descriptionBlocks.some(
     (block) =>
       (block.type === 'text' && block.value.trim().length > 0) ||
@@ -649,6 +689,10 @@ export default function NewTicketPage() {
 
       setPriority('medium');
       setType('Инцидент');
+
+      setWorkType('');
+setWorkTypeOptions([]);
+setLoadingWorkTypes(false);
       setTags([]);
       setGeneralFiles([]);
 
@@ -972,6 +1016,57 @@ export default function NewTicketPage() {
     selectedProject?.counterparty_id,
   ]);
 
+  useEffect(() => {
+  setWorkType('');
+  setWorkTypeOptions([]);
+
+  if (!workTypeCounterpartyId) {
+    setLoadingWorkTypes(false);
+    return;
+  }
+
+  let cancelled = false;
+  setLoadingWorkTypes(true);
+
+  contractsApi
+    .list({
+      counterparty_id: workTypeCounterpartyId,
+      page: 1,
+      size: 100,
+    })
+    .then((res) => {
+      if (cancelled) return;
+
+      const activeContracts = (res.items ?? []).filter(
+        (contract) =>
+          contract.status === 'Договор оформлен и подписан' ||
+          contract.status === 'Подписан заказчиком, есть скан копия',
+      );
+
+      const types = new Set<string>();
+
+      activeContracts.forEach((contract) => {
+        const type = contract.type?.trim(); // вид договора, например «Сервис»
+        if (type) types.add(type);
+      });
+
+      setWorkTypeOptions(
+        Array.from(types).sort((a, b) => a.localeCompare(b, 'ru')),
+      );
+    })
+    .catch((error) => {
+      console.error('Не удалось загрузить виды работ:', error);
+      if (!cancelled) setWorkTypeOptions([]);
+    })
+    .finally(() => {
+      if (!cancelled) setLoadingWorkTypes(false);
+    });
+
+  return () => {
+    cancelled = true;
+  };
+}, [workTypeCounterpartyId]);
+
   // =============================================================================
   // URL project
   // =============================================================================
@@ -1123,46 +1218,47 @@ export default function NewTicketPage() {
     }
   }
 
-  async function loadCounterparties(search?: string) {
-    setLoadingCounterparties(true);
+  async function loadCounterparties() {
+  setLoadingCounterparties(true);
 
-    try {
-      let items = (await counterpartiesApi.getAll(1, 50)).items;
+  try {
+    const itemsById = new Map<string, Counterparty>();
+    let currentPage = 1;
+    let totalPages = 1;
 
-      if (search) {
-        const query = search.toLowerCase();
+    while (currentPage <= totalPages) {
+      const response = await counterpartiesApi.getAll(currentPage, 100);
 
-        items = items.filter(
-          (cp) =>
-            cp.name?.toLowerCase().includes(query) ||
-            cp.legal_name?.toLowerCase().includes(query) ||
-            cp.inn?.includes(search),
-        );
-      }
+      totalPages = response.total_pages || 1;
 
-      setCounterparties(items);
+      (response.items ?? []).forEach((cp) => {
+        itemsById.set(cp.id, cp);
+      });
 
-      if (
-        !search &&
-        preselectedCounterpartyId &&
-        !selectedCounterparty
-      ) {
-        const found = items.find(
-          (cp) => cp.id === preselectedCounterpartyId,
-        );
-
-        if (found) {
-          setSelectionType('counterparty');
-          setSelectedCounterparty(found);
-          setCounterpartySearch(cpName(found));
-        }
-      }
-    } catch {
-      // noop
-    } finally {
-      setLoadingCounterparties(false);
+      currentPage += 1;
     }
+
+    const items = Array.from(itemsById.values());
+    setCounterparties(items);
+
+    if (preselectedCounterpartyId && !selectedCounterparty) {
+      const found = items.find(
+        (cp) => cp.id === preselectedCounterpartyId,
+      );
+
+      if (found) {
+        setSelectionType('counterparty');
+        setSelectedCounterparty(found);
+        setCounterpartySearch(cpName(found));
+      }
+    }
+  } catch (error) {
+    console.error('Не удалось загрузить контрагентов:', error);
+    setCounterparties([]);
+  } finally {
+    setLoadingCounterparties(false);
   }
+}
 
   async function loadProjects(cpId: string) {
     setLoadingProjects(true);
@@ -1549,6 +1645,10 @@ export default function NewTicketPage() {
     setPriority('medium');
     setType('Инцидент');
     setTags([]);
+
+    setWorkType('');
+setWorkTypeOptions([]);
+setLoadingWorkTypes(false);
     setGeneralFiles([]);
 
     setSelectionType(null);
@@ -1627,6 +1727,12 @@ export default function NewTicketPage() {
 }
 
       const ticket = await ticketsApi.create(data);
+
+      const normalizedWorkType = workType.trim();
+
+if (normalizedWorkType) {
+  data.work_type = normalizedWorkType;
+}
 
       const imageBlocks = descriptionBlocks.filter(
         (
@@ -2091,7 +2197,6 @@ export default function NewTicketPage() {
                               setCounterpartySearch(value);
                               if (selectedCounterparty) setSelectedCounterparty(null);
                               setShowCounterpartyDropdown(true);
-                              loadCounterparties(value);
                             }}
                             onFocus={() => {
                               setShowCounterpartyDropdown(true);
@@ -2103,10 +2208,14 @@ export default function NewTicketPage() {
                             <Dropdown>
                               {loadingCounterparties ? (
                                 <DropdownEmpty>Загружаем контрагентов...</DropdownEmpty>
-                              ) : counterparties.length === 0 ? (
-                                <DropdownEmpty>Контрагенты не найдены</DropdownEmpty>
-                              ) : (
-                                counterparties.map((cp) => (
+                              ) : filteredCounterparties.length === 0 ? (
+  <DropdownEmpty>
+    {counterpartySearch.trim()
+      ? 'По запросу ничего не найдено'
+      : 'Контрагенты не найдены'}
+  </DropdownEmpty>
+) : (
+  filteredCounterparties.map((cp) => (
                                   <button
                                     key={cp.id}
                                     type="button"
@@ -2598,6 +2707,84 @@ export default function NewTicketPage() {
                   </div>
                 </section>
               )}
+
+{workTypeCounterpartyId && (
+  <section>
+    <label className="mb-2 block text-base font-medium text-[var(--text-primary)]">
+      Вид работ
+    </label>
+
+    <div className="relative">
+      <button
+        type="button"
+        disabled={loadingWorkTypes || workTypeOptions.length === 0}
+        aria-expanded={showWorkTypeDropdown}
+        onClick={() => setShowWorkTypeDropdown((open) => !open)}
+        className="flex w-full items-center justify-between rounded-xl border border-[var(--border-color)] bg-[var(--hover-1)] px-4 py-3 text-left text-base text-[var(--text-primary)] transition-colors hover:bg-[var(--hover-2)] disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        <span
+          className={`min-w-0 flex-1 truncate ${
+            workType ? '' : 'text-[var(--text-primary)]/45'
+          }`}
+        >
+          {loadingWorkTypes
+            ? 'Загружаем виды работ…'
+            : workType ||
+              (workTypeOptions.length > 0
+                ? '— выберите вид работ —'
+                : 'Нет доступных видов работ')}
+        </span>
+
+        <svg
+          aria-hidden="true"
+          className="ml-3 h-4 w-4 shrink-0 text-[var(--text-primary)]/45"
+          viewBox="0 0 24 24"
+          fill="none"
+        >
+          <path
+            d="m6 9 6 6 6-6"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
+
+      {showWorkTypeDropdown &&
+        !loadingWorkTypes &&
+        workTypeOptions.length > 0 && (
+          <Dropdown>
+            {workTypeOptions.map((option) => (
+              <button
+                key={option}
+                type="button"
+                onClick={() => {
+                  setWorkType(option);
+                  setShowWorkTypeDropdown(false);
+                }}
+                className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-3 text-left transition-colors hover:bg-[var(--hover-2)]"
+              >
+                <span className="min-w-0 truncate text-base text-[var(--text-primary)]">
+                  {option}
+                </span>
+
+                {workType === option && (
+                  <Check className="h-5 w-5 shrink-0 text-emerald-400" />
+                )}
+              </button>
+            ))}
+          </Dropdown>
+        )}
+    </div>
+
+    {!loadingWorkTypes && workTypeOptions.length === 0 && (
+      <p className="mt-1 text-sm text-[var(--text-primary)]/45">
+        В подписанных договорах контрагента не найдены виды работ.
+      </p>
+    )}
+  </section>
+)}
 
               <div className="border-t border-[var(--border-color)]" />
 
@@ -3628,3 +3815,4 @@ export default function NewTicketPage() {
     </div>
   );
 }
+

@@ -132,17 +132,41 @@ class Not:
         if permission.allowed:
             return PermissionResult(
                 False,
-                f"Condition must be false: {permission.reason or 'all sub-rules returned true'}"
+                f"Condition must be false: {permission.reason or 'all sub-rules returned true'}",
             )
 
         return PermissionResult(True)
 
 
-def can_create_invitation(subject: Subject) -> PermissionResult:
-    from .rules import IsAdminRule, IsStaffRule
+_INVITATION_GRANTS: dict[UserRole, frozenset[UserRole]] = {
+    UserRole.ADMIN: frozenset(UserRole),
+    UserRole.SUPPORT_MANAGER: frozenset({UserRole.SUPPORT_AGENT, UserRole.CUSTOMER}),
+    UserRole.SUPPORT_AGENT: frozenset({UserRole.CUSTOMER}),
+    UserRole.DEVELOPER: frozenset({UserRole.CUSTOMER}),
+    UserRole.ACCOUNT_MANAGER: frozenset({UserRole.CUSTOMER}),
+    UserRole.FINANCE: frozenset({UserRole.CUSTOMER}),
+}
 
-    policy = AnyOf(IsAdminRule(subject), IsStaffRule(subject))
-    return policy.check()
+
+def can_create_invitation(
+    subject: Subject,
+    granted_roles: set[UserRole],
+) -> PermissionResult:
+    allowed_roles: set[UserRole] = set()
+    for inviter_role, assignable_roles in _INVITATION_GRANTS.items():
+        if subject.has_role(inviter_role):
+            allowed_roles.update(assignable_roles)
+
+    if not allowed_roles:
+        return PermissionResult(False, "Not allowed to create invitations")
+
+    if not granted_roles:
+        return PermissionResult(False, "At least one role is required")
+
+    if not granted_roles.issubset(allowed_roles):
+        return PermissionResult(False, "Not allowed to assign one or more requested roles")
+
+    return PermissionResult(True)
 
 
 def can_revoke_invitation(subject: Subject, invitation: Invitation) -> PermissionResult:

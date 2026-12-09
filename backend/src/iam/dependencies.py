@@ -3,13 +3,16 @@ from typing import Annotated
 from collections.abc import Iterable
 from uuid import UUID
 
+from ddf.application.outbox import OutboxStore
+from ddf.infra.outbox.sqlalchemy import SqlAlchemyOutboxStore
 from fastapi import Depends, Query
 from fastapi.security import OAuth2PasswordBearer
 
 from src.core.redis import redis_client
 from src.core.settings import settings
 from src.crm.dependencies import CounterpartyRepoDep
-from src.shared.dependencies import EventPublisherDep, PaginationDep, SessionDep
+from src.event_config import OUTBOX_CHANNEL
+from src.shared.dependencies import PaginationDep, SessionDep
 from src.shared.domain.exceptions import NotFoundError
 from src.shared.domain.repos import get_or_raise_404
 from src.shared.infra.mail import SmtpMailSender
@@ -51,11 +54,11 @@ InvitationRepoDep = Annotated[InvitationRepository, Depends(get_invitation_repo)
 
 
 def get_auth_service(
-        session: SessionDep,
-        user_repo: UserRepoDep,
-        invitation_repo: InvitationRepoDep,
-        counterparty_repo: CounterpartyRepoDep,
-        token_store: Annotated[TokenStore, Depends(get_token_store)],
+    session: SessionDep,
+    user_repo: UserRepoDep,
+    invitation_repo: InvitationRepoDep,
+    counterparty_repo: CounterpartyRepoDep,
+    token_store: Annotated[TokenStore, Depends(get_token_store)],
 ) -> AuthService:
     return AuthService(
         uow=session,
@@ -74,19 +77,26 @@ def get_mail_sender() -> SmtpMailSender:
     )
 
 
+def get_outbox(session: SessionDep) -> OutboxStore:
+    return SqlAlchemyOutboxStore(session, notify_channel=OUTBOX_CHANNEL)
+
+
+OutboxDep = Annotated[OutboxStore, Depends(get_outbox)]
+
+
 def get_invitation_service(
-        session: SessionDep,
-        invitation_repo: InvitationRepoDep,
-        counterparty_repo: CounterpartyRepoDep,
-        mail_sender: Annotated[SmtpMailSender, Depends(get_mail_sender)],
-        event_publisher: EventPublisherDep,
+    session: SessionDep,
+    invitation_repo: InvitationRepoDep,
+    counterparty_repo: CounterpartyRepoDep,
+    mail_sender: Annotated[SmtpMailSender, Depends(get_mail_sender)],
+    outbox: OutboxDep,
 ) -> InvitationService:
     return InvitationService(
         uow=session,
         invitation_repo=invitation_repo,
         counterparty_repo=counterparty_repo,
         mail_sender=mail_sender,
-        event_publisher=event_publisher,
+        outbox=outbox,
     )
 
 
@@ -95,8 +105,8 @@ InvitationServiceDep = Annotated[InvitationService, Depends(get_invitation_servi
 
 
 async def get_current_subject(
-        token: Annotated[str, Depends(oauth2_scheme)],
-        blacklist: Annotated[TokenStore, Depends(get_token_store)],
+    token: Annotated[str, Depends(oauth2_scheme)],
+    blacklist: Annotated[TokenStore, Depends(get_token_store)],
 ) -> Subject:
     payload = validate_token(token)
     jti, sub, type_ = payload.get("jti"), payload.get("sub"), payload.get("sub_type")
@@ -133,6 +143,28 @@ CurrentSubjectDep = Annotated[Subject, Depends(get_current_subject)]
 CurrentUserDep = Annotated[CurrentUser, Depends(get_current_user)]
 
 
+async def get_user_directory_scope(
+    current_user: CurrentUserDep,
+    user_repo: UserRepoDep,
+) -> UUID | None:
+    """UUID ограничивает доступ контрагентом; None даёт сотруднику доступ ко всем."""
+    # Берём актуальные права из БД: роль или контрагент могли измениться после входа.
+    requester = await user_repo.read(current_user.id)
+    if requester is None or not requester.is_active:
+        raise PermissionDeniedError("Active user account required")
+
+    if requester.is_staff and requester.counterparty_id is None:
+        return None
+
+    if requester.is_customer and requester.counterparty_id is not None:
+        return requester.counterparty_id
+
+    raise PermissionDeniedError("User directory access denied")
+
+
+UserDirectoryScopeDep = Annotated[UUID | None, Depends(get_user_directory_scope)]
+
+
 async def get_me_or_404(current_user: CurrentUserDep, user_repo: UserRepoDep) -> UserResponse:
     user = await user_repo.read(current_user.id)
     if user is None:
@@ -141,26 +173,39 @@ async def get_me_or_404(current_user: CurrentUserDep, user_repo: UserRepoDep) ->
     return map_user_to_response(user)
 
 
-async def get_user_or_404(user_id: UUID, user_repo: UserRepoDep) -> UserResponse:
+async def get_user_or_404(
+    user_id: UUID,
+    user_repo: UserRepoDep,
+    scope: UserDirectoryScopeDep,
+) -> UserResponse:
     user = await user_repo.read(user_id)
-    if user is None:
+    # Чужой и несуществующий профили возвращают одинаковый 404.
+    if user is None or (scope is not None and user.counterparty_id != scope):
         raise NotFoundError(f"User with ID {user_id} not found")
 
     return map_user_to_response(user)
 
 
 def get_user_filters(
-        roles: list[UserRole] | None = Query(None, min_length=1, description="A least one filter"),
-        counterparty_id: UUID | None = Query(None, description="Идентификатор контрагента"),
+    roles: list[UserRole] | None = Query(None, min_length=1, description="A least one filter"),
+    counterparty_id: UUID | None = Query(None, description="Идентификатор контрагента"),
 ) -> UserFilters:
     return UserFilters(roles=roles, counterparty_id=counterparty_id)
 
 
 async def paginate_users(
-        pagination: PaginationDep,
-        user_repo: UserRepoDep,
-        filters: UserFilters = Depends(get_user_filters),
+    pagination: PaginationDep,
+    user_repo: UserRepoDep,
+    scope: UserDirectoryScopeDep,
+    filters: UserFilters = Depends(get_user_filters),
 ) -> Page[UserResponse]:
+    if scope is not None:
+        if filters.counterparty_id is not None and filters.counterparty_id != scope:
+            raise PermissionDeniedError("Cannot list users of another counterparty")
+
+        # Даже если клиент не передал фильтр, запрос ограничен его контрагентом.
+        filters = UserFilters(roles=filters.roles, counterparty_id=scope)
+
     page = await user_repo.paginate(pagination, filters=filters)
     return page.to_response(map_user_to_response)
 
@@ -168,20 +213,22 @@ async def paginate_users(
 def require_role(allowed_roles: Iterable[UserRole]):
 
     def checker(current_subject: CurrentSubjectDep):
-        return current_subject.has_any_role(allowed_roles)
+        if not current_subject.has_any_role(allowed_roles):
+            raise PermissionDeniedError("Insufficient permissions")
+        return True
 
     return checker
 
 
 async def get_invitation_or_404(
-        invitation_id: UUID, invitation_repo: InvitationRepoDep
+    invitation_id: UUID, invitation_repo: InvitationRepoDep
 ) -> InvitationResponse:
     invitation = await get_or_raise_404(invitation_repo.read, invitation_id, Invitation)
     return map_invitation_to_response(invitation)
 
 
 async def paginate_invitations(
-        pagination: PaginationDep, invitation_repo: InvitationRepoDep
+    pagination: PaginationDep, invitation_repo: InvitationRepoDep
 ) -> Page[InvitationResponse]:
     page = await invitation_repo.paginate(pagination)
     return page.to_response(map_invitation_to_response)
