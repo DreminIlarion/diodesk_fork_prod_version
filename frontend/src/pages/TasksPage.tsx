@@ -2111,7 +2111,6 @@ function TaskEditorModal({ mode, task, initSt,initialStageId, parentTask, contex
   const [projectId, setProjectId] = useState(
     task?.project_id ?? parentTask?.project_id ?? (context.type === 'project' ? context.project_id : ''),
   );
-    const [stageId, setStageId] = useState<string>(task?.stage_id ?? parentTask?.stage_id ?? '');
   const [todo, setTodo] = useState(initSt === 'todo' && !!assigneeId);
   const [saving, setSaving] = useState(false);
 
