@@ -647,15 +647,17 @@ function TicketActions({
       const full = await ticketsApi.getById(ticket.id);
 
       // 2. Формируем payload для создания копии
+      const isProjectTicket = !!full.project_id;
+
       const payload: any = {
         reporter_id: full.reporter_id ?? user?.id,
         title: `${full.title} (копия)`,
         description: full.description ?? '',
         type: full.type,
         priority: full.priority,
-        counterparty_id: full.counterparty_id ?? null,
-        project_id: full.project_id ?? null,
-        stage_id: full.stage_id ?? null,
+        counterparty_id: isProjectTicket ? null : (full.counterparty_id ?? null),
+        project_id: isProjectTicket ? full.project_id : null,
+        stage_id: isProjectTicket ? (full.stage_id ?? null) : null,
         tags: (full.tags ?? []).map((t: any) => ({
           name: t.name,
           color: t.color ?? null,
