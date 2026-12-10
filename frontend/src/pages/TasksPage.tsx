@@ -479,15 +479,28 @@ function RelatedList({ taskId }: { taskId: string }) {
   const [linkId, setLinkId] = useState('');
 
   const loadTasks = useCallback(async (q: string, p: number) => {
-    const r = await tasksApi.search(p, 20, { query: q || undefined });
+    const body = q
+      ? {
+          op: '$or',
+          filters: [
+            { field: 'title', op: '$ilike', value: `%${q}%` },
+            { field: 'number', op: '$ilike', value: `%${q}%` },
+          ],
+        }
+      : {};
+
+    const r = await tasksApi.search(p, 20, body);
+
     return {
-      items: (r.items ?? []).map((t: any) => ({
-        value: t.id,
-        label: `#${t.number} ${t.title}`,
-      })),
+      items: (r.items ?? [])
+        .filter((t: any) => t.id !== taskId)
+        .map((t: any) => ({
+          value: t.id,
+          label: `#${t.number} ${t.title}`,
+        })),
       hasNext: (r.items ?? []).length === 20,
     };
-  }, []);
+  }, [taskId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -2071,10 +2084,14 @@ function TaskEditorModal({ mode, task, initSt, parentTask, context, ticketLabel,
   const [deletingAttachmentId, setDeletingAttachmentId] =
     useState<string | null>(null);
 
-  const [title, setTitle] = useState(task?.title ?? '');
+  const [title, setTitle] = useState(
+    task?.title ?? (parentTask ? `${parentTask.title} — ` : ''),
+  );
   const [descriptionBlocks, setDescriptionBlocks] =
     useState<DescriptionBlock[]>(() =>
-      deserializeToBlocks(task?.description ?? ''),
+      deserializeToBlocks(
+        task?.description ?? parentTask?.description ?? '',
+      ),
     );
   const [pri, setPri] = useState<TaskPriority>(task?.priority ?? parentTask?.priority ?? 'medium');
   const [sp, setSp] = useState(task?.story_points != null ? String(task.story_points) : '');
