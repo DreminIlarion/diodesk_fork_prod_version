@@ -1196,7 +1196,7 @@ interface TCardProps {
   onDS: (id: string, f: TaskStatus) => void;
   onDE: () => void;
   onView: (t: TaskViewItem) => void;
-  onCreateSubtask: (parentId: string) => void;
+    onCreateSubtask: (parent: TaskViewItem) => void;
 }
 
 export const TCard = memo(function TCard({
@@ -1296,14 +1296,6 @@ export const TCard = memo(function TCard({
           </button>
 
 
-          {t.parent_task_id && (
-            <span
-              title="Это подзадача"
-              className="text-[var(--text-primary)]/35"
-            >
-              <Layers className="w-4.5 h-4.5" />
-            </span>
-          )}
 
           {t.parent_task_id && (
             <span title="Это подзадача" className="text-[var(--text-primary)]/35">
@@ -3165,8 +3157,8 @@ function DetailModal({
   onNeedAssign,
   onEdit,
   onNeedComplete,
-
-  
+  onOpenTask,
+  onNeedCreateSubtask,
 }: {
   task: TaskViewItem;
   umap: Map<string, SimpleUser | CounterpartyCustomer>;
@@ -3184,6 +3176,9 @@ function DetailModal({
     t: TaskViewItem,
     mode: 'status_done' | 'review_done',
   ) => void;
+
+    onOpenTask?: (taskId: string) => void;
+  onNeedCreateSubtask?: (t: TaskViewItem) => void;
 }) {
   const { toast } = useToast();
   const { user } = useAuthStore();
