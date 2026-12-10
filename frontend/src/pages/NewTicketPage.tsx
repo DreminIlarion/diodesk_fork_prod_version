@@ -56,6 +56,7 @@ import { SpellCheckField } from '../components/helpers/SpellCheckField';
 import { renderInlineFormatting } from '../components/helpers/TicketDescriptionContent';
 import {
   TicketEditor,
+  deserializeToBlocks,
   serializeBlocks,
   type DescriptionBlock,
 } from '../components/helpers/TicketEditor';
