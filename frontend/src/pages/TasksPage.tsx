@@ -4542,6 +4542,29 @@ export default function TasksPage() {
     setFilter({ overdue: next ? '1' : null });
   };
   const [sf, setSf] = useState(false);
+    const VISIBLE_STATUSES_KEY = 'tasks-visible-statuses';
+
+  const [visibleStatuses, setVisibleStatuses] = useState<TaskStatus[]>(() => {
+    try {
+      const raw = localStorage.getItem(VISIBLE_STATUSES_KEY);
+      if (!raw) return [...COL_ORDER];
+      const parsed = JSON.parse(raw) as TaskStatus[];
+      const valid = parsed.filter((s) => COL_ORDER.includes(s));
+      return valid.length ? valid : [...COL_ORDER];
+    } catch {
+      return [...COL_ORDER];
+    }
+  });
+
+  const [showStatusFilter, setShowStatusFilter] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(VISIBLE_STATUSES_KEY, JSON.stringify(visibleStatuses));
+    } catch {
+      // noop
+    }
+  }, [visibleStatuses]);
 
   const [view, setView] = useState<TaskViewItem | null>(null);
   const [editTask, setEditTask] = useState<TaskViewItem | null>(null);
@@ -5037,9 +5060,15 @@ export default function TasksPage() {
   }, [lastMove, undoingMove, fetchBoard, highlightMovedTask, revealTask, toast]);
 
   const ql = q.trim().toLowerCase();
-  const disp = useMemo(() => {
-    if (!ql) return cols;
-    return cols.map((c) => ({
+    const disp = useMemo(() => {
+    const byStatus =
+      visibleStatuses.length === COL_ORDER.length
+        ? cols
+        : cols.filter((c) => visibleStatuses.includes(c.status));
+
+    if (!ql) return byStatus;
+
+    return byStatus.map((c) => ({
       ...c,
       tasks: {
         ...c.tasks,
@@ -5054,7 +5083,7 @@ export default function TasksPage() {
         }),
       },
     }));
-  }, [cols, ql]);
+  }, [cols, ql, visibleStatuses]);
 
   const hf = fp.length > 0 || fo;
   const done = cols.find((c) => c.status === 'done')?.tasks.total_items ?? 0;
@@ -5291,6 +5320,74 @@ export default function TasksPage() {
                       </button>
                     </div>
                   )}
+                </div>
+              </>
+            )}
+          </div>
+                    <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowStatusFilter((v) => !v)}
+              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl border text-sm font-medium transition-all ${
+                visibleStatuses.length < COL_ORDER.length
+                  ? 'bg-[var(--accent)]/10 border-[var(--accent)]/30 text-[var(--accent)]'
+                  : 'bg-[var(--hover-2)] border-[var(--border-color)] text-[var(--text-primary)]/60 hover:bg-[var(--hover-3)]'
+              }`}
+            >
+              <Layers className="w-4 h-4" />
+              Статусы
+              {visibleStatuses.length < COL_ORDER.length && (
+                <span className="text-xs">
+                  {visibleStatuses.length}/{COL_ORDER.length}
+                </span>
+              )}
+            </button>
+
+            {showStatusFilter && (
+              <>
+                <div className="fixed inset-0 z-10" onClick={() => setShowStatusFilter(false)} />
+                <div className="absolute right-0 top-full mt-2 z-20 w-64 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl shadow-xl p-3 space-y-2">
+                  <div className="flex items-center justify-between pb-2 border-b border-[var(--border-color)]">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]/40">
+                      Показать
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setVisibleStatuses([...COL_ORDER])}
+                      className="text-xs text-[var(--accent)] hover:underline"
+                    >
+                      Все
+                    </button>
+                  </div>
+
+                  {COL_ORDER.map((status) => {
+                    const meta = CM[status];
+                    const checked = visibleStatuses.includes(status);
+
+                    return (
+                      <label
+                        key={status}
+                        className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-[var(--hover-2)] cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => {
+                            setVisibleStatuses((prev) =>
+                              e.target.checked
+                                ? [...prev, status]
+                                : prev.filter((s) => s !== status),
+                            );
+                          }}
+                          className="accent-[var(--accent)]"
+                        />
+                        <span className={`w-2 h-2 rounded-full ${meta?.dot ?? 'bg-gray-400'}`} />
+                        <span className="text-sm text-[var(--text-primary)]/80">
+                          {ST_LABEL[status]}
+                        </span>
+                      </label>
+                    );
+                  })}
                 </div>
               </>
             )}
