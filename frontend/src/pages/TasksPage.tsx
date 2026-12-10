@@ -2046,17 +2046,22 @@ function ConfirmModal({
 }
 
 /* ───────────────── task editor modal ───────────────── */
-function TaskEditorModal({ mode, task, initSt, parentTask, context, ticketLabel, onClose, onSaved }: {
+function TaskEditorModal({ mode, task, initSt,initialStageId, parentTask, context, ticketLabel, onClose, onSaved }: {
   mode: 'create' | 'edit';
   task?: TaskViewItem | null;
   initSt?: TaskStatus;
   parentTask?: TaskViewItem | null;
+  initialStageId?: string;
   context: TaskKanbanContext;
   ticketLabel?: string;
   onClose: () => void;
   onSaved: () => Promise<void> | void;
 }) {
   const { toast } = useToast();
+
+  const [stageId, setStageId] = useState<string>(
+    task?.stage_id ?? parentTask?.stage_id ?? initialStageId ?? ''
+  );
 
   const navigate = useNavigate();
   const [baseTicket, setBaseTicket] = useState<any | null>(null);
@@ -4592,8 +4597,12 @@ export default function TasksPage() {
   foR.current = fo;
 
   useEffect(() => {
-    if (shouldCreate && ut) setCreate('backlog');
-  }, [shouldCreate, ut]);
+    if (!shouldCreate) return;
+
+    if (ut || selStage) {
+      setCreate('backlog');
+    }
+  }, [shouldCreate, ut, selStage]);
 
 
 
@@ -5784,6 +5793,7 @@ export default function TasksPage() {
           initSt={create}
                     parentTask={createParent}
           context={ctx()}
+          initialStageId={selStage || undefined}   // ← добавить
           ticketLabel={mode === 'ticket' && selT ? selTLabel : undefined}
           onClose={() => {
             setCreate(null);

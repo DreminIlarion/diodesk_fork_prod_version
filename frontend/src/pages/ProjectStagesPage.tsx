@@ -2897,7 +2897,6 @@ const actualDays = started && finished ? Math.max(1, daysBetween(started, finish
               </div>
             )}
           </SectionCard>
-
           {/* 3.4 Задачи на этапе */}
           <SectionCard
             title="Задачи на этапе"
@@ -2907,6 +2906,15 @@ const actualDays = started && finished ? Math.max(1, daysBetween(started, finish
                 : `${stageTasks.length} задач`
             }
             icon={CheckCircle2}
+            action={
+              <Link
+                to={`/tasks?project_id=${projectId}&stage_id=${stage.id}&create=1`}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--accent)] text-white text-sm font-medium hover:bg-[var(--accent)]/90 transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                Создать задачу
+              </Link>
+            }
           >
             {loadingStageTasks ? (
               <div className="p-5 sm:p-6 flex items-center gap-3 text-sm text-[var(--text-muted)]">
