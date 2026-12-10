@@ -8,6 +8,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB, VARCHAR
 
 from src.shared.infra.repos import ModelMapper, SqlAlchemyRepository
 from src.shared.schemas import Page, Pagination
+from src.shared.utils.time import current_datetime
 
 from ..domain.entities import Invitation, User
 from ..domain.repos import UserFilters
@@ -181,6 +182,7 @@ class SqlInvitationRepository(SqlAlchemyRepository[Invitation, InvitationOrm]):
                 (self.model.email == email.value)
                 & (self.model.granted_roles.contains(list(roles)))
                 & (self.model.is_used.is_(False))
+                & (self.model.expires_at > current_datetime())
             )
             .limit(1)
         )
