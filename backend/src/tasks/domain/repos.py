@@ -53,6 +53,7 @@ class TaskView:
     tags: set[Tag] = field(default_factory=set)
 
 
+
 RelationKind = Literal["subtasks", "related"]
 
 

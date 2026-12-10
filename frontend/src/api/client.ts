@@ -1204,6 +1204,11 @@ linkRelated: async (taskId: string, relatedTaskId: string) => {
 unlinkRelated: async (taskId: string, relatedTaskId: string) => {
   await api.delete(`/api/v1/tasks/${taskId}/related/${relatedTaskId}`);
 },
+
+  search: async (page = 1, size = 20, filters?: any) => {
+    const r = await api.post('/api/v2/tasks/search', filters ?? {}, { params: { page, size } });
+    return r.data;
+  },
 };
 
 // ═══ Notifications API ═══

@@ -450,7 +450,9 @@ function SubtaskList({ taskId }: { taskId: string }) {
 
   return (
     <div>
-      <div className="text-xs font-medium text-[var(--text-primary)]/45 mb-2">Подзадачи</div>
+            <div className="text-xs font-medium text-[var(--text-primary)]/45 mb-2">
+        Подзадачи {items.length > 0 && <span className="text-[var(--text-primary)]/65">({items.length})</span>}
+      </div>
       {loading ? (
         <Loader2 className="w-4 h-4 animate-spin text-[var(--text-primary)]/30" />
       ) : items.length === 0 ? (
@@ -474,6 +476,14 @@ function RelatedList({ taskId }: { taskId: string }) {
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
+    const loadTasks = useCallback(async (q: string, p: number) => {
+    const r = await tasksApi.getSearch(p, 20, { query: q || undefined });
+    return {
+      items: (r.items ?? []).map((t: any) => ({ value: t.id, label: `#${t.number} ${t.title}` })),
+      hasNext: (r.items ?? []).length === 20,
+    };
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -486,7 +496,44 @@ function RelatedList({ taskId }: { taskId: string }) {
 
   return (
     <div>
-      <div className="text-xs font-medium text-[var(--text-primary)]/45 mb-2">Связанные задачи</div>
+            <div className="flex items-center justify-between mb-2">
+        <div className="text-xs font-medium text-[var(--text-primary)]/45">
+          Связанные {items.length > 0 && <span className="text-[var(--text-primary)]/65">({items.length})</span>}
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowLink((v) => !v)}
+          className="text-xs font-medium text-[var(--accent)] hover:underline flex items-center gap-1"
+        >
+          <Plus className="w-3 h-3" /> Связать
+        </button>
+      </div>
+      {showLink && (
+        <div className="mb-2 space-y-2">
+          <AsyncDD
+            value={linkId}
+            onChange={setLinkId}
+            loadFn={loadTasks}
+            placeholder="Найти задачу"
+            searchable
+          />
+          <button
+            type="button"
+            disabled={!linkId}
+            onClick={async () => {
+              await tasksApi.linkRelated(taskId, linkId);
+              setLinkId('');
+              setShowLink(false);
+              // перезагрузить
+              const r = await tasksApi.getRelated(taskId, 1, 20);
+              setItems(r.items ?? []);
+            }}
+            className="w-full py-2 rounded-lg bg-[var(--accent)] text-white text-xs font-medium disabled:opacity-40"
+          >
+            Связать
+          </button>
+        </div>
+      )}
       {loading ? (
         <Loader2 className="w-4 h-4 animate-spin text-[var(--text-primary)]/30" />
       ) : items.length === 0 ? (
@@ -1240,13 +1287,39 @@ export const TCard = memo(function TCard({
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              onCreateSubtask(t.id);
+                            onCreateSubtask(t);
             }}
             title="Создать подзадачу"
             className="p-1 rounded-lg text-[var(--text-primary)]/30 hover:text-[var(--accent)] hover:bg-[var(--hover-2)] transition-colors"
           >
             <Plus className="w-4 h-4" />
           </button>
+
+
+          {t.parent_task_id && (
+            <span
+              title="Это подзадача"
+              className="text-[var(--text-primary)]/35"
+            >
+              <Layers className="w-4.5 h-4.5" />
+            </span>
+          )}
+
+          {t.parent_task_id && (
+            <span title="Это подзадача" className="text-[var(--text-primary)]/35">
+              <Layers className="w-4.5 h-4.5" />
+            </span>
+          )}
+
+          {Array.isArray(t.subtasks) && t.subtasks.length > 0 && (
+            <span
+              title={`Подзадач: ${t.subtasks.length}`}
+              className="flex items-center gap-0.5 text-[12px] font-semibold text-[var(--text-primary)]/45"
+            >
+              <Layers className="w-4 h-4" />
+              {t.subtasks.length}
+            </span>
+          )}
 
           {hasAttachments && (
             <Paperclip className="w-4.5 h-4.5 text-[var(--text-primary)]/30" />
@@ -1314,7 +1387,7 @@ function KCol({
   onAdd: (s: TaskStatus) => void;
   onView: (t: TaskViewItem) => void;
   onMore: (s: TaskStatus) => void;
-  onCreateSubtask: (parentId: string) => void;
+    onCreateSubtask: (parent: TaskViewItem) => void;
 }) {
   const m = CM[col.status];
   const I = m.icon;
@@ -1959,11 +2032,11 @@ function ConfirmModal({
 }
 
 /* ───────────────── task editor modal ───────────────── */
-function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabel, onClose, onSaved }: {
+function TaskEditorModal({ mode, task, initSt, parentTask, context, ticketLabel, onClose, onSaved }: {
   mode: 'create' | 'edit';
   task?: TaskViewItem | null;
   initSt?: TaskStatus;
-  parentTaskId?: string | null;
+  parentTask?: TaskViewItem | null;
   context: TaskKanbanContext;
   ticketLabel?: string;
   onClose: () => void;
@@ -1982,7 +2055,6 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
   const [ticketStageOrder, setTicketStageOrder] = useState<number | null>(null);
 
   // ── ЭТАП ЗАДАЧИ (селект) ──
-  const [stageId, setStageId] = useState<string>(task?.stage_id ?? '');
   const [projectStages, setProjectStages] = useState<any[]>([]);
   const [loadingStages, setLoadingStages] = useState(false);
 
@@ -2003,19 +2075,20 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
     useState<DescriptionBlock[]>(() =>
       deserializeToBlocks(task?.description ?? ''),
     );
-  const [pri, setPri] = useState<TaskPriority>(task?.priority ?? 'medium');
+  const [pri, setPri] = useState<TaskPriority>(task?.priority ?? parentTask?.priority ?? 'medium');
   const [sp, setSp] = useState(task?.story_points != null ? String(task.story_points) : '');
   const [estimatedHours, setEstimatedHours] = useState(
     task?.estimated_hours != null ? String(toNumberOrNull(task.estimated_hours) ?? '') : '',
   );
-  const [dueDate, setDueDate] = useState(task?.due_date ?? '');
-  const [assigneeId, setAssigneeId] = useState(task?.assignee_id ?? '');
+  const [dueDate, setDueDate] = useState(task?.due_date ?? parentTask?.due_date ?? '');
+  const [assigneeId, setAssigneeId] = useState(task?.assignee_id ?? parentTask?.assignee_id ?? '');
   const [ticketId, setTicketId] = useState(
-    task?.ticket_id ?? (context.type === 'ticket' ? context.ticket_id : ''),
+    task?.ticket_id ?? parentTask?.ticket_id ?? (context.type === 'ticket' ? context.ticket_id : ''),
   );
   const [projectId, setProjectId] = useState(
-    task?.project_id ?? (context.type === 'project' ? context.project_id : ''),
+    task?.project_id ?? parentTask?.project_id ?? (context.type === 'project' ? context.project_id : ''),
   );
+    const [stageId, setStageId] = useState<string>(task?.stage_id ?? parentTask?.stage_id ?? '');
   const [todo, setTodo] = useState(initSt === 'todo' && !!assigneeId);
   const [saving, setSaving] = useState(false);
 
@@ -2412,9 +2485,9 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
         if (assigneeId) payload.assignee_id = assigneeId;
         if (dueDate) payload.due_date = dueDate;
 
-        if (parentTaskId) {
-  payload.parent_task_id = parentTaskId;
-}
+        if (parentTask) {
+          payload.parent_task_id = parentTask.id;
+        }
 
         const created = await tasksApi.create(
           payload as TaskCreateInput,
@@ -3092,10 +3165,15 @@ function DetailModal({
   onNeedAssign,
   onEdit,
   onNeedComplete,
+
+  
 }: {
   task: TaskViewItem;
   umap: Map<string, SimpleUser | CounterpartyCustomer>;
   onClose: () => void;
+
+    onNeedCreateSubtask?: (t: TaskViewItem) => void;
+  onOpenTask?: (taskId: string) => void;
   onRefresh: () => Promise<void>;
   onNeedAssign: (
     t: TaskViewItem,
@@ -3600,6 +3678,40 @@ function DetailModal({
 
             {/* RIGHT */}
             <aside className="space-y-4 xl:sticky xl:top-0">
+
+
+                          {/* Связи */}
+            <section className="rounded-2xl border border-[var(--border-color)] p-4 space-y-4 bg-[var(--bg-card)]">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-[var(--text-primary)]">Связи</h3>
+                <button
+                  type="button"
+                  onClick={() => onNeedCreateSubtask?.(t)}
+                  className="flex items-center gap-1 text-xs font-medium text-[var(--accent)] hover:underline"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Подзадача
+                </button>
+              </div>
+
+              {t.parent_task_id && (
+                <div>
+                  <div className="text-xs font-medium text-[var(--text-primary)]/45 mb-1.5">Родительская задача</div>
+                  <button
+                    type="button"
+                    onClick={() => onOpenTask?.(t.parent_task_id!)}
+                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--hover-2)] border border-[var(--border-color)] hover:bg-[var(--hover-3)] text-sm text-left transition-colors"
+                  >
+                    <Layers className="w-4 h-4 text-[var(--text-primary)]/40 shrink-0" />
+                    <span className="truncate">Открыть родителя</span>
+                  </button>
+                </div>
+              )}
+
+              <SubtaskList taskId={t.id} />
+              <RelatedList taskId={t.id} />
+            </section>
+
+
               {/* Details */}
               <section className="rounded-2xl border border-[var(--border-color)] overflow-hidden bg-[var(--bg-card)]">
                 <div className="px-4 py-3.5 border-b border-[var(--border-color)]">
@@ -4413,7 +4525,7 @@ export default function TasksPage() {
   const [view, setView] = useState<TaskViewItem | null>(null);
   const [editTask, setEditTask] = useState<TaskViewItem | null>(null);
   const [create, setCreate] = useState<TaskStatus | null>(null);
-  const [createParentId, setCreateParentId] = useState<string | null>(null);
+  const [createParent, setCreateParent] = useState<TaskViewItem | null>(null);
 
   const [assignIntent, setAssignIntent] = useState<AssignIntent | null>(null);
   const [assignLd, setAssignLd] = useState(false);
@@ -5426,8 +5538,8 @@ export default function TasksPage() {
                     onAdd={setCreate}
                     onView={setView}
                                         onMore={more}
-                    onCreateSubtask={(parentId) => {
-                      setCreateParentId(parentId);
+                    onCreateSubtask={(parent) => {
+                      setCreateParent(parent);
                       setCreate('backlog');
                     }}
                   />
@@ -5534,6 +5646,17 @@ export default function TasksPage() {
             setView(null);
             setCompleteIntent({ task: t, mode });
           }}
+
+           onNeedCreateSubtask={(task) => {
+            setView(null);
+            setCreateParent(task);
+            setCreate('backlog');
+          }}
+          onOpenTask={(taskId) => {
+            tasksApi.getById(taskId).then((full) => {
+              setView(full as TaskViewItem);
+            });
+          }}
         />
       )}
 
@@ -5541,16 +5664,16 @@ export default function TasksPage() {
         <TaskEditorModal
           mode="create"
           initSt={create}
-          parentTaskId={createParentId}
+                    parentTask={createParent}
           context={ctx()}
           ticketLabel={mode === 'ticket' && selT ? selTLabel : undefined}
           onClose={() => {
             setCreate(null);
-            setCreateParentId(null);
+            setCreateParent(null);
           }}
           onSaved={async () => {
             setCreate(null);
-            setCreateParentId(null);
+            setCreateParent(null);
             await fetchBoard(true);
           }}
         />
