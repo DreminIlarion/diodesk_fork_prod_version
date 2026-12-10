@@ -2333,7 +2333,7 @@ useEffect(() => {
         </div>
         <button
           type="button"
-          onClick={() => navigate(-1)}
+                    onClick={() => navigate('/tickets/new')}
           className="create-ticket-btn"
         >
           <span className="create-ticket-btn__trace" aria-hidden="true">
