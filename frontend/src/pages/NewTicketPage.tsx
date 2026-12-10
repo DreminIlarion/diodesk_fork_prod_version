@@ -422,6 +422,7 @@ export default function NewTicketPage() {
     searchParams.get('counterparty_id');
 
   const preselectedProjectId = searchParams.get('project_id');
+    const copyFromId = searchParams.get('copy_from');
 
   const currentUserId = user?.id ?? user?.user_id;
 
@@ -580,6 +581,133 @@ const [showWorkTypeDropdown, setShowWorkTypeDropdown] = useState(false);
 
 
   const [showExitConfirm, setShowExitConfirm] = useState(false);
+
+    // ── Предзаполнение при копировании заявки ──
+  useEffect(() => {
+    if (!copyFromId) return;
+
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const full = await ticketsApi.getById(copyFromId);
+        if (cancelled) return;
+
+        setTitle(`${full.title} (копия)`);
+
+        setDescriptionBlocks(
+          deserializeToBlocks(full.description ?? ''),
+        );
+
+        setPriority((full.priority as TicketPriority) ?? 'medium');
+        setType((full.type as TicketType) ?? 'Инцидент');
+
+        setTags(
+          (full.tags ?? []).map((tag) => ({
+            name: tag.name,
+            color: tag.color ?? '#94a3b8',
+          })),
+        );
+
+        // Привязка
+        if (full.project_id) {
+          setTicketViewType('company');
+          setSelectionType('project');
+
+          try {
+            const project = await projectsApi.getById(full.project_id);
+            if (cancelled) return;
+
+            setSelectedProject(project);
+            setProjectSearch(`${project.key} — ${project.name}`);
+
+            if (project.counterparty_id) {
+              try {
+                const cp = await counterpartiesApi.getById(
+                  project.counterparty_id,
+                );
+                if (!cancelled) {
+                  setSelectedCounterparty(cp);
+                  setCounterpartySearch(
+                    cp.name || cp.legal_name || '',
+                  );
+                }
+              } catch {
+                // noop
+              }
+            }
+          } catch {
+            // noop
+          }
+        } else if (full.counterparty_id) {
+          setTicketViewType(
+            full.counterparty_id === DIO_COMPANY_ID
+              ? 'company'
+              : 'counterparty',
+          );
+          setSelectionType('counterparty');
+
+          try {
+            const cp = await counterpartiesApi.getById(
+              full.counterparty_id,
+            );
+            if (!cancelled) {
+              setSelectedCounterparty(cp);
+              setCounterpartySearch(
+                cp.name || cp.legal_name || '',
+              );
+            }
+          } catch {
+            // noop
+          }
+        }
+
+        // Инициатор
+        if (
+          full.reporter_id &&
+          full.reporter_id !== currentUserId &&
+          full.counterparty_id
+        ) {
+          try {
+            const response = await usersApi.getCustomers(
+              full.counterparty_id,
+              1,
+              100,
+            );
+            const found = response.items.find(
+              (item) => item.id === full.reporter_id,
+            );
+
+            if (found && !cancelled) {
+              setSelectedReporter({
+                id: found.id,
+                username: found.username,
+                full_name: found.full_name,
+                email: found.email,
+                role: found.role,
+              });
+              setReporterSearch(
+                found.full_name ||
+                  found.username ||
+                  found.email,
+              );
+            }
+          } catch {
+            // noop
+          }
+        }
+      } catch (error) {
+        console.error(
+          'Не удалось загрузить заявку для копирования:',
+          error,
+        );
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [copyFromId, currentUserId]);
 
   // =============================================================================
   // AI
@@ -998,6 +1126,33 @@ setLoadingWorkTypes(false);
       cancelled = true;
     };
   }, [selectedProject?.id]);
+
+    useEffect(() => {
+    if (!copyFromId) return;
+    if (!selectedProject || projectStages.length === 0) return;
+
+    let cancelled = false;
+
+    ticketsApi
+      .getById(copyFromId)
+      .then((full) => {
+        if (cancelled) return;
+        if (!full.stage_id) return;
+
+        const found = projectStages.find(
+          (stage) => stage.id === full.stage_id,
+        );
+
+        if (found) setSelectedStage(found);
+      })
+      .catch(() => {
+        // noop
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [copyFromId, selectedProject?.id, projectStages.length]);
 
   useEffect(() => {
     const cpId =

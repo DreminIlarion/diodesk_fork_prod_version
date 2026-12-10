@@ -640,50 +640,9 @@ function TicketActions({
     closeMenu();
   };
 
-  const handleCopyTicket = async () => {
-    setCopying(true);
-    try {
-      // 1. Берём полную заявку (в списке не все поля — только краткие)
-      const full = await ticketsApi.getById(ticket.id);
-
-      // 2. Формируем payload для создания копии
-      const isProjectTicket = !!full.project_id;
-
-      const payload: any = {
-        reporter_id: full.reporter_id ?? user?.id,
-        title: `${full.title} (копия)`,
-        description: full.description ?? '',
-        type: full.type,
-        priority: full.priority,
-        counterparty_id: isProjectTicket ? null : (full.counterparty_id ?? null),
-        project_id: isProjectTicket ? full.project_id : null,
-        stage_id: isProjectTicket ? (full.stage_id ?? null) : null,
-        tags: (full.tags ?? []).map((t: any) => ({
-          name: t.name,
-          color: t.color ?? null,
-        })),
-      };
-
-      // 3. Создаём
-      const created = await ticketsApi.create(payload);
-
-      toast({
-        title: 'Копия создана',
-        description: `${created.number} — ${created.title}`,
-      });
-
-      closeMenu();
-      onTicketUpdated?.();
-      navigate(`/tickets/${created.number}`);
-    } catch (e: any) {
-      toast({
-        title: 'Ошибка',
-        description: e?.response?.status === 403 ? 'Нет прав' : 'Не удалось создать копию',
-        variant: 'destructive',
-      });
-    } finally {
-      setCopying(false);
-    }
+   const handleCopyTicket = () => {
+    closeMenu();
+    navigate(`/tickets/new?copy_from=${ticket.id}`);
   };
 
   // ---------------------------------------------------------------------------
@@ -876,14 +835,13 @@ function TicketActions({
               </button>
             </div>
 
-                        <div className="py-1.5">
+                              <div className="py-1.5">
               <button
                 type="button"
-                disabled={copying}
-                onClick={async (event) => {
+                onClick={(event) => {
                   event.preventDefault();
                   event.stopPropagation();
-                  await handleCopyTicket();
+                  handleCopyTicket();
                 }}
                 className="
                   flex w-full items-center gap-3
@@ -892,15 +850,10 @@ function TicketActions({
                   text-[var(--text-primary)]/80
                   transition-colors
                   hover:bg-[var(--hover-1)]
-                  disabled:opacity-50
                 "
               >
-                {copying ? (
-                  <Loader2 size={16} className="shrink-0 animate-spin text-[var(--text-primary)]/40" />
-                ) : (
-                  <Copy size={16} className="shrink-0 text-[var(--text-primary)]/40" />
-                )}
-                <span>{copying ? 'Создаём копию...' : 'Скопировать заявку'}</span>
+                <Copy size={16} className="shrink-0 text-[var(--text-primary)]/40" />
+                <span>Скопировать заявку</span>
               </button>
             </div>
 
