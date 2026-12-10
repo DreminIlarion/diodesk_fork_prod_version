@@ -423,6 +423,7 @@ export default function NewTicketPage() {
     searchParams.get('counterparty_id');
 
   const preselectedProjectId = searchParams.get('project_id');
+    const preselectedStageId = searchParams.get('stage_id');
     const copyFromId = searchParams.get('copy_from');
 
   const currentUserId = user?.id ?? user?.user_id;
@@ -1157,6 +1158,14 @@ setLoadingWorkTypes(false);
     };
   }, [selectedProject?.id]);
 
+
+    useEffect(() => {
+    if (!preselectedStageId || !projectStages.length) return;
+    const found = projectStages.find((s) => s.id === preselectedStageId);
+    if (found) setSelectedStage(found);
+  }, [preselectedStageId, projectStages.length]);
+
+  
     useEffect(() => {
     if (!copyFromId) return;
     if (!selectedProject || projectStages.length === 0) return;

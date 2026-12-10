@@ -24,7 +24,7 @@ import {
 
 import { ActionButton } from '../components/ui/ActionButton';
 import exportTimelineToExcel from '../components/utils/exportTimelineToExcel';
-import { projectsApi, usersApi, tasksApi } from '../api/client';
+import { projectsApi, usersApi, tasksApi, ticketsApi } from '../api/client';
 import { useAuthStore } from '../stores/authStore';
 
 import type { Project, ProjectStageResponse, StageResponsible } from '../types';
@@ -2633,6 +2633,25 @@ const actualDays = started && finished ? Math.max(1, daysBetween(started, finish
     }
   };
 
+
+    const [stageTickets, setStageTickets] = useState<any[]>([]);
+  const [loadingStageTickets, setLoadingStageTickets] = useState(false);
+
+  useEffect(() => {
+    if (!stage.id) return;
+
+    let cancelled = false;
+    setLoadingStageTickets(true);
+
+    ticketsApi
+      .search(1, 100, { field: 'stageId', op: '$eq', value: stage.id })
+      .then((r: any) => { if (!cancelled) setStageTickets(r.items ?? []); })
+      .catch(() => { if (!cancelled) setStageTickets([]); })
+      .finally(() => { if (!cancelled) setLoadingStageTickets(false); });
+
+    return () => { cancelled = true; };
+  }, [stage.id]);
+
   const headerStatusBadges = (
     <div className="flex flex-wrap items-center gap-2">
       <StageNumber order={stage.execution_order} />
@@ -2897,6 +2916,64 @@ const actualDays = started && finished ? Math.max(1, daysBetween(started, finish
               </div>
             )}
           </SectionCard>
+
+          {/* 3.3 Заявки на этапе */}
+          <SectionCard
+            title="Заявки на этапе"
+            description={
+              loadingStageTickets
+                ? 'Загружаем список заявок...'
+                : `${stageTickets.length} заявок`
+            }
+            icon={FileText}
+            action={
+              <Link
+                to={`/tickets/new?project_id=${projectId}&stage_id=${stage.id}`}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--accent)] text-white text-sm font-medium hover:bg-[var(--accent)]/90 transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+                Создать заявку
+              </Link>
+            }
+          >
+            {loadingStageTickets ? (
+              <div className="p-5 sm:p-6 flex items-center gap-3 text-sm text-[var(--text-muted)]">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Загружаем заявки...</span>
+              </div>
+            ) : !stageTickets.length ? (
+              <EmptyState
+                icon={FileText}
+                title="Заявок нет"
+                description="К этому этапу пока не привязано ни одной заявки."
+              />
+            ) : (
+              <div className="divide-y divide-[var(--border-color)]">
+                {stageTickets.map((t: any) => (
+                  <Link
+                    key={t.id}
+                    to={`/tickets/${t.number}`}
+                    className="group w-full flex items-center gap-3 px-5 sm:px-6 py-3.5 text-left hover:bg-[var(--hover-2)] transition-colors"
+                  >
+                    <span className="font-mono text-xs text-[var(--text-muted)] shrink-0">
+                      #{t.number}
+                    </span>
+
+                    <span className="flex-1 text-sm font-medium text-[var(--text-primary)] truncate group-hover:text-[var(--accent)]">
+                      {t.title}
+                    </span>
+
+                    <span className="px-2.5 py-1 rounded-full bg-[var(--hover-2)] text-[11px] text-[var(--text-secondary)] shrink-0">
+                      {t.status}
+                    </span>
+
+                    <ChevronRight className="w-4 h-4 shrink-0 text-[var(--text-disabled)] group-hover:text-[var(--accent)]" />
+                  </Link>
+                ))}
+              </div>
+            )}
+          </SectionCard>
+
           {/* 3.4 Задачи на этапе */}
           <SectionCard
             title="Задачи на этапе"

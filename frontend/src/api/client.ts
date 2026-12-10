@@ -1000,6 +1000,11 @@ export const ticketsApi = {
     return response.data;
   },
 
+    search: async (page = 1, size = 20, filters?: any) => {
+    const r = await api.post('/api/v2/tickets/search', filters ?? {}, { params: { page, size } });
+    return r.data;
+  },
+
 
 };
 
