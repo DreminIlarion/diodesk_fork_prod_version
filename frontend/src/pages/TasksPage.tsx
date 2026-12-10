@@ -34,7 +34,7 @@ import {
 
 import { TicketDescriptionContent } from '../components/helpers/TicketDescriptionContent';
 
-/* в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ types в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ */
+/* ───────────────── types ───────────────── */
 
 type TaskTag = { name: string; color?: string | null };
 
@@ -101,35 +101,35 @@ type LastMove = {
   to: TaskStatus;
 };
 
-/* в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ constants в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ */
+/* ───────────────── constants ───────────────── */
 
 const SP_SERIES = [1, 2, 3, 5, 8, 13, 21];
 
 const PRI_LABEL: Record<TaskPriority, string> = {
-  low: 'РќРёР·РєРёР№', medium: 'РЎСЂРµРґРЅРёР№', high: 'Р’С‹СЃРѕРєРёР№', critical: 'РљСЂРёС‚РёС‡РµСЃРєРёР№',
+  low: 'Низкий', medium: 'Средний', high: 'Высокий', critical: 'Критический',
 };
 
 const STAGE_STATUS_LABEL: Record<string, string> = {
-  planned: 'Р—Р°РїР»Р°РЅРёСЂРѕРІР°РЅ',
-  active: 'Р’ СЂР°Р±РѕС‚Рµ',
-  completed: 'Р—Р°РІРµСЂС€С‘РЅ',
-  on_hold: 'РќР° РїР°СѓР·Рµ',
-  skipped: 'РџСЂРѕРїСѓС‰РµРЅ',
-  overdue: 'РџСЂРѕСЃСЂРѕС‡РµРЅ',
+  planned: 'Запланирован',
+  active: 'В работе',
+  completed: 'Завершён',
+  on_hold: 'На паузе',
+  skipped: 'Пропущен',
+  overdue: 'Просрочен',
 };
 
 const PRI_LIST: { value: TaskPriority; label: string }[] = [
-  { value: 'low', label: 'РќРёР·РєРёР№' },
-  { value: 'medium', label: 'РЎСЂРµРґРЅРёР№' },
-  { value: 'high', label: 'Р’С‹СЃРѕРєРёР№' },
-  { value: 'critical', label: 'РљСЂРёС‚РёС‡РµСЃРєРёР№' },
+  { value: 'low', label: 'Низкий' },
+  { value: 'medium', label: 'Средний' },
+  { value: 'high', label: 'Высокий' },
+  { value: 'critical', label: 'Критический' },
 ];
 
 const ST_LABEL: Record<TaskStatus, string> = {
-  backlog: 'Р’ СЂРµР·РµСЂРІРµ', todo: 'Р“РѕС‚РѕРІРѕ Рє РІС‹РїРѕР»РЅРµРЅРёСЋ', in_progress: 'Р’ СЂР°Р±РѕС‚Рµ',
-  paused: 'РќР° РїР°СѓР·Рµ', blocked: 'РџСЂРёРѕСЃС‚Р°РЅРѕРІР»РµРЅРѕ', to_review: 'РќР° РїСЂРѕРІРµСЂРєРµ',
-  to_fix: 'РќР° РґРѕСЂР°Р±РѕС‚РєСѓ', to_test: 'РќР° С‚РµСЃС‚РёСЂРѕРІР°РЅРёРё', done: 'Р’С‹РїРѕР»РЅРµРЅРѕ',
-  cancelled: 'РћС‚РјРµРЅРµРЅРѕ',
+  backlog: 'В резерве', todo: 'Готово к выполнению', in_progress: 'В работе',
+  paused: 'На паузе', blocked: 'Приостановлено', to_review: 'На проверке',
+  to_fix: 'На доработку', to_test: 'На тестировании', done: 'Выполнено',
+  cancelled: 'Отменено',
 };
 
 
@@ -164,17 +164,17 @@ const CM: Record<string, {
   icon: React.ComponentType<{ className?: string }>; tc: string; dot: string;
   brd: string; chip: string; empty: string;
 }> = {
-  backlog: { icon: Circle, tc: 'text-[var(--text-primary)]/60', dot: 'bg-gray-400', brd: 'border-[var(--border-color)]', chip: 'bg-[var(--hover-2)] text-[var(--text-primary)]/60 border-[var(--border-color)]', empty: 'РџСѓСЃС‚Рѕ' },
-  todo: { icon: AlertCircle, tc: 'text-blue-500', dot: 'bg-blue-500', brd: 'border-blue-500/30', chip: 'bg-blue-500/10 text-blue-500 border-blue-500/20', empty: 'РџСѓСЃС‚Рѕ' },
-  in_progress: { icon: Timer, tc: 'text-amber-500', dot: 'bg-amber-500', brd: 'border-amber-500/30', chip: 'bg-amber-500/10 text-amber-500 border-amber-500/20', empty: 'РџСѓСЃС‚Рѕ' },
-  paused: { icon: Ban, tc: 'text-[var(--text-primary)]/50', dot: 'bg-gray-400', brd: 'border-[var(--border-color)]', chip: 'bg-[var(--hover-2)] text-[var(--text-primary)]/50 border-[var(--border-color)]', empty: 'РџСѓСЃС‚Рѕ' },
-  blocked: { icon: Ban, tc: 'text-red-500', dot: 'bg-red-500', brd: 'border-red-500/30', chip: 'bg-red-500/10 text-red-500 border-red-500/20', empty: 'РџСѓСЃС‚Рѕ' },
-  to_review: { icon: Eye, tc: 'text-violet-500', dot: 'bg-violet-500', brd: 'border-violet-500/30', chip: 'bg-violet-500/10 text-violet-500 border-violet-500/20', empty: 'РџСѓСЃС‚Рѕ' },
-  to_fix: { icon: AlertCircle, tc: 'text-orange-500', dot: 'bg-orange-500', brd: 'border-orange-500/30', chip: 'bg-orange-500/10 text-orange-500 border-orange-500/20', empty: 'РџСѓСЃС‚Рѕ' },
-  to_test: { icon: CheckCircle2, tc: 'text-cyan-500', dot: 'bg-cyan-500', brd: 'border-cyan-500/30', chip: 'bg-cyan-500/10 text-cyan-500 border-cyan-500/20', empty: 'РџСѓСЃС‚Рѕ' },
-  done: { icon: CheckCircle2, tc: 'text-emerald-500', dot: 'bg-emerald-500', brd: 'border-emerald-500/30', chip: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20', empty: 'РџСѓСЃС‚Рѕ' },
-  cancelled: { icon: RotateCcw, tc: 'text-[var(--text-primary)]/40', dot: 'bg-gray-500/60', brd: 'border-[var(--border-color)]', chip: 'bg-[var(--hover-2)] text-[var(--text-primary)]/40 border-[var(--border-color)]', empty: 'РџСѓСЃС‚Рѕ' },
-  review: { icon: Eye, tc: 'text-violet-500', dot: 'bg-violet-500', brd: 'border-violet-500/30', chip: 'bg-violet-500/10 text-violet-500 border-violet-500/20', empty: 'РџСѓСЃС‚Рѕ' },
+  backlog: { icon: Circle, tc: 'text-[var(--text-primary)]/60', dot: 'bg-gray-400', brd: 'border-[var(--border-color)]', chip: 'bg-[var(--hover-2)] text-[var(--text-primary)]/60 border-[var(--border-color)]', empty: 'Пусто' },
+  todo: { icon: AlertCircle, tc: 'text-blue-500', dot: 'bg-blue-500', brd: 'border-blue-500/30', chip: 'bg-blue-500/10 text-blue-500 border-blue-500/20', empty: 'Пусто' },
+  in_progress: { icon: Timer, tc: 'text-amber-500', dot: 'bg-amber-500', brd: 'border-amber-500/30', chip: 'bg-amber-500/10 text-amber-500 border-amber-500/20', empty: 'Пусто' },
+  paused: { icon: Ban, tc: 'text-[var(--text-primary)]/50', dot: 'bg-gray-400', brd: 'border-[var(--border-color)]', chip: 'bg-[var(--hover-2)] text-[var(--text-primary)]/50 border-[var(--border-color)]', empty: 'Пусто' },
+  blocked: { icon: Ban, tc: 'text-red-500', dot: 'bg-red-500', brd: 'border-red-500/30', chip: 'bg-red-500/10 text-red-500 border-red-500/20', empty: 'Пусто' },
+  to_review: { icon: Eye, tc: 'text-violet-500', dot: 'bg-violet-500', brd: 'border-violet-500/30', chip: 'bg-violet-500/10 text-violet-500 border-violet-500/20', empty: 'Пусто' },
+  to_fix: { icon: AlertCircle, tc: 'text-orange-500', dot: 'bg-orange-500', brd: 'border-orange-500/30', chip: 'bg-orange-500/10 text-orange-500 border-orange-500/20', empty: 'Пусто' },
+  to_test: { icon: CheckCircle2, tc: 'text-cyan-500', dot: 'bg-cyan-500', brd: 'border-cyan-500/30', chip: 'bg-cyan-500/10 text-cyan-500 border-cyan-500/20', empty: 'Пусто' },
+  done: { icon: CheckCircle2, tc: 'text-emerald-500', dot: 'bg-emerald-500', brd: 'border-emerald-500/30', chip: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20', empty: 'Пусто' },
+  cancelled: { icon: RotateCcw, tc: 'text-[var(--text-primary)]/40', dot: 'bg-gray-500/60', brd: 'border-[var(--border-color)]', chip: 'bg-[var(--hover-2)] text-[var(--text-primary)]/40 border-[var(--border-color)]', empty: 'Пусто' },
+  review: { icon: Eye, tc: 'text-violet-500', dot: 'bg-violet-500', brd: 'border-violet-500/30', chip: 'bg-violet-500/10 text-violet-500 border-violet-500/20', empty: 'Пусто' },
 };
 
 const PM: Record<TaskPriority, { c: string; bg: string; brd: string; dot: string; icon: React.ReactNode }> = {
@@ -187,7 +187,7 @@ const PM: Record<TaskPriority, { c: string; bg: string; brd: string; dot: string
 const INP =
   'w-full px-3 py-2.5 bg-[var(--hover-2)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] text-sm placeholder-[var(--text-primary)]/40 focus:outline-none focus:border-[var(--accent)]/50 focus:ring-1 focus:ring-[var(--accent-ring)] transition-all';
 
-/* в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ helpers в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ */
+/* ───────────────── helpers ───────────────── */
 
 const ini = (n?: string | null) =>
   n ? n.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() : '?';
@@ -195,8 +195,8 @@ const ini = (n?: string | null) =>
 const getDueTimestamp = (dueDate?: string | null): number | null => {
   if (!dueDate) return null;
 
-  // date Р±РµР· РІСЂРµРјРµРЅРё С‚СЂР°РєС‚СѓРµРј РєР°Рє РєРѕРЅРµС† СѓРєР°Р·Р°РЅРЅРѕРіРѕ РґРЅСЏ,
-  // Р° РЅРµ 00:00 СЌС‚РѕРіРѕ РґРЅСЏ.
+  // date без времени трактуем как конец указанного дня,
+  // а не 00:00 этого дня.
   if (/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
     const [year, month, day] = dueDate.split('-').map(Number);
 
@@ -249,7 +249,7 @@ const fmtDue = (d: string) => {
   const dueAt = getDueTimestamp(d);
 
   if (dueAt == null) {
-    return 'вЂ”';
+    return '—';
   }
 
   const now = new Date();
@@ -269,15 +269,15 @@ const fmtDue = (d: string) => {
   );
 
   if (diff < 0) {
-    return `${-diff} РґРЅ. РїСЂРѕСЃСЂРѕС‡РµРЅРѕ`;
+    return `${-diff} дн. просрочено`;
   }
 
   if (diff === 0) {
-    return 'РЎРµРіРѕРґРЅСЏ';
+    return 'Сегодня';
   }
 
   if (diff === 1) {
-    return 'Р—Р°РІС‚СЂР°';
+    return 'Завтра';
   }
 
   return new Date(dueAt).toLocaleDateString(
@@ -290,11 +290,11 @@ const fmtDue = (d: string) => {
 };
 
 const fmtTaskDue = (t: TaskViewItem) => {
-  if (!t.due_date) return 'вЂ”';
+  if (!t.due_date) return '—';
 
   if (t.status === 'done') {
     if (completedLate(t)) {
-      return 'Р—Р°РІРµСЂС€РµРЅР° СЃ РѕРїРѕР·РґР°РЅРёРµРј';
+      return 'Завершена с опозданием';
     }
 
     return new Date(
@@ -312,7 +312,7 @@ const apiErr = (e: any) =>
   e?.response?.data?.error?.public_message ??
   e?.response?.data?.error?.message ??
   e?.response?.data?.detail?.[0]?.msg ??
-  e?.message ?? 'РќРµРёР·РІРµСЃС‚РЅР°СЏ РѕС€РёР±РєР°';
+  e?.message ?? 'Неизвестная ошибка';
 
 const snapCols = (c: TaskViewColumn[]) =>
   c.map((x) => ({ ...x, tasks: { ...x.tasks, items: [...x.tasks.items] } }));
@@ -339,13 +339,13 @@ const toNumberOrNull = (v: unknown): number | null => {
 };
 
 const fmtHours = (v: unknown) => {
-  if (v == null || v === '') return 'вЂ”';
+  if (v == null || v === '') return '—';
   const n = toNumberOrNull(v);
   if (n != null) {
-    return `${n.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} С‡`;
+    return `${n.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} ч`;
   }
   const s = normalizeDecimalString(String(v));
-  return s.length > 18 ? `${s.slice(0, 18)}вЂ¦ С‡` : `${s} С‡`;
+  return s.length > 18 ? `${s.slice(0, 18)}… ч` : `${s} ч`;
 };
 
 const getTaskTicketNumber = (task: TaskViewItem) => {
@@ -403,7 +403,7 @@ const buildPendingFileKey = (file: File, index: number) =>
 
 const getAttachmentName = (a: TaskAttachment) =>
   a.original_filename || a.original_name || a.file_name || a.filename || a.name ||
-  (a.storage_key ? a.storage_key.split('/').pop() : null) || 'Р¤Р°Р№Р»';
+  (a.storage_key ? a.storage_key.split('/').pop() : null) || 'Файл';
 
 const getAttachmentUrl = (a: TaskAttachment) => a.file_url || a.url || '';
 
@@ -450,11 +450,11 @@ function SubtaskList({ taskId }: { taskId: string }) {
 
   return (
     <div>
-      <div className="text-xs font-medium text-[var(--text-primary)]/45 mb-2">РџРѕРґР·Р°РґР°С‡Рё</div>
+      <div className="text-xs font-medium text-[var(--text-primary)]/45 mb-2">Подзадачи</div>
       {loading ? (
         <Loader2 className="w-4 h-4 animate-spin text-[var(--text-primary)]/30" />
       ) : items.length === 0 ? (
-        <div className="text-sm text-[var(--text-primary)]/35">РќРµС‚ РїРѕРґР·Р°РґР°С‡</div>
+        <div className="text-sm text-[var(--text-primary)]/35">Нет подзадач</div>
       ) : (
         <div className="space-y-1.5">
           {items.map((t) => (
@@ -486,11 +486,11 @@ function RelatedList({ taskId }: { taskId: string }) {
 
   return (
     <div>
-      <div className="text-xs font-medium text-[var(--text-primary)]/45 mb-2">РЎРІСЏР·Р°РЅРЅС‹Рµ Р·Р°РґР°С‡Рё</div>
+      <div className="text-xs font-medium text-[var(--text-primary)]/45 mb-2">Связанные задачи</div>
       {loading ? (
         <Loader2 className="w-4 h-4 animate-spin text-[var(--text-primary)]/30" />
       ) : items.length === 0 ? (
-        <div className="text-sm text-[var(--text-primary)]/35">РќРµС‚ СЃРІСЏР·РµР№</div>
+        <div className="text-sm text-[var(--text-primary)]/35">Нет связей</div>
       ) : (
         <div className="space-y-1.5">
           {items.map((t) => (
@@ -505,7 +505,7 @@ function RelatedList({ taskId }: { taskId: string }) {
   );
 }
 
-/* в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ Attachment preview в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ */
+/* ───────────────── Attachment preview ───────────────── */
 
 function AttachmentPreviewModal({ item, onClose }: {
   item: AttachmentPreviewItem;
@@ -547,13 +547,13 @@ function AttachmentPreviewModal({ item, onClose }: {
               </div>
               <div className="mt-4 text-lg font-semibold text-[var(--text-primary)]">{item.extension || 'FILE'}</div>
               <div className="mt-2 text-sm text-[var(--text-primary)]/50 break-all">{item.name}</div>
-              <div className="mt-3 text-xs text-[var(--text-primary)]/35">Р”Р»СЏ СЌС‚РѕРіРѕ С‚РёРїР° С„Р°Р№Р»Р° РїСЂРµРґРїСЂРѕСЃРјРѕС‚СЂ РЅРµРґРѕСЃС‚СѓРїРµРЅ</div>
+              <div className="mt-3 text-xs text-[var(--text-primary)]/35">Для этого типа файла предпросмотр недоступен</div>
             </div>
           )}
         </div>
         <div className="flex justify-end gap-2.5 px-5 py-4 border-t border-[var(--border-color)] bg-[var(--hover-1)] shrink-0">
           <button onClick={onClose} className="px-5 py-2.5 rounded-xl bg-[var(--hover-2)] text-[var(--text-primary)]/70 font-medium hover:bg-[var(--hover-3)] text-sm">
-            Р—Р°РєСЂС‹С‚СЊ
+            Закрыть
           </button>
           <a
             href={item.url}
@@ -561,7 +561,7 @@ function AttachmentPreviewModal({ item, onClose }: {
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--accent)] text-white font-medium hover:bg-[var(--accent)]/90 text-sm"
           >
             <Download className="w-4 h-4" />
-            РЎРєР°С‡Р°С‚СЊ
+            Скачать
           </a>
         </div>
       </div>
@@ -627,7 +627,7 @@ function TaskAttachmentItem({ attachment, onPreview, onDelete, deleting = false,
             <p className="text-sm font-medium text-[var(--text-primary)] truncate">{name}</p>
             <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[var(--hover-2)] text-[var(--text-primary)]/45 border border-[var(--border-color)]">{typeLabel}</span>
           </div>
-          <p className="text-xs text-[var(--text-primary)]/35">Р—Р°РіСЂСѓР·РєР° РїСЂРµРґРїСЂРѕСЃРјРѕС‚СЂР°...</p>
+          <p className="text-xs text-[var(--text-primary)]/35">Загрузка предпросмотра...</p>
         </div>
       </div>
     );
@@ -644,7 +644,7 @@ function TaskAttachmentItem({ attachment, onPreview, onDelete, deleting = false,
             <p className="text-sm font-medium text-red-400 truncate">{name}</p>
             <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-500/10 text-red-400 border border-red-500/20">{typeLabel}</span>
           </div>
-          <p className="text-xs text-red-400/70">РќРµ СѓРґР°Р»РѕСЃСЊ Р·Р°РіСЂСѓР·РёС‚СЊ С„Р°Р№Р»</p>
+          <p className="text-xs text-red-400/70">Не удалось загрузить файл</p>
         </div>
       </div>
     );
@@ -692,7 +692,7 @@ function TaskAttachmentItem({ attachment, onPreview, onDelete, deleting = false,
           <p className="text-xs text-[var(--text-primary)]/35">
             {size != null
               ? formatFileSize(size)
-              : 'Р Р°Р·РјРµСЂ РЅРµРёР·РІРµСЃС‚РµРЅ'}
+              : 'Размер неизвестен'}
           </p>
         </div>
 
@@ -704,7 +704,7 @@ function TaskAttachmentItem({ attachment, onPreview, onDelete, deleting = false,
           type="button"
           disabled={deleting}
           onClick={() => onDelete(attachment)}
-          title="РћС‚РєСЂРµРїРёС‚СЊ С„Р°Р№Р»"
+          title="Открепить файл"
           className="p-2 rounded-lg text-[var(--text-primary)]/30 hover:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-40 shrink-0"
         >
           {deleting ? (
@@ -723,18 +723,18 @@ function statusErr(err: any, task: TaskViewItem, to: TaskStatus) {
   const lw = raw.toLowerCase();
 
   if (to === 'todo' && (!task.assignee_id || lw.includes('assignee'))) {
-    return { title: 'РќСѓР¶РµРЅ РёСЃРїРѕР»РЅРёС‚РµР»СЊ', description: 'РќР°Р·РЅР°С‡СЊС‚Рµ РёСЃРїРѕР»РЅРёС‚РµР»СЏ РїРµСЂРµРґ РїРµСЂРµРІРѕРґРѕРј Р·Р°РґР°С‡Рё РІ В«Р“РѕС‚РѕРІРѕ Рє РІС‹РїРѕР»РЅРµРЅРёСЋВ».' };
+    return { title: 'Нужен исполнитель', description: 'Назначьте исполнителя перед переводом задачи в «Готово к выполнению».' };
   }
   if (to === 'in_progress' && (!task.assignee_id || lw.includes('assignee'))) {
-    return { title: 'РќСѓР¶РµРЅ РёСЃРїРѕР»РЅРёС‚РµР»СЊ', description: 'РќР°Р·РЅР°С‡СЊС‚Рµ РёСЃРїРѕР»РЅРёС‚РµР»СЏ РїРµСЂРµРґ РїРµСЂРµРІРѕРґРѕРј Р·Р°РґР°С‡Рё РІ СЂР°Р±РѕС‚Сѓ.' };
+    return { title: 'Нужен исполнитель', description: 'Назначьте исполнителя перед переводом задачи в работу.' };
   }
   if (lw.includes('transition') || lw.includes('cannot')) {
-    return { title: 'РџРµСЂРµС…РѕРґ РЅРµРґРѕСЃС‚СѓРїРµРЅ', description: `РР· В«${ST_LABEL[task.status]}В» РЅРµР»СЊР·СЏ РїРµСЂРµР№С‚Рё РІ В«${ST_LABEL[to]}В».` };
+    return { title: 'Переход недоступен', description: `Из «${ST_LABEL[task.status]}» нельзя перейти в «${ST_LABEL[to]}».` };
   }
-  return { title: `РћС€РёР±РєР° РїРµСЂРµРІРѕРґР° РІ В«${ST_LABEL[to]}В»`, description: raw };
+  return { title: `Ошибка перевода в «${ST_LABEL[to]}»`, description: raw };
 }
 
-/* в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ dropdown primitives в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ */
+/* ───────────────── dropdown primitives ───────────────── */
 
 interface DDOpt { value: string; label: string; sublabel?: string; icon?: React.ReactNode; dotColor?: string; }
 
@@ -796,7 +796,7 @@ function SelectDD({ value, onChange, options, placeholder, icon: LI, searchable,
           <div className="p-2 border-b border-[var(--border-color)]">
             <div className="relative">
               <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--text-primary)]/30" />
-              <input ref={iRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder="РџРѕРёСЃРє..."
+              <input ref={iRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск..."
                 className="w-full pl-8 pr-3 py-2 bg-[var(--hover-1)] border border-[var(--border-color)] rounded-lg text-sm text-[var(--text-primary)] placeholder-[var(--text-primary)]/40 focus:outline-none" />
             </div>
           </div>
@@ -804,10 +804,10 @@ function SelectDD({ value, onChange, options, placeholder, icon: LI, searchable,
         <div className="overflow-y-auto max-h-[240px] p-1">
           <div role="button" tabIndex={0} onClick={() => { onChange(''); setOpen(false); }}
             className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm cursor-pointer ${!value ? 'bg-[var(--accent)]/10' : 'hover:bg-[var(--hover-2)]'} text-[var(--text-primary)]/60`}>
-            <span>вЂ”</span><span className="flex-1">РќРµ РІС‹Р±СЂР°РЅРѕ</span>
+            <span>—</span><span className="flex-1">Не выбрано</span>
             {!value && <Check className="w-4 h-4 text-[var(--accent)]" />}
           </div>
-          {fl.length === 0 && q && <div className="px-3 py-4 text-center text-sm text-[var(--text-primary)]/40">РќРµ РЅР°Р№РґРµРЅРѕ</div>}
+          {fl.length === 0 && q && <div className="px-3 py-4 text-center text-sm text-[var(--text-primary)]/40">Не найдено</div>}
           {fl.map((o) => (
             <div key={o.value} role="button" tabIndex={0} onClick={() => { onChange(o.value); setOpen(false); }}
               className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm cursor-pointer ${o.value === value ? 'bg-[var(--accent)]/10 text-[var(--accent)] font-medium' : 'hover:bg-[var(--hover-2)] text-[var(--text-primary)]'}`}>
@@ -833,7 +833,7 @@ function SelectDD({ value, onChange, options, placeholder, icon: LI, searchable,
           } ${open ? 'border-[var(--accent)]/50 ring-1 ring-[var(--accent-ring)]' : 'border-[var(--border-color)]'}`}>
         {LI && <LI className="w-4 h-4 text-[var(--text-primary)]/40 shrink-0" />}
         <span className={`flex-1 truncate ${sel ? 'text-[var(--text-primary)] font-medium' : 'text-[var(--text-primary)]/40'}`}>
-          {sel ? sel.label : placeholder || 'вЂ”'}
+          {sel ? sel.label : placeholder || '—'}
         </span>
         {sel && value && (
           <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); onChange(''); setOpen(false); }}
@@ -909,8 +909,8 @@ function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabled, wid
     if (f) { setSelLbl(f.label); return; }
     loadFn('', 1).then((r) => {
       const x = r.items.find((o) => o.value === value);
-      setSelLbl(x ? x.label : 'вЂ¦');
-    }).catch(() => setSelLbl('вЂ¦'));
+      setSelLbl(x ? x.label : '…');
+    }).catch(() => setSelLbl('…'));
   }, [value, opts, loadFn]);
 
   const dd = open
@@ -919,7 +919,7 @@ function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabled, wid
         <div className="p-2 border-b border-[var(--border-color)]">
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--text-primary)]/30" />
-            <input ref={iRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder="РџРѕРёСЃРє..."
+            <input ref={iRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск..."
               className="w-full pl-8 pr-3 py-2 bg-[var(--hover-1)] border border-[var(--border-color)] rounded-lg text-sm text-[var(--text-primary)] placeholder-[var(--text-primary)]/40 focus:outline-none" />
           </div>
         </div>
@@ -927,11 +927,11 @@ function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabled, wid
           <div role="button" tabIndex={0} onClick={() => { onChange(''); setOpen(false); }}
             className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm cursor-pointer ${!value ? 'bg-[var(--accent)]/10 text-[var(--accent)] font-medium' : 'hover:bg-[var(--hover-2)] text-[var(--text-primary)]/60'
               }`}>
-            <span>вЂ”</span><span className="flex-1">РќРµ РІС‹Р±СЂР°РЅРѕ</span>
+            <span>—</span><span className="flex-1">Не выбрано</span>
             {!value && <Check className="w-4 h-4 text-[var(--accent)]" />}
           </div>
           {ld && <div className="flex justify-center py-4"><Loader2 className="w-5 h-5 animate-spin text-[var(--text-primary)]/30" /></div>}
-          {!ld && opts.length === 0 && <div className="px-3 py-4 text-center text-sm text-[var(--text-primary)]/40">{q ? 'РќРµ РЅР°Р№РґРµРЅРѕ' : 'РќРµС‚ РґР°РЅРЅС‹С…'}</div>}
+          {!ld && opts.length === 0 && <div className="px-3 py-4 text-center text-sm text-[var(--text-primary)]/40">{q ? 'Не найдено' : 'Нет данных'}</div>}
           {!ld && opts.map((o) => (
             <div key={o.value} role="button" tabIndex={0} onClick={() => { onChange(o.value); setSelLbl(o.label); setOpen(false); }}
               className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm cursor-pointer ${o.value === value
@@ -949,7 +949,7 @@ function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabled, wid
                   </span>
                   {o.isMe && (
                     <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-500 border border-emerald-500/25">
-                      Р’С‹
+                      Вы
                     </span>
                   )}
                 </div>
@@ -961,7 +961,7 @@ function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabled, wid
           {!ld && more && (
             <div role="button" tabIndex={0} onClick={() => !ldMore && doLoad(q, pg + 1, true)}
               className="flex items-center justify-center gap-1.5 py-2 text-sm text-[var(--text-primary)]/50 hover:bg-[var(--hover-2)] hover:text-[var(--text-primary)] rounded-lg cursor-pointer transition-colors">
-              {ldMore ? <Loader2 className="w-4 h-4 animate-spin" /> : <ChevronDown className="w-4 h-4" />} Р•С‰С‘
+              {ldMore ? <Loader2 className="w-4 h-4 animate-spin" /> : <ChevronDown className="w-4 h-4" />} Ещё
             </div>
           )}
         </div>
@@ -977,7 +977,7 @@ function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabled, wid
           } ${open ? 'border-[var(--accent)]/50 ring-1 ring-[var(--accent-ring)]' : 'border-[var(--border-color)]'}`}>
         {LI && <LI className="w-4 h-4 text-[var(--text-primary)]/40 shrink-0" />}
         <span className={`flex-1 truncate ${selLbl ? 'text-[var(--text-primary)] font-medium' : 'text-[var(--text-primary)]/40'}`}>
-          {selLbl || placeholder || 'вЂ”'}
+          {selLbl || placeholder || '—'}
         </span>
         {value && (
           <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); onChange(''); setSelLbl(''); setOpen(false); }}
@@ -992,7 +992,7 @@ function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabled, wid
   );
 }
 
-/* в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ atoms в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ */
+/* ───────────────── atoms ───────────────── */
 
 function Ava({ name, url, sz = 'sm' }: { name?: string | null; url?: string | null; sz?: 'xs' | 'sm' }) {
   const c = sz === 'xs' ? 'w-6 h-6 text-[10px]' : 'w-8 h-8 text-sm';
@@ -1015,7 +1015,7 @@ function PriBadge({ p }: { p: TaskPriority }) {
 
 function ComplexityBadge({ v }: { v: number }) {
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-purple-500/10 text-purple-400 border border-purple-500/20" title="РЎР»РѕР¶РЅРѕСЃС‚СЊ">
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-purple-500/10 text-purple-400 border border-purple-500/20" title="Сложность">
       <Star className="w-3 h-3" />{v}
     </span>
   );
@@ -1034,7 +1034,7 @@ function HoursBadge({ label, value, tone = 'default', title }: {
   );
 }
 
-/* в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ list view в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ */
+/* ───────────────── list view ───────────────── */
 
 function ListView({ tasks, umap, onView }: {
   tasks: TaskViewItem[];
@@ -1045,7 +1045,7 @@ function ListView({ tasks, umap, onView }: {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-[var(--text-primary)]/30 h-full">
         <Layers className="w-12 h-12 mb-3" />
-        <p className="text-sm">Р—Р°РґР°С‡ РЅРµС‚</p>
+        <p className="text-sm">Задач нет</p>
       </div>
     );
   }
@@ -1056,14 +1056,14 @@ function ListView({ tasks, umap, onView }: {
         <table className="w-full text-left text-sm">
           <thead className="bg-[var(--hover-1)] border-b border-[var(--border-color)] sticky top-0 z-10">
             <tr className="text-[var(--text-primary)]/50 text-xs">
-              <th className="px-4 py-3 font-medium">Р—Р°РґР°С‡Р°</th>
-              <th className="px-4 py-3 font-medium">РЎС‚Р°С‚СѓСЃ</th>
-              <th className="px-4 py-3 font-medium">РџСЂРёРѕСЂРёС‚РµС‚</th>
-              <th className="px-4 py-3 font-medium">РСЃРїРѕР»РЅРёС‚РµР»СЊ</th>
-              <th className="px-4 py-3 font-medium">Р РµРІСЊСЋРІРµСЂ</th>
-              <th className="px-4 py-3 font-medium">РЎСЂРѕРє</th>
-              <th className="px-4 py-3 font-medium">РўСЂСѓРґРѕР·Р°С‚СЂР°С‚С‹ (РџР»Р°РЅ)</th>
-              <th className="px-4 py-3 font-medium">РўСЂСѓРґРѕР·Р°С‚СЂР°С‚С‹ (Р¤Р°РєС‚)</th>
+              <th className="px-4 py-3 font-medium">Задача</th>
+              <th className="px-4 py-3 font-medium">Статус</th>
+              <th className="px-4 py-3 font-medium">Приоритет</th>
+              <th className="px-4 py-3 font-medium">Исполнитель</th>
+              <th className="px-4 py-3 font-medium">Ревьювер</th>
+              <th className="px-4 py-3 font-medium">Срок</th>
+              <th className="px-4 py-3 font-medium">Трудозатраты (План)</th>
+              <th className="px-4 py-3 font-medium">Трудозатраты (Факт)</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--border-color)]">
@@ -1105,7 +1105,7 @@ function ListView({ tasks, umap, onView }: {
                         <Ava name={a.full_name || a.username} url={a.avatar_url} sz="xs" />
                         <span className="text-[var(--text-primary)]/70 truncate max-w-[140px] text-sm">{a.full_name || a.username}</span>
                       </div>
-                    ) : <span className="text-[var(--text-primary)]/30">вЂ”</span>}
+                    ) : <span className="text-[var(--text-primary)]/30">—</span>}
                   </td>
 
                   <td className="px-4 py-3">
@@ -1118,15 +1118,15 @@ function ListView({ tasks, umap, onView }: {
           {r.full_name || r.username}
         </span>
       </div>
-    ) : <span className="text-[var(--text-primary)]/30">вЂ”</span>;
-  })() : <span className="text-[var(--text-primary)]/30">вЂ”</span>}
+    ) : <span className="text-[var(--text-primary)]/30">—</span>;
+  })() : <span className="text-[var(--text-primary)]/30">—</span>}
 </td>
                   <td className="px-4 py-3">
                     {t.due_date ? (
                       <span className={`text-sm ${od ? 'text-red-400 font-medium' : 'text-[var(--text-primary)]/50'}`}>{fmtTaskDue(t)}</span>
-                    ) : <span className="text-[var(--text-primary)]/30">вЂ”</span>}
+                    ) : <span className="text-[var(--text-primary)]/30">—</span>}
                   </td>
-                  <td className="px-4 py-3 text-[var(--text-primary)]/60 whitespace-nowrap" title="РџР»Р°РЅРѕРІС‹Рµ С‚СЂСѓРґРѕР·Р°С‚СЂР°С‚С‹">{fmtHours(t.estimated_hours)}</td>
+                  <td className="px-4 py-3 text-[var(--text-primary)]/60 whitespace-nowrap" title="Плановые трудозатраты">{fmtHours(t.estimated_hours)}</td>
                   <td className="px-4 py-3 text-[var(--text-primary)]/60 whitespace-nowrap">{fmtHours(t.actual_hours)}</td>
                 </tr>
               );
@@ -1138,7 +1138,7 @@ function ListView({ tasks, umap, onView }: {
   );
 }
 
-/* в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ task card в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ */
+/* ───────────────── task card ───────────────── */
 
 
 interface TCardProps {
@@ -1201,7 +1201,7 @@ export const TCard = memo(function TCard({
     >
       {highlighted && (
         <div className="absolute top-2.5 right-3 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-[10px] font-semibold">
-          РџРµСЂРµРЅРµСЃРµРЅРѕ
+          Перенесено
         </div>
       )}
       <span className="text-xs font-mono text-[var(--text-primary)]/45 mb-1.5 leading-none">
@@ -1231,7 +1231,7 @@ export const TCard = memo(function TCard({
               </span>
             </>
           ) : (
-            <span className="text-xs text-[var(--text-primary)]/30">вЂ”</span>
+            <span className="text-xs text-[var(--text-primary)]/30">—</span>
           )}
         </div>
 
@@ -1242,7 +1242,7 @@ export const TCard = memo(function TCard({
               e.stopPropagation();
               onCreateSubtask(t.id);
             }}
-            title="РЎРѕР·РґР°С‚СЊ РїРѕРґР·Р°РґР°С‡Сѓ"
+            title="Создать подзадачу"
             className="p-1 rounded-lg text-[var(--text-primary)]/30 hover:text-[var(--accent)] hover:bg-[var(--hover-2)] transition-colors"
           >
             <Plus className="w-4 h-4" />
@@ -1281,7 +1281,7 @@ export const TCard = memo(function TCard({
     </div>
   );
 });
-/* в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ kanban column в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ */
+/* ───────────────── kanban column ───────────────── */
 
 function KCol({
   col,
@@ -1370,7 +1370,7 @@ function KCol({
         {isDO && col.tasks.items.length === 0 && (
           <div className="h-24 flex items-center justify-center border-2 border-dashed border-[var(--accent)]/50 rounded-xl bg-[var(--accent)]/10">
             <span className="text-sm font-medium text-[var(--accent)]">
-              РћС‚РїСѓСЃС‚РёС‚Рµ Р·Р°РґР°С‡Сѓ
+              Отпустите задачу
             </span>
           </div>
         )}
@@ -1386,7 +1386,7 @@ function KCol({
             ) : (
               <ChevronDown className="w-4 h-4" />
             )}
-            Р•С‰С‘ ({Math.max(col.tasks.total_items - col.tasks.items.length, 0)})
+            Ещё ({Math.max(col.tasks.total_items - col.tasks.items.length, 0)})
           </button>
         )}
       </div>
@@ -1394,7 +1394,7 @@ function KCol({
   );
 }
 
-/* в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ drag panel в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ */
+/* ───────────────── drag panel ───────────────── */
 
 function DragPanel({
   task,
@@ -1425,7 +1425,7 @@ function DragPanel({
       <div className="w-[310px] bg-[var(--bg-card)] border border-[var(--border-color)] rounded-2xl shadow-2xl overflow-hidden pointer-events-auto">
         <div className="px-4 py-4 border-b border-[var(--border-color)] bg-[var(--hover-1)]">
           <p className="text-[10px]  tracking-widest text-[var(--text-primary)]/40  mb-2">
-            Р’С‹ РїРµСЂРµРЅРѕСЃРёС‚Рµ
+            Вы переносите
           </p>
 
           <div className="flex items-start gap-2.5">
@@ -1440,7 +1440,7 @@ function DragPanel({
               </div>
 
               <div className="text-[11px] text-[var(--text-primary)]/40 mt-2">
-                РЎРµР№С‡Р°СЃ: {ST_LABEL[task.from]}
+                Сейчас: {ST_LABEL[task.from]}
               </div>
             </div>
           </div>
@@ -1448,7 +1448,7 @@ function DragPanel({
 
         <div className="px-3 pt-3 pb-1">
           <div className="text-[10px] uppercase tracking-widest text-[var(--text-primary)]/30 font-semibold">
-            РџРµСЂРµРјРµСЃС‚РёС‚СЊ РІ
+            Переместить в
           </div>
         </div>
 
@@ -1510,7 +1510,7 @@ function ReviewModal({ task, umap, loading, onClose, onOk }: {
 }) {
   const [rid, setRid] = useState('');
   const opts: DDOpt[] = Array.from(umap.values())
-    .filter((u) => u.id !== task.assignee_id)  // в†ђ РёСЃРєР»СЋС‡Р°РµРј РёСЃРїРѕР»РЅРёС‚РµР»СЏ
+    .filter((u) => u.id !== task.assignee_id)  // ← исключаем исполнителя
     .map((u) => ({
       value: u.id,
       label: u.full_name || u.username || u.email,
@@ -1534,8 +1534,8 @@ function ReviewModal({ task, umap, loading, onClose, onOk }: {
               <Eye className="w-5 h-5 text-violet-500" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-[var(--text-primary)]">РћС‚РїСЂР°РІРёС‚СЊ РЅР° СЂРµРІСЊСЋ</h2>
-              <p className="text-sm text-[var(--text-primary)]/50">Р’С‹Р±РµСЂРёС‚Рµ СЂРµРІСЊСЋРІРµСЂР°</p>
+              <h2 className="text-base font-bold text-[var(--text-primary)]">Отправить на ревью</h2>
+              <p className="text-sm text-[var(--text-primary)]/50">Выберите ревьювера</p>
             </div>
           </div>
         </div>
@@ -1546,13 +1546,13 @@ function ReviewModal({ task, umap, loading, onClose, onOk }: {
           </div>
           <div>
             <label className="block text-sm font-medium text-[var(--text-primary)]/60 mb-1.5">
-              Р РµРІСЊСЋРІРµСЂ <span className="text-red-400">*</span>
+              Ревьювер <span className="text-red-400">*</span>
             </label>
             <SelectDD
               value={rid}
               onChange={setRid}
               options={opts}
-              placeholder="Р’С‹Р±РµСЂРёС‚Рµ СЂРµРІСЊСЋРІРµСЂР°"
+              placeholder="Выберите ревьювера"
               icon={UserCheck}
               searchable
             />
@@ -1560,11 +1560,11 @@ function ReviewModal({ task, umap, loading, onClose, onOk }: {
         </div>
         <div className="flex justify-end gap-2.5 px-5 py-3.5 border-t border-[var(--border-color)] bg-[var(--hover-1)]">
           <button onClick={onClose} disabled={loading} className="px-4 py-2 rounded-xl bg-[var(--hover-2)] text-[var(--text-primary)]/70 text-sm font-medium hover:bg-[var(--hover-3)] disabled:opacity-50">
-            РћС‚РјРµРЅР°
+            Отмена
           </button>
           <button onClick={() => onOk(rid)} disabled={!rid || loading} className="flex items-center gap-2 px-5 py-2 rounded-xl bg-violet-500 text-white text-sm font-medium disabled:opacity-40 hover:bg-violet-500/90">
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Eye className="w-4 h-4" />}
-            РћС‚РїСЂР°РІРёС‚СЊ
+            Отправить
           </button>
         </div>
       </div>
@@ -1572,7 +1572,7 @@ function ReviewModal({ task, umap, loading, onClose, onOk }: {
   );
 }
 
-/* в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ assign modal в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ */
+/* ───────────────── assign modal ───────────────── */
 
 function AssignModal({ task, targetStatus, umap, loading, onClose, onOk }: {
   task: TaskViewItem;
@@ -1602,8 +1602,8 @@ function AssignModal({ task, targetStatus, umap, loading, onClose, onOk }: {
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center"><UserCheck className="w-5 h-5 text-amber-500" /></div>
             <div>
-              <h2 className="text-base font-bold text-[var(--text-primary)]">РќР°Р·РЅР°С‡РёС‚СЊ РёСЃРїРѕР»РЅРёС‚РµР»СЏ</h2>
-              <p className="text-sm text-[var(--text-primary)]/50">Р­С‚Рѕ РѕР±СЏР·Р°С‚РµР»СЊРЅРѕ РґР»СЏ РїРµСЂРµРІРѕРґР° РІ В«Р’ СЂР°Р±РѕС‚РµВ»</p>
+              <h2 className="text-base font-bold text-[var(--text-primary)]">Назначить исполнителя</h2>
+              <p className="text-sm text-[var(--text-primary)]/50">Это обязательно для перевода в «В работе»</p>
             </div>
           </div>
         </div>
@@ -1613,14 +1613,14 @@ function AssignModal({ task, targetStatus, umap, loading, onClose, onOk }: {
             <p className="text-sm font-medium text-[var(--text-primary)] mt-1.5">{task.title}</p>
           </div>
           <div>
-            <label className="block text-sm font-medium text-[var(--text-primary)]/60 mb-1.5">РСЃРїРѕР»РЅРёС‚РµР»СЊ <span className="text-red-400">*</span></label>
-            <SelectDD value={aid} onChange={setAid} options={opts} placeholder="Р’С‹Р±РµСЂРёС‚Рµ РёСЃРїРѕР»РЅРёС‚РµР»СЏ" icon={UserCheck} searchable />
+            <label className="block text-sm font-medium text-[var(--text-primary)]/60 mb-1.5">Исполнитель <span className="text-red-400">*</span></label>
+            <SelectDD value={aid} onChange={setAid} options={opts} placeholder="Выберите исполнителя" icon={UserCheck} searchable />
           </div>
         </div>
         <div className="flex justify-end gap-2.5 px-5 py-3.5 border-t border-[var(--border-color)] bg-[var(--hover-1)]">
-          <button onClick={onClose} disabled={loading} className="px-4 py-2 rounded-xl bg-[var(--hover-2)] text-[var(--text-primary)]/70 text-sm font-medium hover:bg-[var(--hover-3)] disabled:opacity-50">РћС‚РјРµРЅР°</button>
+          <button onClick={onClose} disabled={loading} className="px-4 py-2 rounded-xl bg-[var(--hover-2)] text-[var(--text-primary)]/70 text-sm font-medium hover:bg-[var(--hover-3)] disabled:opacity-50">Отмена</button>
           <button onClick={() => onOk(aid)} disabled={!aid || loading} className="flex items-center gap-2 px-5 py-2 rounded-xl bg-[var(--accent)] text-white text-sm font-medium disabled:opacity-40 hover:bg-[var(--accent)]/90">
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserCheck className="w-4 h-4" />}РЎРѕС…СЂР°РЅРёС‚СЊ
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserCheck className="w-4 h-4" />}Сохранить
           </button>
         </div>
       </div>
@@ -1628,7 +1628,7 @@ function AssignModal({ task, targetStatus, umap, loading, onClose, onOk }: {
   );
 }
 
-/* в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ complete modal в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ */
+/* ───────────────── complete modal ───────────────── */
 
 function CompleteModal({ task, loading, onClose, onOk }: {
   task: TaskViewItem;
@@ -1657,8 +1657,8 @@ function CompleteModal({ task, loading, onClose, onOk }: {
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center"><CheckCircle2 className="w-5 h-5 text-emerald-500" /></div>
             <div>
-              <h2 className="text-base font-bold text-[var(--text-primary)]">РџРµСЂРµРІРѕРґ РІ В«Р’С‹РїРѕР»РЅРµРЅРѕВ»</h2>
-              <p className="text-sm text-[var(--text-primary)]/50">РЈРєР°Р¶РёС‚Рµ С„Р°РєС‚РёС‡РµСЃРєРёРµ С‚СЂСѓРґРѕР·Р°С‚СЂР°С‚С‹</p>
+              <h2 className="text-base font-bold text-[var(--text-primary)]">Перевод в «Выполнено»</h2>
+              <p className="text-sm text-[var(--text-primary)]/50">Укажите фактические трудозатраты</p>
             </div>
           </div>
         </div>
@@ -1668,19 +1668,19 @@ function CompleteModal({ task, loading, onClose, onOk }: {
             <p className="text-sm font-medium text-[var(--text-primary)] mt-1.5">{task.title}</p>
           </div>
           <div className="rounded-xl border border-[var(--border-color)] bg-[var(--hover-1)] px-4 py-3">
-            <div className="text-xs text-[var(--text-primary)]/45 mb-1" title="РџР»Р°РЅРѕРІС‹Рµ С‚СЂСѓРґРѕР·Р°С‚СЂР°С‚С‹">РўСЂСѓРґРѕР·Р°С‚СЂР°С‚С‹ (С‡)</div>
+            <div className="text-xs text-[var(--text-primary)]/45 mb-1" title="Плановые трудозатраты">Трудозатраты (ч)</div>
             <div className="text-sm font-medium text-[var(--text-primary)]">{fmtHours(task.estimated_hours)}</div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-[var(--text-primary)]/70 mb-1.5">Р¤Р°РєС‚ (С‡) <span className="text-red-400">*</span></label>
-            <input type="number" min="0" step="0.5" value={actual} onChange={(e) => setActual(e.target.value)} className={INP} autoFocus placeholder="Р’РІРµРґРёС‚Рµ С„Р°РєС‚РёС‡РµСЃРєРёРµ С‚СЂСѓРґРѕР·Р°С‚СЂР°С‚С‹" />
-            <p className="mt-1.5 text-xs text-[var(--text-primary)]/40">РџРѕ СѓРјРѕР»С‡Р°РЅРёСЋ РїРѕРґСЃС‚Р°РІР»РµРЅС‹ РїР»Р°РЅРѕРІС‹Рµ С‚СЂСѓРґРѕР·Р°С‚СЂР°С‚С‹.</p>
+            <label className="block text-sm font-medium text-[var(--text-primary)]/70 mb-1.5">Факт (ч) <span className="text-red-400">*</span></label>
+            <input type="number" min="0" step="0.5" value={actual} onChange={(e) => setActual(e.target.value)} className={INP} autoFocus placeholder="Введите фактические трудозатраты" />
+            <p className="mt-1.5 text-xs text-[var(--text-primary)]/40">По умолчанию подставлены плановые трудозатраты.</p>
           </div>
         </div>
         <div className="flex justify-end gap-2.5 px-5 py-3.5 border-t border-[var(--border-color)] bg-[var(--hover-1)]">
-          <button onClick={onClose} disabled={loading} className="px-4 py-2 rounded-xl bg-[var(--hover-2)] text-[var(--text-primary)]/70 text-sm font-medium hover:bg-[var(--hover-3)] disabled:opacity-50">РћС‚РјРµРЅР°</button>
+          <button onClick={onClose} disabled={loading} className="px-4 py-2 rounded-xl bg-[var(--hover-2)] text-[var(--text-primary)]/70 text-sm font-medium hover:bg-[var(--hover-3)] disabled:opacity-50">Отмена</button>
           <button onClick={() => valid && onOk(actualNum)} disabled={!valid || loading} className="flex items-center gap-2 px-5 py-2 rounded-xl bg-emerald-500 text-white text-sm font-medium disabled:opacity-40 hover:bg-emerald-500/90">
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}Р—Р°РІРµСЂС€РёС‚СЊ
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}Завершить
           </button>
         </div>
       </div>
@@ -1761,11 +1761,11 @@ function ConfirmModal({
               text-[var(--text-primary)]
             "
           >
-            РџРµСЂРµРјРµСЃС‚РёС‚СЊ Р·Р°РґР°С‡Сѓ?
+            Переместить задачу?
           </h2>
 
           <p className="mt-1.5 text-base text-[var(--text-primary)]/55">
-            РЎС‚Р°С‚СѓСЃ Р·Р°РґР°С‡Рё Р±СѓРґРµС‚ РёР·РјРµРЅС‘РЅ.
+            Статус задачи будет изменён.
           </p>
         </div>
 
@@ -1811,7 +1811,7 @@ function ConfirmModal({
 
               <div className="min-w-0">
                 <div className="mb-0.5 text-sm text-[var(--text-primary)]/40">
-                  РўРµРєСѓС‰РёР№ СЃС‚Р°С‚СѓСЃ
+                  Текущий статус
                 </div>
 
                 <div
@@ -1871,7 +1871,7 @@ function ConfirmModal({
 
               <div className="min-w-0">
                 <div className="mb-0.5 text-sm text-[var(--text-primary)]/40">
-                  РќРѕРІС‹Р№ СЃС‚Р°С‚СѓСЃ
+                  Новый статус
                 </div>
 
                 <div
@@ -1919,7 +1919,7 @@ function ConfirmModal({
               disabled:opacity-50
             "
           >
-            РћС‚РјРµРЅР°
+            Отмена
           </button>
 
           <button
@@ -1943,12 +1943,12 @@ function ConfirmModal({
             {loading ? (
               <>
                 <Loader2 className="h-5 w-5 animate-spin" />
-                РџРµСЂРµРјРµС‰РµРЅРёРµ...
+                Перемещение...
               </>
             ) : (
               <>
                 <ArrowRight className="h-5 w-5" />
-                РџРµСЂРµРјРµСЃС‚РёС‚СЊ
+                Переместить
               </>
             )}
           </button>
@@ -1958,7 +1958,7 @@ function ConfirmModal({
   );
 }
 
-/* в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ task editor modal в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ */
+/* ───────────────── task editor modal ───────────────── */
 function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabel, onClose, onSaved }: {
   mode: 'create' | 'edit';
   task?: TaskViewItem | null;
@@ -1977,11 +1977,11 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
 
 
 
-  // в”Ђв”Ђ Р­РўРђРџ Р—РђРЇР’РљР (С‚РѕР»СЊРєРѕ РґР»СЏ РїРѕРєР°Р·Р°) в”Ђв”Ђ
+  // ── ЭТАП ЗАЯВКИ (только для показа) ──
   const [ticketStageName, setTicketStageName] = useState<string>('');
   const [ticketStageOrder, setTicketStageOrder] = useState<number | null>(null);
 
-  // в”Ђв”Ђ Р­РўРђРџ Р—РђР”РђР§Р (СЃРµР»РµРєС‚) в”Ђв”Ђ
+  // ── ЭТАП ЗАДАЧИ (селект) ──
   const [stageId, setStageId] = useState<string>(task?.stage_id ?? '');
   const [projectStages, setProjectStages] = useState<any[]>([]);
   const [loadingStages, setLoadingStages] = useState(false);
@@ -2132,9 +2132,9 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
       )
     ) {
       toast({
-        title: 'Р¤Р°Р№Р» РёСЃРїРѕР»СЊР·СѓРµС‚СЃСЏ РІ РѕРїРёСЃР°РЅРёРё',
+        title: 'Файл используется в описании',
         description:
-          'РЎРЅР°С‡Р°Р»Р° СѓРґР°Р»РёС‚Рµ РёР·РѕР±СЂР°Р¶РµРЅРёРµ РёР· РѕРїРёСЃР°РЅРёСЏ Р·Р°РґР°С‡Рё Рё СЃРѕС…СЂР°РЅРёС‚Рµ РёР·РјРµРЅРµРЅРёСЏ.',
+          'Сначала удалите изображение из описания задачи и сохраните изменения.',
         variant: 'destructive',
       });
 
@@ -2168,13 +2168,13 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
       setDeleteAttachmentIntent(null);
 
       toast({
-        title: 'Р¤Р°Р№Р» РѕС‚РєСЂРµРїР»С‘РЅ',
+        title: 'Файл откреплён',
         description:
           getAttachmentName(attachment),
       });
     } catch (e: any) {
       toast({
-        title: 'РќРµ СѓРґР°Р»РѕСЃСЊ РѕС‚РєСЂРµРїРёС‚СЊ С„Р°Р№Р»',
+        title: 'Не удалось открепить файл',
         description: apiErr(e),
         variant: 'destructive',
       });
@@ -2205,7 +2205,7 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
       ? items.filter((u) => (u.full_name || '').toLowerCase().includes(q.toLowerCase()) || u.email.toLowerCase().includes(q.toLowerCase()))
       : items;
 
-    // РЎРѕСЂС‚РёСЂРѕРІРєР°: СЃРЅР°С‡Р°Р»Р° СЏ, РїРѕС‚РѕРј РѕСЃС‚Р°Р»СЊРЅС‹Рµ РїРѕ Р°Р»С„Р°РІРёС‚Сѓ
+    // Сортировка: сначала я, потом остальные по алфавиту
     const sorted = [...f].sort((a, b) => {
       if (a.id === currentUserId) return -1;
       if (b.id === currentUserId) return 1;
@@ -2219,7 +2219,7 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
         value: u.id,
         label: u.full_name || u.username || u.email,
         sublabel: u.email,
-        isMe: u.id === currentUserId,   // в†ђ РґР»СЏ Р±РµР№РґР¶Р° "Р’С‹"
+        isMe: u.id === currentUserId,   // ← для бейджа "Вы"
       })),
       hasNext: items.length === 20,
     };
@@ -2233,7 +2233,7 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
     return {
       items: r.items.map((t: any) => ({
         value: t.id,
-        label: `${t.number} вЂ” ${t.title}`,
+        label: `${t.number} — ${t.title}`,
         icon: <Ticket className="w-4 h-4 text-[var(--text-primary)]/40" />,
       })),
       hasNext: r.items.length === 20,
@@ -2274,7 +2274,7 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
     return result;
   };
 
-  // 1. Р—Р°РіСЂСѓР·РєР° Р·Р°СЏРІРєРё
+  // 1. Загрузка заявки
   useEffect(() => {
     if (mode !== 'create' || context.type !== 'ticket' || !context.ticket_id) return;
 
@@ -2301,7 +2301,7 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
           setPri(ticket.priority as TaskPriority);
         }
 
-        // РђРІС‚РѕРїРѕРґС‚СЏРіРёРІР°РЅРёРµ stage_id РёР· Р·Р°СЏРІРєРё
+        // Автоподтягивание stage_id из заявки
         if ((ticket as any).stage_id) {
           setStageId((ticket as any).stage_id);
         }
@@ -2320,7 +2320,7 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
     };
   }, [mode, context.type, context.ticket_id]);
 
-  // 2. Р—Р°РіСЂСѓР·РєР° СЌС‚Р°РїР° РїРѕ РґР°РЅРЅС‹Рј Р·Р°СЏРІРєРё
+  // 2. Загрузка этапа по данным заявки
   useEffect(() => {
     let cancelled = false;
 
@@ -2378,10 +2378,10 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
 
       if (mode === 'create') {
         /*
-         * РЎРЅР°С‡Р°Р»Р° СЃРѕР·РґР°С‘Рј Р·Р°РґР°С‡Сѓ.
+         * Сначала создаём задачу.
          *
-         * Inline-РєР°СЂС‚РёРЅРєРё РµС‰С‘ РЅРµР»СЊР·СЏ Р·Р°РіСЂСѓР·РёС‚СЊ,
-         * РїРѕСЃРєРѕР»СЊРєСѓ attachment С‚СЂРµР±СѓРµС‚ taskId.
+         * Inline-картинки ещё нельзя загрузить,
+         * поскольку attachment требует taskId.
          */
         const initialDescription = serializeBlocks(
           descriptionBlocks.filter(
@@ -2423,9 +2423,9 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
         taskId = created.id;
 
         /*
-         * РўРµРїРµСЂСЊ taskId СЃСѓС‰РµСЃС‚РІСѓРµС‚:
-         * Р·Р°РіСЂСѓР¶Р°РµРј РєР°СЂС‚РёРЅРєРё, РІСЃС‚Р°РІР»РµРЅРЅС‹Рµ РЅРµРїРѕСЃСЂРµРґСЃС‚РІРµРЅРЅРѕ
-         * РІ РѕРїРёСЃР°РЅРёРµ.
+         * Теперь taskId существует:
+         * загружаем картинки, вставленные непосредственно
+         * в описание.
          */
         const preparedBlocks = await uploadInlineImages(
           descriptionBlocks,
@@ -2444,7 +2444,7 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
         }
 
         /*
-         * РћР±С‹С‡РЅС‹Рµ РІР»РѕР¶РµРЅРёСЏ.
+         * Обычные вложения.
          */
         for (const file of files) {
           try {
@@ -2467,13 +2467,13 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
         }
 
         toast({
-          title: 'Р—Р°РґР°С‡Р° СЃРѕР·РґР°РЅР°',
-          description: `${created.number} вЂ” ${created.title}`,
+          title: 'Задача создана',
+          description: `${created.number} — ${created.title}`,
         });
       } else if (task) {
         /*
-         * РџСЂРё СЂРµРґР°РєС‚РёСЂРѕРІР°РЅРёРё ID СѓР¶Рµ РёР·РІРµСЃС‚РµРЅ,
-         * РїРѕСЌС‚РѕРјСѓ РєР°СЂС‚РёРЅРєРё РјРѕР¶РЅРѕ Р·Р°РіСЂСѓР·РёС‚СЊ РґРѕ update.
+         * При редактировании ID уже известен,
+         * поэтому картинки можно загрузить до update.
          */
         const preparedBlocks = await uploadInlineImages(
           descriptionBlocks,
@@ -2572,7 +2572,7 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
         }
 
         /*
-         * РќРѕРІС‹Рµ РѕР±С‹С‡РЅС‹Рµ РІР»РѕР¶РµРЅРёСЏ.
+         * Новые обычные вложения.
          */
         for (const file of files) {
           try {
@@ -2591,8 +2591,8 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
         }
 
         toast({
-          title: 'Р—Р°РґР°С‡Р° РѕР±РЅРѕРІР»РµРЅР°',
-          description: `${task.number} вЂ” ${title.trim()}`,
+          title: 'Задача обновлена',
+          description: `${task.number} — ${title.trim()}`,
         });
       }
 
@@ -2600,7 +2600,7 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
       onClose();
     } catch (e: any) {
       toast({
-        title: 'РћС€РёР±РєР°',
+        title: 'Ошибка',
         description: apiErr(e),
         variant: 'destructive',
       });
@@ -2609,8 +2609,8 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
     }
   };
 
-  const titleText = mode === 'create' ? 'РЎРѕР·РґР°РЅРёРµ Р·Р°РґР°С‡Рё' : 'Р РµРґР°РєС‚РёСЂРѕРІР°РЅРёРµ Р·Р°РґР°С‡Рё';
-  const subtitleText = mode === 'create' ? 'РџСЂРѕРІРµСЂСЊС‚Рµ Р·Р°РїРѕР»РЅРµРЅРёРµ' : `РР·РјРµРЅРµРЅРёРµ Р·Р°РґР°С‡Рё ${task?.number ?? ''}`;
+  const titleText = mode === 'create' ? 'Создание задачи' : 'Редактирование задачи';
+  const subtitleText = mode === 'create' ? 'Проверьте заполнение' : `Изменение задачи ${task?.number ?? ''}`;
   const lockTicket = context.type === 'ticket' && mode === 'create';
 
 
@@ -2662,18 +2662,18 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
           <div className="grid xl:grid-cols-[minmax(0,1.55fr)_minmax(360px,0.75fr)] gap-8">
             {/* LEFT */}
             <div className="space-y-4">
-              {/* РќР°Р·РІР°РЅРёРµ */}
+              {/* Название */}
               <div>
                 <label className="block text-sm font-medium text-[var(--text-primary)]/70 mb-1.5">
-                  РќР°Р·РІР°РЅРёРµ <span className="text-red-400">*</span>
+                  Название <span className="text-red-400">*</span>
                 </label>
-                <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Р§С‚Рѕ РЅСѓР¶РЅРѕ СЃРґРµР»Р°С‚СЊ?" autoFocus className={INP} />
+                <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Что нужно сделать?" autoFocus className={INP} />
               </div>
 
-              {/* РћРїРёСЃР°РЅРёРµ */}
+              {/* Описание */}
               <div>
                 <label className="block text-base font-semibold text-[var(--text-primary)] mb-3">
-                  РћРїРёСЃР°РЅРёРµ
+                  Описание
                 </label>
 
                 <TicketEditor
@@ -2682,14 +2682,14 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
                 />
 
                 <p className="mt-2 text-xs text-[var(--text-primary)]/35">
-                  РР·РѕР±СЂР°Р¶РµРЅРёРµ РјРѕР¶РЅРѕ РІСЃС‚Р°РІРёС‚СЊ РєРЅРѕРїРєРѕР№, РїРµСЂРµС‚Р°С‰РёС‚СЊ СЃСЋРґР° РёР»Рё РІСЃС‚Р°РІРёС‚СЊ РёР· Р±СѓС„РµСЂР° РѕР±РјРµРЅР°.
+                  Изображение можно вставить кнопкой, перетащить сюда или вставить из буфера обмена.
                 </p>
               </div>
 
-              {/* Р’Р»РѕР¶РµРЅРёСЏ */}
+              {/* Вложения */}
               <div className="space-y-3">
                 <label className="block text-sm font-medium text-[var(--text-primary)]/70">
-                  Р’Р»РѕР¶РµРЅРёСЏ <span className="text-[var(--text-primary)]/40 text-xs">(РґРѕ 10 С„Р°Р№Р»РѕРІ)</span>
+                  Вложения <span className="text-[var(--text-primary)]/40 text-xs">(до 10 файлов)</span>
                 </label>
 
 
@@ -2702,7 +2702,7 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
 
                 {mode === 'edit' && (
                   <div>
-                    <div className="text-xs font-medium text-[var(--text-primary)]/45 mb-2">РЈР¶Рµ РїСЂРёРєСЂРµРїР»РµРЅРѕ</div>
+                    <div className="text-xs font-medium text-[var(--text-primary)]/45 mb-2">Уже прикреплено</div>
                     {existingAttachments.length > 0 ? (
                       <div className="space-y-2">
                         {existingAttachments.map((att, i) => (
@@ -2717,7 +2717,7 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
                       </div>
                     ) : (
                       <div className="px-3 py-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--hover-1)] text-sm text-[var(--text-primary)]/35">
-                        РЈ Р·Р°РґР°С‡Рё РїРѕРєР° РЅРµС‚ РІР»РѕР¶РµРЅРёР№
+                        У задачи пока нет вложений
                       </div>
                     )}
                   </div>
@@ -2725,7 +2725,7 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
 
                 <div>
                   <div className="text-xs font-medium text-[var(--text-primary)]/45 mb-2">
-                    {mode === 'edit' ? 'Р”РѕР±Р°РІРёС‚СЊ РЅРѕРІС‹Рµ С„Р°Р№Р»С‹' : 'Р¤Р°Р№Р»С‹'}
+                    {mode === 'edit' ? 'Добавить новые файлы' : 'Файлы'}
                   </div>
                   <button
                     type="button"
@@ -2748,9 +2748,9 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
                       </div>
                       <div>
                         <p className="text-sm text-[var(--accent)] font-medium">
-                          {isDragOver ? 'РћС‚РїСѓСЃС‚РёС‚Рµ С„Р°Р№Р»С‹' : 'Р’С‹Р±СЂР°С‚СЊ С„Р°Р№Р»С‹'}
+                          {isDragOver ? 'Отпустите файлы' : 'Выбрать файлы'}
                         </p>
-                        <p className="text-xs text-[var(--text-primary)]/40 mt-0.5">РёР»Рё РїРµСЂРµС‚Р°С‰РёС‚Рµ РёС… СЃСЋРґР°</p>
+                        <p className="text-xs text-[var(--text-primary)]/40 mt-0.5">или перетащите их сюда</p>
                       </div>
                     </div>
                   </button>
@@ -2798,11 +2798,11 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
 
             {/* RIGHT */}
             <div className="space-y-4">
-              {/* РџСЂРѕРµРєС‚ */}
-              {/* РџСЂРѕРµРєС‚ */}
+              {/* Проект */}
+              {/* Проект */}
               <div>
                 <label className="block text-sm font-medium text-[var(--text-primary)]/70 mb-1.5">
-                  РџСЂРѕРµРєС‚
+                  Проект
                 </label>
                 <div className="flex items-center gap-2">
                   <div className="flex-1 min-w-0">
@@ -2810,7 +2810,7 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
                       value={projectId}
                       onChange={setProjectId}
                       loadFn={loadProjects}
-                      placeholder="РќРµ РІС‹Р±СЂР°РЅ"
+                      placeholder="Не выбран"
                       icon={FolderOpen}
                     />
                   </div>
@@ -2819,7 +2819,7 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
                     <button
                       type="button"
                       onClick={() => navigate(`/projects/${projectId}`)}
-                      title="РџРµСЂРµР№С‚Рё Рє РїСЂРѕРµРєС‚Сѓ"
+                      title="Перейти к проекту"
                       className="flex h-[42px] w-[42px] shrink-0 items-center justify-center
                    rounded-xl border border-[var(--border-color)]
                    bg-[var(--hover-1)] text-[var(--text-primary)]/60
@@ -2831,11 +2831,11 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
                 </div>
               </div>
 
-                            {/* Р­С‚Р°Рї РїСЂРѕРµРєС‚Р° вЂ” РїРѕРєР°Р·С‹РІР°РµРј С‚РѕР»СЊРєРѕ РµСЃР»Рё РІС‹Р±СЂР°РЅ РїСЂРѕРµРєС‚ */}
+                            {/* Этап проекта — показываем только если выбран проект */}
               {projectId && (
                 <div>
                   <label className="block text-sm font-medium text-[var(--text-primary)]/70 mb-1.5">
-                    Р­С‚Р°Рї РїСЂРѕРµРєС‚Р°
+                    Этап проекта
                   </label>
                   <div className="flex items-center gap-2">
                     <div className="flex-1 min-w-0">
@@ -2849,10 +2849,10 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
                         }))}
                         placeholder={
                           loadingStages
-                            ? 'Р—Р°РіСЂСѓР·РєР°...'
+                            ? 'Загрузка...'
                             : projectStages.length === 0
-                              ? 'Р’ РїСЂРѕРµРєС‚Рµ РЅРµС‚ СЌС‚Р°РїРѕРІ'
-                              : 'РќРµ РІС‹Р±СЂР°РЅ'
+                              ? 'В проекте нет этапов'
+                              : 'Не выбран'
                         }
                         icon={Milestone}
                         searchable
@@ -2864,7 +2864,7 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
                       <button
                         type="button"
                         onClick={() => navigate(`/projects/${projectId}/stages`)}
-                        title="РџРµСЂРµР№С‚Рё Рє СЌС‚Р°РїР°Рј РїСЂРѕРµРєС‚Р°"
+                        title="Перейти к этапам проекта"
                         className="flex h-[42px] w-[42px] shrink-0 items-center justify-center
                                    rounded-xl border border-[var(--border-color)]
                                    bg-[var(--hover-1)] text-[var(--text-primary)]/60
@@ -2877,11 +2877,11 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
                 </div>
               )}
 
-              {/* Р—Р°СЏРІРєР° */}
+              {/* Заявка */}
               {!lockTicket && (
                 <div>
                   <label className="block text-sm font-medium text-[var(--text-primary)]/70 mb-1.5">
-                    Р—Р°СЏРІРєР°
+                    Заявка
                   </label>
                   <div className="flex items-center gap-2">
                     <div className="flex-1 min-w-0">
@@ -2889,7 +2889,7 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
                         value={ticketId}
                         onChange={setTicketId}
                         loadFn={loadTickets}
-                        placeholder="Р’С‹Р±РµСЂРёС‚Рµ Р·Р°СЏРІРєСѓ"
+                        placeholder="Выберите заявку"
                         icon={Ticket}
                         wide
                       />
@@ -2899,7 +2899,7 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
                       <button
                         type="button"
                         onClick={() => navigate(`/tickets/${ticketId}`)}
-                        title="РџРµСЂРµР№С‚Рё Рє Р·Р°СЏРІРєРµ"
+                        title="Перейти к заявке"
                         className="flex h-[42px] w-[42px] shrink-0 items-center justify-center
                      rounded-xl border border-[var(--border-color)]
                      bg-[var(--hover-1)] text-[var(--text-primary)]/60
@@ -2918,7 +2918,7 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
 
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-[var(--text-primary)]">
-                      РЎРѕР·РґР°РЅРёРµ РЅР° РѕСЃРЅРѕРІР°РЅРёРё Р·Р°СЏРІРєРё
+                      Создание на основании заявки
                     </p>
 
                     {baseTicket ? (
@@ -2927,13 +2927,13 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
                           <span className="text-[var(--text-primary)]/70">
                             {baseTicket.number}
                           </span>
-                          {' вЂ” '}
+                          {' — '}
                           {baseTicket.title}
                         </p>
 
                         {!!requesterLabel && (
                           <p className="mt-1 text-sm text-[var(--text-primary)]/55">
-                            РѕС‚: {requesterLabel}
+                            от: {requesterLabel}
                           </p>
                         )}
 
@@ -2942,25 +2942,25 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
                             <Milestone className="h-4 w-4 shrink-0 text-[var(--text-primary)]/55" />
 
                             <span className="break-words text-sm font-medium text-[var(--text-primary)]/75">
-                              Р­С‚Р°Рї {ticketStageOrder != null
+                              Этап {ticketStageOrder != null
                                 ? String(ticketStageOrder).padStart(2, '0')
-                                : 'вЂ”'} В· {ticketStageName}
+                                : '—'} · {ticketStageName}
                             </span>
                           </div>
                         )}
                       </>
                     ) : (
                       <p className="mt-1 text-sm text-[var(--text-primary)]/60">
-                        {ticketLabel || 'Р—Р°СЏРІРєР° Р±СѓРґРµС‚ РїСЂРёРІСЏР·Р°РЅР° Р°РІС‚РѕРјР°С‚РёС‡РµСЃРєРё'}
+                        {ticketLabel || 'Заявка будет привязана автоматически'}
                       </p>
                     )}
                   </div>
                 </div>
               )}
 
-              {/* РџСЂРёРѕСЂРёС‚РµС‚ */}
+              {/* Приоритет */}
               <div>
-                <label className="block text-sm font-medium text-[var(--text-primary)]/70 mb-1.5">РџСЂРёРѕСЂРёС‚РµС‚</label>
+                <label className="block text-sm font-medium text-[var(--text-primary)]/70 mb-1.5">Приоритет</label>
                 <div className="grid grid-cols-2 gap-2">
                   {PRI_LIST.map((p) => {
                     const m = PM[p.value];
@@ -2975,10 +2975,10 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
                 </div>
               </div>
 
-              {/* РЎР»РѕР¶РЅРѕСЃС‚СЊ */}
+              {/* Сложность */}
               <div>
                 <label className="block text-sm font-medium text-[var(--text-primary)]/70 mb-1.5">
-                  РЎР»РѕР¶РЅРѕСЃС‚СЊ
+                  Сложность
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {SP_SERIES.map((v) => (
@@ -3000,27 +3000,27 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
                       : 'bg-[var(--hover-1)] text-[var(--text-primary)]/50 border-[var(--border-color)] hover:bg-[var(--hover-2)]'
                       }`}
                   >
-                    Р‘РµР· СЃР»РѕР¶РЅРѕСЃС‚Рё
+                    Без сложности
                   </button>
                 </div>
               </div>
 
-              {/* РўСЂСѓРґРѕР·Р°С‚СЂР°С‚С‹ Рё СЃСЂРѕРє */}
+              {/* Трудозатраты и срок */}
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-[var(--text-primary)]/70 mb-1.5" title="РџР»Р°РЅРѕРІС‹Рµ С‚СЂСѓРґРѕР·Р°С‚СЂР°С‚С‹">РўСЂСѓРґРѕР·Р°С‚СЂР°С‚С‹ (С‡)</label>
-                  <input type="number" min="0" step="0.5" value={estimatedHours} onChange={(e) => setEstimatedHours(e.target.value)} placeholder="РќР°РїСЂРёРјРµСЂ 4" className={INP} />
+                  <label className="block text-sm font-medium text-[var(--text-primary)]/70 mb-1.5" title="Плановые трудозатраты">Трудозатраты (ч)</label>
+                  <input type="number" min="0" step="0.5" value={estimatedHours} onChange={(e) => setEstimatedHours(e.target.value)} placeholder="Например 4" className={INP} />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-[var(--text-primary)]/70 mb-1.5">РЎСЂРѕРє</label>
+                  <label className="block text-sm font-medium text-[var(--text-primary)]/70 mb-1.5">Срок</label>
                   <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={INP} />
                 </div>
               </div>
 
-              {/* РСЃРїРѕР»РЅРёС‚РµР»СЊ */}
+              {/* Исполнитель */}
               <div>
-                <label className="block text-sm font-medium text-[var(--text-primary)]/70 mb-1.5">РСЃРїРѕР»РЅРёС‚РµР»СЊ</label>
-                <AsyncDD value={assigneeId} onChange={setAssigneeId} loadFn={loadUsers} placeholder="РќРµ РЅР°Р·РЅР°С‡РµРЅ" icon={UserCheck} />
+                <label className="block text-sm font-medium text-[var(--text-primary)]/70 mb-1.5">Исполнитель</label>
+                <AsyncDD value={assigneeId} onChange={setAssigneeId} loadFn={loadUsers} placeholder="Не назначен" icon={UserCheck} />
               </div>
 
               {mode === 'create' && !!assigneeId && (
@@ -3031,7 +3031,7 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
                     <div className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${todo ? 'bg-blue-500 border-blue-500' : 'border-[var(--border-color)]'}`}>
                       {todo && <Check className="w-3 h-3 text-white" />}
                     </div>
-                    РЎСЂР°Р·Сѓ Рє РІС‹РїРѕР»РЅРµРЅРёСЋ (СЃС‚Р°С‚СѓСЃ В«{ST_LABEL.todo}В»)
+                    Сразу к выполнению (статус «{ST_LABEL.todo}»)
                   </button>
                 </div>
               )}
@@ -3041,11 +3041,11 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
 
         {/* Footer */}
         <div className="flex justify-end gap-2.5 px-5 py-4 border-t border-[var(--border-color)] bg-[var(--hover-1)] shrink-0">
-          <button onClick={() => !saving && onClose()} disabled={saving} className="px-5 py-2.5 rounded-xl bg-[var(--hover-2)] text-[var(--text-primary)]/70 font-medium hover:bg-[var(--hover-3)] disabled:opacity-50 text-sm">РћС‚РјРµРЅР°</button>
+          <button onClick={() => !saving && onClose()} disabled={saving} className="px-5 py-2.5 rounded-xl bg-[var(--hover-2)] text-[var(--text-primary)]/70 font-medium hover:bg-[var(--hover-3)] disabled:opacity-50 text-sm">Отмена</button>
           <button onClick={submit} disabled={!title.trim() || saving}
             className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[var(--accent)] text-white font-medium disabled:opacity-40 hover:bg-[var(--accent)]/90 text-sm shadow-sm">
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : mode === 'create' ? <Plus className="w-4 h-4" /> : <Check className="w-4 h-4" />}
-            {mode === 'create' ? 'РЎРѕР·РґР°С‚СЊ Р·Р°РґР°С‡Сѓ' : 'РЎРѕС…СЂР°РЅРёС‚СЊ РёР·РјРµРЅРµРЅРёСЏ'}
+            {mode === 'create' ? 'Создать задачу' : 'Сохранить изменения'}
           </button>
         </div>
       </div>
@@ -3062,17 +3062,17 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
               <div className="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center mb-4">
                 <Trash2 className="w-5 h-5 text-red-400" />
               </div>
-              <h3 className="text-base font-bold text-[var(--text-primary)]">РћС‚РєСЂРµРїРёС‚СЊ С„Р°Р№Р»?</h3>
-              <p className="mt-1.5 text-sm text-[var(--text-primary)]/50">Р¤Р°Р№Р» Р±СѓРґРµС‚ СѓРґР°Р»С‘РЅ РёР· РІР»РѕР¶РµРЅРёР№ Р·Р°РґР°С‡Рё.</p>
+              <h3 className="text-base font-bold text-[var(--text-primary)]">Открепить файл?</h3>
+              <p className="mt-1.5 text-sm text-[var(--text-primary)]/50">Файл будет удалён из вложений задачи.</p>
               <div className="mt-3 px-3 py-2.5 rounded-xl bg-[var(--hover-1)] border border-[var(--border-color)] text-sm text-[var(--text-primary)]/70 break-all">
                 {getAttachmentName(deleteAttachmentIntent)}
               </div>
             </div>
             <div className="flex border-t border-[var(--border-color)]">
-              <button type="button" disabled={!!deletingAttachmentId} onClick={() => setDeleteAttachmentIntent(null)} className="flex-1 py-3 text-sm font-medium text-[var(--text-primary)]/60 hover:bg-[var(--hover-1)] disabled:opacity-40">РћС‚РјРµРЅР°</button>
+              <button type="button" disabled={!!deletingAttachmentId} onClick={() => setDeleteAttachmentIntent(null)} className="flex-1 py-3 text-sm font-medium text-[var(--text-primary)]/60 hover:bg-[var(--hover-1)] disabled:opacity-40">Отмена</button>
               <button type="button" disabled={!!deletingAttachmentId} onClick={deleteExistingAttachment} className="flex-1 flex items-center justify-center gap-2 py-3 border-l border-[var(--border-color)] text-sm font-semibold text-red-400 hover:bg-red-500/10 disabled:opacity-40">
                 {deletingAttachmentId ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                РћС‚РєСЂРµРїРёС‚СЊ
+                Открепить
               </button>
             </div>
           </div>
@@ -3082,7 +3082,7 @@ function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabe
   );
 }
 
-/* в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ detail modal в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ */
+/* ───────────────── detail modal ───────────────── */
 
 function DetailModal({
   task: t,
@@ -3284,7 +3284,7 @@ function DetailModal({
       onClose();
     } catch (e: any) {
       toast({
-        title: 'РћС€РёР±РєР°',
+        title: 'Ошибка',
         description: apiErr(e),
         variant: 'destructive',
       });
@@ -3329,7 +3329,7 @@ function DetailModal({
       );
 
       toast({
-        title: `РЎС‚Р°С‚СѓСЃ РёР·РјРµРЅС‘РЅ: ${ST_LABEL[s]}`,
+        title: `Статус изменён: ${ST_LABEL[s]}`,
       });
 
       await onRefresh();
@@ -3382,14 +3382,14 @@ function DetailModal({
               </span>
 
 
-              {/* Context: Ticket + Project (РІРІРµСЂС…Сѓ Рё РїРѕРґСЃРІРµС‡РµРЅРѕ) */}
+              {/* Context: Ticket + Project (вверху и подсвечено) */}
               {(ticketPath || t.project_id) && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {t.project_id && (
                     <Link
                       to={`/projects/${t.project_id}`}
                       onClick={onClose}
-                      title={t.project_name ?? 'РћС‚РєСЂС‹С‚СЊ РїСЂРѕРµРєС‚'}
+                      title={t.project_name ?? 'Открыть проект'}
                       className="
           group inline-flex items-center gap-2
           px-3 py-2 rounded-xl
@@ -3402,10 +3402,10 @@ function DetailModal({
                       <FolderOpen className="w-4 h-4" />
                       <div className="leading-tight">
                         <div className="text-[10px] uppercase tracking-widest text-amber-300/80">
-                          РџСЂРѕРµРєС‚
+                          Проект
                         </div>
                         <div className="text-sm font-semibold max-w-[420px] truncate">
-                          {t.project_name || 'РћС‚РєСЂС‹С‚СЊ РїСЂРѕРµРєС‚'}
+                          {t.project_name || 'Открыть проект'}
                         </div>
                       </div>
 
@@ -3417,7 +3417,7 @@ function DetailModal({
                     <Link
                       to={ticketPath}
                       onClick={onClose}
-                      title={ticketNo ?? 'РћС‚РєСЂС‹С‚СЊ Р·Р°СЏРІРєСѓ'}
+                      title={ticketNo ?? 'Открыть заявку'}
                       className="
           group inline-flex items-center gap-2
           px-3 py-2 rounded-xl
@@ -3430,10 +3430,10 @@ function DetailModal({
                       <Ticket className="w-4 h-4" />
                       <div className="leading-tight">
                         <div className="text-[10px] uppercase tracking-widest text-violet-200/80">
-                          Р—Р°СЏРІРєР°
+                          Заявка
                         </div>
                         <div className="text-sm font-semibold truncate">
-                          {ticketNo ?? 'РћС‚РєСЂС‹С‚СЊ Р·Р°СЏРІРєСѓ'}
+                          {ticketNo ?? 'Открыть заявку'}
                         </div>
                       </div>
 
@@ -3466,7 +3466,7 @@ function DetailModal({
                              transition-colors"
               >
                 <Pencil className="w-4 h-4" />
-                Р РµРґР°РєС‚РёСЂРѕРІР°С‚СЊ
+                Редактировать
               </button>
             )}
 
@@ -3489,9 +3489,9 @@ function DetailModal({
             'in_progress' &&
             !t.assignee_id && (
               <div className="mb-5 px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-sm text-amber-500">
-                РЈ Р·Р°РґР°С‡Рё РЅРµС‚ РёСЃРїРѕР»РЅРёС‚РµР»СЏ,
-                С…РѕС‚СЏ РѕРЅР° РЅР°С…РѕРґРёС‚СЃСЏ РІ СЃС‚Р°С‚СѓСЃРµ
-                В«Р’ СЂР°Р±РѕС‚РµВ».
+                У задачи нет исполнителя,
+                хотя она находится в статусе
+                «В работе».
               </div>
             )}
 
@@ -3503,7 +3503,7 @@ function DetailModal({
               <section className="rounded-2xl border border-[var(--border-color)] overflow-hidden bg-[var(--bg-card)]">
                 <div className="px-5 py-3.5 border-b border-[var(--border-color)]">
                   <h3 className="text-sm font-semibold text-[var(--text-primary)]/70">
-                    РћРїРёСЃР°РЅРёРµ
+                    Описание
                   </h3>
                 </div>
 
@@ -3515,7 +3515,7 @@ function DetailModal({
                     />
                   ) : (
                     <div className="min-h-[190px] flex items-center justify-center text-sm text-[var(--text-primary)]/30">
-                      РћРїРёСЃР°РЅРёРµ РЅРµ Р·Р°РїРѕР»РЅРµРЅРѕ
+                      Описание не заполнено
                     </div>
                   )}
                 </div>
@@ -3526,7 +3526,7 @@ function DetailModal({
                 <section className="rounded-2xl border border-[var(--border-color)] overflow-hidden">
                   <div className="flex items-center justify-between px-5 py-3.5 border-b border-[var(--border-color)]">
                     <h3 className="text-sm font-semibold text-[var(--text-primary)]/70">
-                      Р’Р»РѕР¶РµРЅРёСЏ
+                      Вложения
                     </h3>
 
                     <span className="text-xs text-[var(--text-primary)]/35">
@@ -3560,7 +3560,7 @@ function DetailModal({
                 <section className="rounded-2xl border border-[var(--border-color)] overflow-hidden">
                   <div className="px-5 py-3.5 border-b border-[var(--border-color)]">
                     <h3 className="text-sm font-semibold text-[var(--text-primary)]/70">
-                      РўРµРіРё
+                      Теги
                     </h3>
                   </div>
 
@@ -3604,7 +3604,7 @@ function DetailModal({
               <section className="rounded-2xl border border-[var(--border-color)] overflow-hidden bg-[var(--bg-card)]">
                 <div className="px-4 py-3.5 border-b border-[var(--border-color)]">
                   <h3 className="text-sm font-semibold text-[var(--text-primary)]">
-                    Р”РµС‚Р°Р»Рё
+                    Детали
                   </h3>
                 </div>
 
@@ -3612,7 +3612,7 @@ function DetailModal({
                   {/* Priority */}
                   <div className="flex items-center justify-between gap-4 px-4 py-3">
                     <span className="text-sm text-[var(--text-primary)]/45">
-                      РџСЂРёРѕСЂРёС‚РµС‚
+                      Приоритет
                     </span>
 
                     <PriBadge
@@ -3624,14 +3624,14 @@ function DetailModal({
                   {t.stage_id && (
                     <div className="flex items-center justify-between gap-4 px-4 py-3">
                       <span className="text-sm text-[var(--text-primary)]/45">
-                        Р­С‚Р°Рї
+                        Этап
                       </span>
 
                       <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md
                  bg-amber-500/10 border border-amber-500/20 text-amber-400
                  text-xs font-medium max-w-[200px]">
                         <Milestone className="w-3 h-3 shrink-0" />
-                        <span className="truncate">{stageName ?? 'РџСЂРёРІСЏР·Р°РЅР°'}</span>
+                        <span className="truncate">{stageName ?? 'Привязана'}</span>
                       </span>
                     </div>
                   )}
@@ -3639,19 +3639,19 @@ function DetailModal({
                   {/* Complexity */}
                   <div className="flex items-center justify-between gap-4 px-4 py-3">
                     <span className="text-sm text-[var(--text-primary)]/45">
-                      РЎР»РѕР¶РЅРѕСЃС‚СЊ
+                      Сложность
                     </span>
 
                     <span className="text-sm font-medium text-[var(--text-primary)]/80">
                       {t.story_points ??
-                        'вЂ”'}
+                        '—'}
                     </span>
                   </div>
 
                   {/* Assignee */}
                   <div className="px-4 py-3">
                     <div className="text-sm text-[var(--text-primary)]/45 mb-2">
-                      РСЃРїРѕР»РЅРёС‚РµР»СЊ
+                      Исполнитель
                     </div>
 
                     {assignee ? (
@@ -3674,7 +3674,7 @@ function DetailModal({
                       </div>
                     ) : (
                       <span className="text-sm text-[var(--text-primary)]/30">
-                        РќРµ РЅР°Р·РЅР°С‡РµРЅ
+                        Не назначен
                       </span>
                     )}
                   </div>
@@ -3683,7 +3683,7 @@ function DetailModal({
 {t.reviewer_id && (
   <div className="px-4 py-3">
     <div className="text-sm text-[var(--text-primary)]/45 mb-2">
-      Р РµРІСЊСЋРІРµСЂ
+      Ревьювер
     </div>
     {(() => {
       const reviewer = umap.get(t.reviewer_id!);
@@ -3700,7 +3700,7 @@ function DetailModal({
         </div>
       ) : (
         <span className="text-sm text-[var(--text-primary)]/30">
-          вЂ”
+          —
         </span>
       );
     })()}
@@ -3710,7 +3710,7 @@ function DetailModal({
                   {/* Due date */}
                   <div className="flex items-start justify-between gap-4 px-4 py-3">
                     <span className="text-sm text-[var(--text-primary)]/45">
-                      РЎСЂРѕРє
+                      Срок
                     </span>
 
                     <div className="text-right">
@@ -3723,12 +3723,12 @@ function DetailModal({
                             month: 'short',
                             year: 'numeric',
                           })
-                          : 'вЂ”'}
+                          : '—'}
                       </div>
 
                       {t.due_date && overdue(t) && (
                         <div className="mt-0.5 text-[10px] font-medium text-red-400">
-                          РЎСЂРѕРє РёСЃС‚С‘Рє
+                          Срок истёк
                         </div>
                       )}
                     </div>
@@ -3737,13 +3737,13 @@ function DetailModal({
                   {/* Hours */}
                   <div className="px-4 py-3.5">
                     <div className="text-sm text-[var(--text-primary)]/45 mb-2.5">
-                      РўСЂСѓРґРѕР·Р°С‚СЂР°С‚С‹
+                      Трудозатраты
                     </div>
 
                     <div className="grid grid-cols-2 gap-3">
                       <div>
                         <div className="text-[11px] text-[var(--text-primary)]/35">
-                          РџР»Р°РЅ
+                          План
                         </div>
 
                         <div className="mt-0.5 text-sm font-medium text-[var(--text-primary)]/80">
@@ -3755,7 +3755,7 @@ function DetailModal({
 
                       <div>
                         <div className="text-[11px] text-[var(--text-primary)]/35">
-                          Р¤Р°РєС‚
+                          Факт
                         </div>
 
                         <div className="mt-0.5 text-sm font-medium text-[var(--text-primary)]/80">
@@ -3770,13 +3770,13 @@ function DetailModal({
                   {/* Created */}
                   <div className="px-4 py-3.5">
                     <div className="text-sm text-[var(--text-primary)]/45 mb-2.5">
-                      Р–РёР·РЅРµРЅРЅС‹Р№ С†РёРєР»
+                      Жизненный цикл
                     </div>
 
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-4">
                         <span className="text-xs text-[var(--text-primary)]/35">
-                          РЎРѕР·РґР°РЅР°
+                          Создана
                         </span>
 
                         <span className="text-xs font-medium text-[var(--text-primary)]/70 text-right">
@@ -3792,7 +3792,7 @@ function DetailModal({
 
                       <div className="flex items-center justify-between gap-4">
                         <span className="text-xs text-[var(--text-primary)]/35">
-                          РќР°С‡Р°С‚Р°
+                          Начата
                         </span>
 
                         <span className="text-xs font-medium text-[var(--text-primary)]/70 text-right">
@@ -3804,13 +3804,13 @@ function DetailModal({
                               hour: '2-digit',
                               minute: '2-digit',
                             })
-                            : 'вЂ”'}
+                            : '—'}
                         </span>
                       </div>
 
                       <div className="flex items-start justify-between gap-4">
                         <span className="text-xs text-[var(--text-primary)]/35">
-                          Р—Р°РІРµСЂС€РµРЅР°
+                          Завершена
                         </span>
 
                         <div className="text-right">
@@ -3823,12 +3823,12 @@ function DetailModal({
                                 hour: '2-digit',
                                 minute: '2-digit',
                               })
-                              : 'вЂ”'}
+                              : '—'}
                           </div>
 
                           {t.completed_at && completedLate(t) && (
                             <div className="mt-0.5 text-[10px] text-amber-400">
-                              РџРѕР·Р¶Рµ СЃСЂРѕРєР°
+                              Позже срока
                             </div>
                           )}
                         </div>
@@ -3844,7 +3844,7 @@ function DetailModal({
               {/* Status */}
               <section className="rounded-2xl border border-[var(--border-color)] p-3 bg-[var(--bg-card)]">
                 <div className="text-xs text-[var(--text-primary)]/40 mb-2">
-                  РЎС‚Р°С‚СѓСЃ
+                  Статус
                 </div>
 
                 <div className="relative">
@@ -3938,8 +3938,8 @@ function DetailModal({
                       setShowAssign(opening);
 
                       if (opening) {
-                        // Р—Р°РѕРґРЅРѕ Р·Р°РєСЂС‹РІР°РµРј РґСЂСѓРіРѕР№ СЂР°СЃРєСЂС‹С‚С‹Р№ Р±Р»РѕРє,
-                        // С‡С‚РѕР±С‹ sidebar РЅРµ СЂР°Р·СЂР°СЃС‚Р°Р»СЃСЏ.
+                        // Заодно закрываем другой раскрытый блок,
+                        // чтобы sidebar не разрастался.
                         setShowRR(false);
                         revealExpandedSection(assignSectionRef);
                       }
@@ -3948,8 +3948,8 @@ function DetailModal({
                   >
                     <span>
                       {t.assignee_id
-                        ? 'РЎРјРµРЅРёС‚СЊ РёСЃРїРѕР»РЅРёС‚РµР»СЏ'
-                        : 'РќР°Р·РЅР°С‡РёС‚СЊ РёСЃРїРѕР»РЅРёС‚РµР»СЏ'}
+                        ? 'Сменить исполнителя'
+                        : 'Назначить исполнителя'}
                     </span>
 
                     <ChevronDown
@@ -3968,7 +3968,7 @@ function DetailModal({
                           setAId
                         }
                         options={uOpts}
-                        placeholder="Р’С‹Р±РµСЂРёС‚Рµ РёСЃРїРѕР»РЅРёС‚РµР»СЏ"
+                        placeholder="Выберите исполнителя"
                         icon={
                           UserCheck
                         }
@@ -3988,7 +3988,7 @@ function DetailModal({
                                     aId,
                                 },
                               ),
-                            'РСЃРїРѕР»РЅРёС‚РµР»СЊ РЅР°Р·РЅР°С‡РµРЅ',
+                            'Исполнитель назначен',
                           )
                         }
                         disabled={
@@ -4002,7 +4002,7 @@ function DetailModal({
                           'assign' ? (
                           <Loader2 className="w-4 h-4 animate-spin mx-auto" />
                         ) : (
-                          'РЎРѕС…СЂР°РЅРёС‚СЊ'
+                          'Сохранить'
                         )}
                       </button>
                     </div>
@@ -4032,8 +4032,8 @@ function DetailModal({
                       className="w-full flex items-center justify-between gap-3 px-4 py-3 text-sm text-[var(--text-primary)]/65 hover:bg-[var(--hover-1)] font-medium transition-colors"
                     >
                       <span>
-                        РћС‚РїСЂР°РІРёС‚СЊ РЅР°
-                        СЂРµРІСЊСЋ
+                        Отправить на
+                        ревью
                       </span>
 
                       <ChevronDown
@@ -4052,7 +4052,7 @@ function DetailModal({
                             setRvId
                           }
                           options={rvOpts}
-                          placeholder="Р’С‹Р±РµСЂРёС‚Рµ СЂРµРІСЊСЋРµСЂР°"
+                          placeholder="Выберите ревьюера"
                           searchable
                         />
 
@@ -4069,7 +4069,7 @@ function DetailModal({
                                       rvId,
                                   },
                                 ),
-                              'Р—Р°РґР°С‡Р° РѕС‚РїСЂР°РІР»РµРЅР° РЅР° СЂРµРІСЊСЋ',
+                              'Задача отправлена на ревью',
                             )
                           }
                           disabled={
@@ -4083,7 +4083,7 @@ function DetailModal({
                             'rr' ? (
                             <Loader2 className="w-4 h-4 animate-spin mx-auto" />
                           ) : (
-                            'РћС‚РїСЂР°РІРёС‚СЊ'
+                            'Отправить'
                           )}
                         </button>
                       </div>
@@ -4095,7 +4095,7 @@ function DetailModal({
               {canReview && (
                 <section className="rounded-2xl border border-[var(--border-color)] p-3">
                   <div className="text-xs text-[var(--text-primary)]/40 mb-2.5">
-                    Р РµС€РµРЅРёРµ РїРѕ СЂРµРІСЊСЋ
+                    Решение по ревью
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
@@ -4112,7 +4112,7 @@ function DetailModal({
                       }
                       className="py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-sm font-medium disabled:opacity-50 hover:bg-emerald-500/15 transition-colors"
                     >
-                      РџСЂРёРЅСЏС‚СЊ
+                      Принять
                     </button>
 
                     <button
@@ -4128,7 +4128,7 @@ function DetailModal({
                                   'to_fix',
                               },
                             ),
-                          'Р—Р°РґР°С‡Р° РІРѕР·РІСЂР°С‰РµРЅР° РЅР° РґРѕСЂР°Р±РѕС‚РєСѓ',
+                          'Задача возвращена на доработку',
                         )
                       }
                       disabled={
@@ -4136,7 +4136,7 @@ function DetailModal({
                       }
                       className="py-2.5 rounded-xl bg-red-500/10 border border-red-500/25 text-red-400 text-sm font-medium disabled:opacity-50 hover:bg-red-500/15 transition-colors"
                     >
-                      Р’РµСЂРЅСѓС‚СЊ
+                      Вернуть
                     </button>
                   </div>
                 </section>
@@ -4160,7 +4160,7 @@ function DetailModal({
                              transition-colors"
           >
             <Archive className="w-4 h-4" />
-            Р’ Р°СЂС…РёРІ
+            В архив
           </button>
 
           <button
@@ -4172,7 +4172,7 @@ function DetailModal({
                              shadow-sm
                              transition-colors"
           >
-            Р—Р°РєСЂС‹С‚СЊ
+            Закрыть
           </button>
         </div>
       </div>
@@ -4192,7 +4192,7 @@ function DetailModal({
               <Archive className="w-9 h-9 text-[var(--text-primary)]/20 mx-auto mb-3" />
 
               <p className="text-base font-bold text-[var(--text-primary)]">
-                РђСЂС…РёРІРёСЂРѕРІР°С‚СЊ Р·Р°РґР°С‡Сѓ?
+                Архивировать задачу?
               </p>
 
               <p className="text-sm text-[var(--text-primary)]/50 mt-1 line-clamp-2">
@@ -4208,7 +4208,7 @@ function DetailModal({
                 }
                 className="flex-1 py-3 text-sm text-[var(--text-primary)]/60 hover:bg-[var(--hover-1)] font-medium"
               >
-                РћС‚РјРµРЅР°
+                Отмена
               </button>
 
               <button
@@ -4224,12 +4224,12 @@ function DetailModal({
                       tasksApi.archive(
                         t.id,
                       ),
-                    'Р—Р°РґР°С‡Р° Р°СЂС…РёРІРёСЂРѕРІР°РЅР°',
+                    'Задача архивирована',
                   );
                 }}
                 className="flex-1 py-3 text-sm font-bold text-red-500 hover:bg-red-500/10 border-l border-[var(--border-color)]"
               >
-                РђСЂС…РёРІРёСЂРѕРІР°С‚СЊ
+                Архивировать
               </button>
             </div>
           </div>
@@ -4250,10 +4250,10 @@ function DetailModal({
   );
 }
 
-/* в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ main page в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ */
+/* ───────────────── main page ───────────────── */
 
 
-/* в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ main page в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ */
+/* ───────────────── main page ───────────────── */
 
 export default function TasksPage() {
   const navigate = useNavigate();
@@ -4283,7 +4283,7 @@ export default function TasksPage() {
   const boardInnerRef = useRef<HTMLDivElement>(null);
   const bottomTrackRef = useRef<HTMLDivElement>(null);
 
-  // РњРµС‚СЂРёРєРё Рё Р°РЅРёРјР°С†РёСЏ СЃРєСЂРѕР»Р»Р°
+  // Метрики и анимация скролла
   const scrollbarThumbPercentRef = useRef(20);
   const scrollRafRef = useRef<number | null>(null);
 
@@ -4473,7 +4473,7 @@ export default function TasksPage() {
     return { type: 'my' };
   }, [mode, selP, selA, selT]);
 
-  // РџСЂСЏРјРѕРµ РѕР±РЅРѕРІР»РµРЅРёРµ РїРѕР·РёС†РёРё thumb Р±РµР· РїРµСЂРµСЂРёСЃРѕРІРєРё React
+  // Прямое обновление позиции thumb без перерисовки React
   const updateThumbPosition = useCallback(() => {
     const board = boardScrollRef.current;
     const track = bottomTrackRef.current;
@@ -4624,7 +4624,7 @@ export default function TasksPage() {
         setCols(mapped);
         setTotal(d.total_tasks ?? 0);
       } catch (e: any) {
-        toast({ title: 'РћС€РёР±РєР°', description: apiErr(e), variant: 'destructive' });
+        toast({ title: 'Ошибка', description: apiErr(e), variant: 'destructive' });
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -4669,7 +4669,7 @@ export default function TasksPage() {
           );
         }
       } catch (e: any) {
-        toast({ title: 'РћС€РёР±РєР°', description: apiErr(e), variant: 'destructive' });
+        toast({ title: 'Ошибка', description: apiErr(e), variant: 'destructive' });
       } finally {
         setMoreCol(null);
       }
@@ -4683,7 +4683,7 @@ export default function TasksPage() {
       const task = src?.tasks.items.find((x) => x.id === id);
       if (!task) return;
 
-      // 1. РќСѓР¶РµРЅ РёСЃРїРѕР»РЅРёС‚РµР»СЊ
+      // 1. Нужен исполнитель
       if (to === 'todo' && from === 'backlog' && !task.assignee_id) {
         setAssignIntent({ task, targetStatus: 'todo' });
         return;
@@ -4693,19 +4693,19 @@ export default function TasksPage() {
         return;
       }
 
-      // 2. РћС‚РїСЂР°РІРєР° РЅР° СЂРµРІСЊСЋ вЂ” РІС‹Р±РѕСЂ СЂРµРІСЊСЋРІРµСЂР°
+      // 2. Отправка на ревью — выбор ревьювера
       if (to === 'to_review') {
         setReviewIntent({ task, from });
         return;
       }
 
-      // 3. Р’С‹РїРѕР»РЅРµРЅРѕ вЂ” С„Р°РєС‚. С‡Р°СЃС‹
+      // 3. Выполнено — факт. часы
       if (to === 'done') {
         setCompleteIntent({ task, mode: 'status_done' });
         return;
       }
 
-      // 4. РћСЃС‚Р°Р»СЊРЅС‹Рµ вЂ” РїРѕРґС‚РІРµСЂР¶РґРµРЅРёРµ
+      // 4. Остальные — подтверждение
       setConfirmIntent({ task, from, to });
     },
     [cols],
@@ -4727,12 +4727,12 @@ export default function TasksPage() {
           to: move.targetStatus,
         });
         highlightMovedTask(move.task.id);
-        toast({ title: `Р—Р°РґР°С‡Р° РїРµСЂРµРІРµРґРµРЅР° РІ В«${ST_LABEL[move.targetStatus]}В»` });
+        toast({ title: `Задача переведена в «${ST_LABEL[move.targetStatus]}»` });
         setAssignIntent(null);
         await fetchBoard(true);
         setTimeout(() => revealTask(move.task.id), 100);
       } catch (e: any) {
-        toast({ title: 'РћС€РёР±РєР°', description: apiErr(e), variant: 'destructive' });
+        toast({ title: 'Ошибка', description: apiErr(e), variant: 'destructive' });
       } finally {
         setAssignLd(false);
       }
@@ -4756,12 +4756,12 @@ export default function TasksPage() {
           to: 'to_review',
         });
         highlightMovedTask(move.task.id);
-        toast({ title: 'Р—Р°РґР°С‡Р° РѕС‚РїСЂР°РІР»РµРЅР° РЅР° СЂРµРІСЊСЋ' });
+        toast({ title: 'Задача отправлена на ревью' });
         setReviewIntent(null);
         await fetchBoard(true);
         setTimeout(() => revealTask(move.task.id), 100);
       } catch (e: any) {
-        toast({ title: 'РћС€РёР±РєР°', description: apiErr(e), variant: 'destructive' });
+        toast({ title: 'Ошибка', description: apiErr(e), variant: 'destructive' });
       } finally {
         setReviewLd(false);
       }
@@ -4785,8 +4785,8 @@ export default function TasksPage() {
         });
         highlightMovedTask(move.task.id);
         toast({
-          title: `Р—Р°РґР°С‡Р° РїРµСЂРµРјРµС‰РµРЅР° РІ В«${ST_LABEL[move.to]}В»`,
-          description: `${move.task.number} вЂ” ${move.task.title}`,
+          title: `Задача перемещена в «${ST_LABEL[move.to]}»`,
+          description: `${move.task.number} — ${move.task.title}`,
         });
         setConfirmIntent(null);
         await fetchBoard(true);
@@ -4810,10 +4810,10 @@ export default function TasksPage() {
         await tasksApi.update(move.task.id, { actual_hours: actualHours } as any);
         if (move.mode === 'review_done') {
           await tasksApi.review(move.task.id, { decision: 'done' });
-          toast({ title: 'Р—Р°РґР°С‡Р° РїСЂРёРЅСЏС‚Р°' });
+          toast({ title: 'Задача принята' });
         } else {
           await tasksApi.changeStatus(move.task.id, 'done');
-          toast({ title: 'Р—Р°РґР°С‡Р° РІС‹РїРѕР»РЅРµРЅР°' });
+          toast({ title: 'Задача выполнена' });
         }
         showUndoMove({
           taskId: move.task.id,
@@ -4827,7 +4827,7 @@ export default function TasksPage() {
         await fetchBoard(true);
         setTimeout(() => revealTask(move.task.id), 100);
       } catch (e: any) {
-        toast({ title: 'РћС€РёР±РєР°', description: apiErr(e), variant: 'destructive' });
+        toast({ title: 'Ошибка', description: apiErr(e), variant: 'destructive' });
       } finally {
         setCompleteLd(false);
       }
@@ -4863,7 +4863,7 @@ export default function TasksPage() {
       }
 
       if (!TRANSITIONS[drag.from].includes(to)) {
-        toast({ title: 'РџРµСЂРµС…РѕРґ РЅРµРґРѕСЃС‚СѓРїРµРЅ', variant: 'destructive' });
+        toast({ title: 'Переход недоступен', variant: 'destructive' });
         setDrag(null);
         return;
       }
@@ -4889,12 +4889,12 @@ export default function TasksPage() {
         revealTask(move.taskId);
       }, 100);
       toast({
-        title: 'РџРµСЂРµРЅРѕСЃ РѕС‚РјРµРЅС‘РЅ',
-        description: `${move.number} РІРѕР·РІСЂР°С‰РµРЅР° РІ В«${ST_LABEL[move.from]}В»`,
+        title: 'Перенос отменён',
+        description: `${move.number} возвращена в «${ST_LABEL[move.from]}»`,
       });
     } catch (e: any) {
       toast({
-        title: 'РќРµ СѓРґР°Р»РѕСЃСЊ РѕС‚РјРµРЅРёС‚СЊ РїРµСЂРµРЅРѕСЃ',
+        title: 'Не удалось отменить перенос',
         description: apiErr(e),
         variant: 'destructive',
       });
@@ -4927,11 +4927,11 @@ export default function TasksPage() {
   const done = cols.find((c) => c.status === 'done')?.tasks.total_items ?? 0;
 
   const ctxTabs = [
-    { id: 'my' as CtxMode, label: 'РњРѕРё', icon: User },
-    ...(staff ? [{ id: 'internal' as CtxMode, label: 'Р’СЃРµ', icon: Layers }] : []),
-    { id: 'project' as CtxMode, label: 'РџСЂРѕРµРєС‚', icon: FolderOpen },
-    ...(staff ? [{ id: 'assignee' as CtxMode, label: 'РСЃРїРѕР»РЅРёС‚РµР»СЊ', icon: UserCheck }] : []),
-    ...(staff ? [{ id: 'ticket' as CtxMode, label: 'Р—Р°СЏРІРєР°', icon: Ticket }] : []),
+    { id: 'my' as CtxMode, label: 'Мои', icon: User },
+    ...(staff ? [{ id: 'internal' as CtxMode, label: 'Все', icon: Layers }] : []),
+    { id: 'project' as CtxMode, label: 'Проект', icon: FolderOpen },
+    ...(staff ? [{ id: 'assignee' as CtxMode, label: 'Исполнитель', icon: UserCheck }] : []),
+    ...(staff ? [{ id: 'ticket' as CtxMode, label: 'Заявка', icon: Ticket }] : []),
   ];
 
   const ldTicketsAsync = useCallback(
@@ -4941,7 +4941,7 @@ export default function TasksPage() {
         query: search || undefined,
       });
       const items = r.items.map((t: any) => {
-        const label = `${t.number} вЂ” ${t.title}`;
+        const label = `${t.number} — ${t.title}`;
         ticketLabelsRef.current[t.id] = label;
         ticketNumbersRef.current[t.id] = t.number;
         return { value: t.id, label };
@@ -5039,7 +5039,7 @@ export default function TasksPage() {
     try {
       e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {
-      // РРіРЅРѕСЂРёСЂСѓРµРј
+      // Игнорируем
     }
   }, []);
 
@@ -5064,10 +5064,10 @@ export default function TasksPage() {
     <div className="flex flex-col h-full animate-in fade-in duration-500" onDragEnd={onDE}>
       <div className="flex-shrink-0 flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-3 flex-wrap">
-          <h1 className="text-3xl md:text-4xl font-bold text-[var(--text-primary)] mb-1.5">Р—Р°РґР°С‡Рё</h1>
+          <h1 className="text-3xl md:text-4xl font-bold text-[var(--text-primary)] mb-1.5">Задачи</h1>
           {!loading && (
             <span className="px-2 py-0.5 rounded bg-[var(--hover-2)] text-xs text-[var(--text-primary)]/50">
-              {Math.max(total - done, 0)} Р°РєС‚РёРІРЅС‹С… В· {done} Р·Р°РІРµСЂС€РµРЅРѕ
+              {Math.max(total - done, 0)} активных · {done} завершено
             </span>
           )}
           {refreshing && <Loader2 className="w-4 h-4 animate-spin text-[var(--accent)]" />}
@@ -5079,7 +5079,7 @@ export default function TasksPage() {
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="РџРѕРёСЃРє..."
+              placeholder="Поиск..."
               className="w-72 pl-9 pr-8 py-2 bg-[var(--hover-2)] border border-[var(--border-color)] rounded-xl text-sm focus:outline-none focus:border-[var(--accent)]/40 focus:ring-1 focus:ring-[var(--accent-ring)]"
             />
             {q && (
@@ -5101,7 +5101,7 @@ export default function TasksPage() {
                 }`}
             >
               <Filter className="w-4 h-4" />
-              Р¤РёР»СЊС‚СЂС‹
+              Фильтры
               {hf && <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)]" />}
             </button>
             {sf && (
@@ -5110,7 +5110,7 @@ export default function TasksPage() {
                 <div className="absolute right-0 top-full mt-2 z-20 w-56 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl shadow-xl p-3 space-y-3">
                   <div>
                     <p className="text-[10px] uppercase tracking-widest text-[var(--text-primary)]/30 mb-2 font-medium">
-                      РџСЂРёРѕСЂРёС‚РµС‚
+                      Приоритет
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {PRI_LIST.map((p) => {
@@ -5145,7 +5145,7 @@ export default function TasksPage() {
                       >
                         {fo && <Check className="w-3 h-3 text-white" />}
                       </div>
-                      РџСЂРѕСЃСЂРѕС‡РµРЅРЅС‹Рµ
+                      Просроченные
                     </button>
                   </div>
                   {hf && (
@@ -5154,7 +5154,7 @@ export default function TasksPage() {
                          onClick={() => setFilter({ priorities: null, overdue: null })}
                         className="w-full text-center text-sm font-medium text-[var(--accent)] hover:underline"
                       >
-                        РЎР±СЂРѕСЃРёС‚СЊ
+                        Сбросить
                       </button>
                     </div>
                   )}
@@ -5175,7 +5175,7 @@ export default function TasksPage() {
             className="px-4 py-2 text-sm font-medium"
           >
             <Plus className="w-4 h-4" />
-            РќРѕРІР°СЏ Р·Р°РґР°С‡Р°
+            Новая задача
           </ActionButton>
         </div>
       </div>
@@ -5208,7 +5208,7 @@ export default function TasksPage() {
   value={selP}
   onChange={(v) => setFilter({ project_id: v || null, stage_id: null })}
   loadFn={ldProjAsync}
-  placeholder="Р’С‹Р±РµСЂРёС‚Рµ РїСЂРѕРµРєС‚"
+  placeholder="Выберите проект"
   icon={FolderOpen}
 />
               </div>
@@ -5227,10 +5227,10 @@ export default function TasksPage() {
   }))}
   placeholder={
                       loadingStages
-                        ? 'Р—Р°РіСЂСѓР·РєР°...'
+                        ? 'Загрузка...'
                         : projectStages.length === 0
-                          ? 'Р’ РїСЂРѕРµРєС‚Рµ РЅРµС‚ СЌС‚Р°РїРѕРІ'
-                          : 'Р’СЃРµ СЌС‚Р°РїС‹'
+                          ? 'В проекте нет этапов'
+                          : 'Все этапы'
                     }
   icon={Milestone}
   searchable
@@ -5244,7 +5244,7 @@ export default function TasksPage() {
                 <button
                   type="button"
                   onClick={() => navigate(`/projects/${selP}`)}
-                  title="РџРµСЂРµР№С‚Рё Рє РїСЂРѕРµРєС‚Сѓ"
+                  title="Перейти к проекту"
                   className="flex h-[42px] w-[42px] shrink-0 items-center justify-center
                              rounded-xl border border-[var(--border-color)]
                              bg-[var(--hover-2)] text-[var(--text-primary)]/60
@@ -5265,7 +5265,7 @@ export default function TasksPage() {
     setSelTLabel(v ? ticketLabelsRef.current[v] ?? '' : '');
   }}
   loadFn={ldTicketsAsync}
-  placeholder="Р’С‹Р±РµСЂРёС‚Рµ Р·Р°СЏРІРєСѓ"
+  placeholder="Выберите заявку"
   icon={Ticket}
   wide
 />
@@ -5275,7 +5275,7 @@ export default function TasksPage() {
                 <button
                   type="button"
                   onClick={() => navigate(`/tickets/${ticketNumbersRef.current[selT]}`)}
-                  title="РџРµСЂРµР№С‚Рё Рє Р·Р°СЏРІРєРµ"
+                  title="Перейти к заявке"
                   className="flex h-[42px] w-[42px] shrink-0 items-center justify-center
                rounded-xl border border-[var(--border-color)]
                bg-[var(--hover-2)] text-[var(--text-primary)]/60
@@ -5293,7 +5293,7 @@ export default function TasksPage() {
   value={selA}
   onChange={(v) => setFilter({ assignee_id: v || null })}
   loadFn={ldAssAsync}
-  placeholder="Р’С‹Р±РµСЂРёС‚Рµ РёСЃРїРѕР»РЅРёС‚РµР»СЏ"
+  placeholder="Выберите исполнителя"
   icon={UserCheck}
 />
               </div>
@@ -5305,7 +5305,7 @@ export default function TasksPage() {
                   <button
                     type="button"
                     onClick={() => setProfileUser(u)}
-                    title="РџРѕРєР°Р·Р°С‚СЊ РїСЂРѕС„РёР»СЊ"
+                    title="Показать профиль"
                     className="flex h-[42px] w-[42px] shrink-0 items-center justify-center
                      rounded-xl border border-[var(--border-color)]
                      bg-[var(--hover-2)] text-[var(--text-primary)]/60
@@ -5328,7 +5328,7 @@ export default function TasksPage() {
               }`}
           >
             <LayoutGrid className="w-3.5 h-3.5" />
-            Р”РѕСЃРєР°
+            Доска
           </button>
 
           <button
@@ -5339,7 +5339,7 @@ export default function TasksPage() {
               }`}
           >
             <List className="w-3.5 h-3.5" />
-            РЎРїРёСЃРѕРє
+            Список
           </button>
 
           <button
@@ -5351,7 +5351,7 @@ export default function TasksPage() {
               }`}
           >
             <BarChart3 className="w-3.5 h-3.5" />
-            РђРЅР°Р»РёС‚РёРєР°
+            Аналитика
           </button>
         </div>
       </div>
@@ -5363,13 +5363,13 @@ export default function TasksPage() {
               <BarChart3 className="w-12 h-12 mb-3 opacity-50" />
               <p className="text-base font-medium">
                 {mode === 'project' && !selP
-                  ? 'Р’С‹Р±РµСЂРёС‚Рµ РїСЂРѕРµРєС‚'
+                  ? 'Выберите проект'
                   : mode === 'assignee' && !selA
-                    ? 'Р’С‹Р±РµСЂРёС‚Рµ РёСЃРїРѕР»РЅРёС‚РµР»СЏ'
-                    : 'Р’С‹Р±РµСЂРёС‚Рµ Р·Р°СЏРІРєСѓ'}
+                    ? 'Выберите исполнителя'
+                    : 'Выберите заявку'}
               </p>
               <p className="text-sm mt-1 text-[var(--text-primary)]/25">
-                РџРѕСЃР»Рµ РІС‹Р±РѕСЂР° Р·РґРµСЃСЊ РїРѕСЏРІРёС‚СЃСЏ Р°РЅР°Р»РёС‚РёРєР°
+                После выбора здесь появится аналитика
               </p>
             </div>
           ) : (
@@ -5393,12 +5393,12 @@ export default function TasksPage() {
             <FileText className="w-12 h-12 mb-3 opacity-50" />
             <p className="text-base font-medium">
               {mode === 'project' && !selP
-                ? 'Р’С‹Р±РµСЂРёС‚Рµ РїСЂРѕРµРєС‚'
+                ? 'Выберите проект'
                 : mode === 'assignee' && !selA
-                  ? 'Р’С‹Р±РµСЂРёС‚Рµ РёСЃРїРѕР»РЅРёС‚РµР»СЏ'
+                  ? 'Выберите исполнителя'
                   : mode === 'ticket' && !selT
-                    ? 'Р’С‹Р±РµСЂРёС‚Рµ Р·Р°СЏРІРєСѓ'
-                    : 'РќРµС‚ Р·Р°РґР°С‡'}
+                    ? 'Выберите заявку'
+                    : 'Нет задач'}
             </p>
           </div>
         ) : (
@@ -5485,9 +5485,9 @@ export default function TasksPage() {
               </div>
 
               <div className="flex-1 min-w-0">
-                <div className="text-xs font-semibold text-[var(--text-primary)]">Р—Р°РґР°С‡Р° РїРµСЂРµРЅРµСЃРµРЅР°</div>
+                <div className="text-xs font-semibold text-[var(--text-primary)]">Задача перенесена</div>
                 <div className="mt-0.5 text-xs text-[var(--text-primary)]/50 truncate">
-                  #{lastMove.number} В· {ST_LABEL[lastMove.to]}
+                  #{lastMove.number} · {ST_LABEL[lastMove.to]}
                 </div>
               </div>
 
@@ -5498,13 +5498,13 @@ export default function TasksPage() {
                 className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-500 text-white text-xs font-semibold hover:bg-emerald-600 transition-colors disabled:opacity-50 shrink-0"
               >
                 {undoingMove ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
-                {undoingMove ? 'Р’РѕР·РІСЂР°С‰Р°РµРј...' : 'Р’РµСЂРЅСѓС‚СЊ'}
+                {undoingMove ? 'Возвращаем...' : 'Вернуть'}
               </button>
 
               <button
                 type="button"
                 onClick={() => setLastMove(null)}
-                title="РЎРєСЂС‹С‚СЊ"
+                title="Скрыть"
                 className="p-1.5 rounded-lg text-[var(--text-primary)]/30 hover:text-[var(--text-primary)] hover:bg-[var(--hover-2)] transition-colors shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
@@ -5624,7 +5624,7 @@ export default function TasksPage() {
           <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-2xl">
             <div className="flex items-center justify-between border-b border-[var(--border-color)] px-5 py-4">
               <h2 className="text-base font-bold text-[var(--text-primary)]">
-                РџСЂРѕС„РёР»СЊ РёСЃРїРѕР»РЅРёС‚РµР»СЏ
+                Профиль исполнителя
               </h2>
               <button
                 type="button"
@@ -5650,7 +5650,7 @@ export default function TasksPage() {
                 )}
                 <div className="min-w-0">
                   <p className="truncate text-base font-semibold text-[var(--text-primary)]">
-                    {profileUser.full_name || profileUser.username || 'вЂ”'}
+                    {profileUser.full_name || profileUser.username || '—'}
                   </p>
                   {profileUser.email && (
                     <p className="truncate text-sm text-[var(--text-primary)]/50">
@@ -5663,7 +5663,7 @@ export default function TasksPage() {
               {'roles' in profileUser && profileUser.roles && profileUser.roles.length > 0 && (
                 <div>
                   <p className="mb-1.5 text-xs uppercase tracking-wider text-[var(--text-primary)]/40">
-                    Р РѕР»Рё
+                    Роли
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {profileUser.roles.map((r) => (
@@ -5697,7 +5697,7 @@ export default function TasksPage() {
                 onClick={() => setProfileUser(null)}
                 className="rounded-xl bg-[var(--hover-2)] px-4 py-2 text-sm font-medium text-[var(--text-primary)]/70 hover:bg-[var(--hover-3)]"
               >
-                Р—Р°РєСЂС‹С‚СЊ
+                Закрыть
               </button>
             </div>
           </div>
