@@ -119,7 +119,10 @@ app.add_middleware(LoggingMiddleware)
 
 
 @app.exception_handler(ValueError)
-def value_exception_handler(request: Request, exc: ValueError) -> JSONResponse:  # ruff: ignore[unused-function-argument]
+def value_exception_handler(request: Request, exc: ValueError) -> JSONResponse:
+    # ValueError превращается в 400, поэтому логируем, чтобы случайные
+    # ValueError из кода/библиотек не прятались за "VALIDATION_ERROR".
+    logger.warning("ValueError on %s %s: %s", request.method, request.url.path, exc)
     return JSONResponse(
         status_code=status.HTTP_400_BAD_REQUEST,
         content={
@@ -134,7 +137,7 @@ def value_exception_handler(request: Request, exc: ValueError) -> JSONResponse: 
 
 
 @app.exception_handler(AppError)
-def app_exception_handler(request: Request, exc: AppError) -> JSONResponse:  # ruff: ignore[unused-function-argument]
+def app_exception_handler(request: Request, exc: AppError) -> JSONResponse:
     return JSONResponse(
         status_code=exc.status_code,
         content={
@@ -149,6 +152,24 @@ def app_exception_handler(request: Request, exc: AppError) -> JSONResponse:  # r
     )
 
 
+@app.exception_handler(Exception)
+def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:  # noqa: ARG001
+    # Трейсбэк залогирует сам uvicorn (ServerErrorMiddleware пробрасывает исключение
+    # дальше после отправки ответа), здесь только единый формат ответа.
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={
+            "error": {
+                "code": "INTERNAL_SERVER_ERROR",
+                "message": "Internal server error",
+                "public_message": "Внутренняя ошибка сервера",
+                "status": status.HTTP_500_INTERNAL_SERVER_ERROR,
+                "details": {},
+            }
+        },
+    )
+
+
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)
-    uvicorn.run(app, host="0.0.0.0", port=settings.app.port)  # ruff: ignore[hardcoded-bind-all-interfaces]
+    uvicorn.run(app, host="0.0.0.0", port=settings.app.port)  # noqa: S104

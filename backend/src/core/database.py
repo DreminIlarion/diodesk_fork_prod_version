@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import (
 
 from .settings import settings
 
-engine = create_async_engine(url=settings.postgres.sqlalchemy_url, echo=True)
+engine = create_async_engine(url=settings.postgres.sqlalchemy_url, echo=False)
 sessionmaker = async_sessionmaker(
     engine,
     class_=AsyncSession,

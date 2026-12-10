@@ -1,34 +1,44 @@
-import logging
 from uuid import uuid4
 
-from fastapi import Request
-from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.datastructures import Headers, MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from src.core.logging import request_id_ctx
+
+REQUEST_ID_HEADER = "X-Request-ID"
+MAX_REQUEST_ID_LENGTH = 64
 
 
-class RequestIdFilter(logging.Filter):
-    def __init__(self, request_id: str):
-        super().__init__()
-        self.request_id = request_id
+class LoggingMiddleware:
+    """Чистый ASGI-middleware, выставляющий request_id на время всего запроса.
 
-    def filter(self, record):
-        record.request_id = self.request_id
-        return True
+    В отличие от BaseHTTPMiddleware, контекст живёт, пока отрабатывает весь стек,
+    включая teardown зависимостей (закрытие сессии БД), поэтому ROLLBACK и прочие
+    записи после ответа тоже получают request_id.
+    """
 
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
 
-class LoggingMiddleware(BaseHTTPMiddleware):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] not in {"http", "websocket"}:
+            await self.app(scope, receive, send)
+            return
 
-    async def dispatch(self, request: Request, call_next):  # noqa: PLR6301
-        request_id = f"{uuid4()}"
+        incoming = Headers(scope=scope).get(REQUEST_ID_HEADER)
+        request_id = (
+            incoming
+            if incoming and len(incoming) <= MAX_REQUEST_ID_LENGTH and incoming.isprintable()
+            else str(uuid4())
+        )
 
-        filter_ = RequestIdFilter(request_id)
+        async def send_with_request_id(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                MutableHeaders(scope=message)[REQUEST_ID_HEADER] = request_id
+            await send(message)
 
-        root_logger = logging.getLogger()
-        for handler in root_logger.handlers:
-            handler.addFilter(filter_)
-
+        token = request_id_ctx.set(request_id)
         try:
-            return await call_next(request)
+            await self.app(scope, receive, send_with_request_id)
         finally:
-            for handler in root_logger.handlers:
-                if filter_ in handler.filters:
-                    handler.removeFilter(filter_)
+            request_id_ctx.reset(token)
