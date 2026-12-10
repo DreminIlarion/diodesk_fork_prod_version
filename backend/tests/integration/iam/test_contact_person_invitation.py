@@ -1,4 +1,6 @@
+from datetime import timedelta
 from unittest.mock import AsyncMock
+from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 import pytest
@@ -8,11 +10,14 @@ from src.crm.domain.entities import Counterparty
 from src.crm.domain.vo import ContactPerson, CounterpartyType, Inn
 from src.crm.infra.repos import SqlCounterpartyRepository
 from src.iam.domain.authz import Subject, SubjectType
+from src.iam.domain.exceptions import InvitationExpiredError
 from src.iam.domain.vo import Email, FullName, UserRole
 from src.iam.infra.repos import SqlInvitationRepository, SqlUserRepository
 from src.iam.schemas import InvitationCreate, UserCreate
 from src.iam.services import AuthService, InvitationService
 from src.shared.domain.exceptions import AlreadyExistsError
+from src.shared.schemas import Pagination
+from src.shared.utils.time import current_datetime
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -36,7 +41,7 @@ def make_services(session):
         invitation_repo=invitation_repo,
         counterparty_repo=counterparty_repo,
         mail_sender=AsyncMock(),
-        event_publisher=AsyncMock(),
+        outbox=AsyncMock(),
     )
     auth_service = AuthService(
         uow=session,
@@ -50,6 +55,39 @@ def make_services(session):
 
 def admin_subject() -> Subject:
     return Subject(id=uuid4(), type=SubjectType.USER, roles=[UserRole.ADMIN])
+
+
+async def test_reinvite_after_expiry(session):
+    _, invitation_repo, invitation_service, auth_service = make_services(session)
+    data = InvitationCreate(
+        email=f"reinvite-{uuid4().hex}@example.com", granted_roles={UserRole.SUPPORT_AGENT}
+    )
+    admin = admin_subject()
+    first = await invitation_service.create(data, admin)
+    expired = await invitation_repo.read(first.id)
+    expired.expires_at = current_datetime() - timedelta(seconds=1)
+    await invitation_repo.update(expired)
+    await session.commit()
+
+    replacement = await invitation_service.create(data, admin)
+    assert replacement.id != first.id
+    active = await invitation_repo.read(replacement.id)
+    assert active.is_valid
+    assert active.token != expired.token
+    history = await invitation_repo.paginate(Pagination())
+    assert [inv.id for inv in history.items[:2]] == [replacement.id, first.id]
+    await invitation_service.send(replacement.id)
+    mail = invitation_service.mail_sender.send.await_args.kwargs
+    emailed_token, = parse_qs(urlsplit(mail["context"]["invite_url"]).query)["token"]
+    assert emailed_token == active.token
+    resend = await invitation_service.create(data, admin)
+    assert resend.id == replacement.id
+
+    user_data = UserCreate(password=uuid4().hex[:24])
+    with pytest.raises(InvitationExpiredError):
+        await auth_service.register(expired.token, user_data)
+    await auth_service.register(emailed_token, user_data)
+    assert (await invitation_repo.read(replacement.id)).is_used
 
 
 @pytest.mark.parametrize("with_contact", [True, False])
