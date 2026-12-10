@@ -8,7 +8,7 @@ import {
   Building2, User, X, SlidersHorizontal, ChevronDown, Check,
   Sparkles, Flame, MessageSquare, HelpCircle, Edit3, FolderOpen,
   UserCheck, Ticket, MoreVertical,
-  Settings, RefreshCw, Archive, Paperclip, LayoutGrid, List, Share2
+    Settings, RefreshCw, Archive, Paperclip, LayoutGrid, List, Share2, Copy
 } from 'lucide-react';
 import { ticketsApi, counterpartiesApi, projectsApi, usersApi } from '../api/client';
 import { useAuthStore } from '../stores/authStore';
@@ -439,6 +439,7 @@ function TicketActions({
 
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
   const [archiving, setArchiving] = useState(false);
+    const [copying, setCopying] = useState(false);
 
   const [showAssigneeMenu, setShowAssigneeMenu] = useState(false);
   const [supportUsers, setSupportUsers] = useState<SimpleUser[]>([]);
@@ -637,6 +638,48 @@ function TicketActions({
     closeMenu();
   };
 
+  const handleCopyTicket = async () => {
+    setCopying(true);
+    try {
+      // 1. Берём полную заявку (в списке не все поля — только краткие)
+      const full = await ticketsApi.getById(ticket.id);
+
+      // 2. Формируем payload для создания копии
+      const payload: any = {
+        title: `${full.title} (копия)`,
+        description: full.description ?? null,
+        ticket_type: full.ticket_type ?? full.type,
+        priority: full.priority,
+        counterparty_id: full.counterparty_id,
+        project_id: full.project_id,
+        stage_id: full.stage_id,
+        tags: full.tags ?? [],
+        // статус — новый (по умолчанию new), не копируем
+        // assignee/reporter — не копируем (текущий пользователь)
+      };
+
+      // 3. Создаём
+      const created = await ticketsApi.create(payload);
+
+      toast({
+        title: 'Копия создана',
+        description: `${created.number} — ${created.title}`,
+      });
+
+      closeMenu();
+      onTicketUpdated?.();
+      navigate(`/tickets/${created.number}`);
+    } catch (e: any) {
+      toast({
+        title: 'Ошибка',
+        description: e?.response?.status === 403 ? 'Нет прав' : 'Не удалось создать копию',
+        variant: 'destructive',
+      });
+    } finally {
+      setCopying(false);
+    }
+  };
+
   // ---------------------------------------------------------------------------
   // Архив
   // ---------------------------------------------------------------------------
@@ -824,6 +867,34 @@ function TicketActions({
               >
                 <Share2 size={16} className="shrink-0 text-[var(--text-primary)]/40" />
                 <span>Скопировать ссылку</span>
+              </button>
+            </div>
+
+                        <div className="py-1.5">
+              <button
+                type="button"
+                disabled={copying}
+                onClick={async (event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  await handleCopyTicket();
+                }}
+                className="
+                  flex w-full items-center gap-3
+                  px-4 py-3
+                  text-left text-sm
+                  text-[var(--text-primary)]/80
+                  transition-colors
+                  hover:bg-[var(--hover-1)]
+                  disabled:opacity-50
+                "
+              >
+                {copying ? (
+                  <Loader2 size={16} className="shrink-0 animate-spin text-[var(--text-primary)]/40" />
+                ) : (
+                  <Copy size={16} className="shrink-0 text-[var(--text-primary)]/40" />
+                )}
+                <span>{copying ? 'Создаём копию...' : 'Скопировать заявку'}</span>
               </button>
             </div>
 
