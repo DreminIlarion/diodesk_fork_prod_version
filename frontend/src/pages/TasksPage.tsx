@@ -432,6 +432,79 @@ const isImageAttachment = (a: TaskAttachment) => {
   return mime.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(probe);
 };
 
+
+
+function SubtaskList({ taskId }: { taskId: string }) {
+  const [items, setItems] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    tasksApi.getSubtasks(taskId, 1, 20)
+      .then((r: any) => { if (!cancelled) setItems(r.items ?? []); })
+      .catch(() => { if (!cancelled) setItems([]); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [taskId]);
+
+  return (
+    <div>
+      <div className="text-xs font-medium text-[var(--text-primary)]/45 mb-2">Подзадачи</div>
+      {loading ? (
+        <Loader2 className="w-4 h-4 animate-spin text-[var(--text-primary)]/30" />
+      ) : items.length === 0 ? (
+        <div className="text-sm text-[var(--text-primary)]/35">Нет подзадач</div>
+      ) : (
+        <div className="space-y-1.5">
+          {items.map((t) => (
+            <Link key={t.id} to={`/tasks/${t.id}`} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--hover-2)] border border-[var(--border-color)] hover:bg-[var(--hover-3)] text-sm">
+              <span className="font-mono text-xs text-[var(--text-primary)]/40">{t.number}</span>
+              <span className="flex-1 truncate text-[var(--text-primary)]">{t.title}</span>
+              <span className="text-xs text-[var(--text-primary)]/40">{t.status}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RelatedList({ taskId }: { taskId: string }) {
+  const [items, setItems] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    tasksApi.getRelated(taskId, 1, 20)
+      .then((r: any) => { if (!cancelled) setItems(r.items ?? []); })
+      .catch(() => { if (!cancelled) setItems([]); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [taskId]);
+
+  return (
+    <div>
+      <div className="text-xs font-medium text-[var(--text-primary)]/45 mb-2">Связанные задачи</div>
+      {loading ? (
+        <Loader2 className="w-4 h-4 animate-spin text-[var(--text-primary)]/30" />
+      ) : items.length === 0 ? (
+        <div className="text-sm text-[var(--text-primary)]/35">Нет связей</div>
+      ) : (
+        <div className="space-y-1.5">
+          {items.map((t) => (
+            <Link key={t.id} to={`/tasks/${t.id}`} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--hover-2)] border border-[var(--border-color)] hover:bg-[var(--hover-3)] text-sm">
+              <span className="font-mono text-xs text-[var(--text-primary)]/40">{t.number}</span>
+              <span className="flex-1 truncate text-[var(--text-primary)]">{t.title}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ───────────────── Attachment preview ───────────────── */
 
 function AttachmentPreviewModal({ item, onClose }: {
@@ -1076,6 +1149,7 @@ interface TCardProps {
   onDS: (id: string, f: TaskStatus) => void;
   onDE: () => void;
   onView: (t: TaskViewItem) => void;
+  onCreateSubtask: (parentId: string) => void;
 }
 
 export const TCard = memo(function TCard({
@@ -1086,6 +1160,7 @@ export const TCard = memo(function TCard({
   onDS,
   onDE,
   onView,
+  onCreateSubtask,
 }: TCardProps) {
   const od = overdue(t);
   const a = t.assignee_id ? umap.get(t.assignee_id) : null;
@@ -1161,6 +1236,17 @@ export const TCard = memo(function TCard({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onCreateSubtask(t.id);
+            }}
+            title="Создать подзадачу"
+            className="p-1 rounded-lg text-[var(--text-primary)]/30 hover:text-[var(--accent)] hover:bg-[var(--hover-2)] transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+          </button>
 
           {hasAttachments && (
             <Paperclip className="w-4.5 h-4.5 text-[var(--text-primary)]/30" />
@@ -1212,6 +1298,7 @@ function KCol({
   onAdd,
   onView,
   onMore,
+  onCreateSubtask,
 }: {
   col: TaskViewColumn;
   umap: Map<string, SimpleUser | CounterpartyCustomer>;
@@ -1227,6 +1314,7 @@ function KCol({
   onAdd: (s: TaskStatus) => void;
   onView: (t: TaskViewItem) => void;
   onMore: (s: TaskStatus) => void;
+  onCreateSubtask: (parentId: string) => void;
 }) {
   const m = CM[col.status];
   const I = m.icon;
@@ -1274,6 +1362,7 @@ function KCol({
               onDS={onDS}
               onDE={onDE}
               onView={onView}
+              onCreateSubtask={onCreateSubtask}
             />
           ))
         )}
@@ -1870,11 +1959,11 @@ function ConfirmModal({
 }
 
 /* ───────────────── task editor modal ───────────────── */
-
-function TaskEditorModal({ mode, task, initSt, context, ticketLabel, onClose, onSaved }: {
+function TaskEditorModal({ mode, task, initSt, parentTaskId, context, ticketLabel, onClose, onSaved }: {
   mode: 'create' | 'edit';
   task?: TaskViewItem | null;
   initSt?: TaskStatus;
+  parentTaskId?: string | null;
   context: TaskKanbanContext;
   ticketLabel?: string;
   onClose: () => void;
@@ -2323,6 +2412,10 @@ function TaskEditorModal({ mode, task, initSt, context, ticketLabel, onClose, on
         if (assigneeId) payload.assignee_id = assigneeId;
         if (dueDate) payload.due_date = dueDate;
 
+        if (parentTaskId) {
+  payload.parent_task_id = parentTaskId;
+}
+
         const created = await tasksApi.create(
           payload as TaskCreateInput,
         );
@@ -2598,6 +2691,14 @@ function TaskEditorModal({ mode, task, initSt, context, ticketLabel, onClose, on
                 <label className="block text-sm font-medium text-[var(--text-primary)]/70">
                   Вложения <span className="text-[var(--text-primary)]/40 text-xs">(до 10 файлов)</span>
                 </label>
+
+
+                {mode === 'edit' && task && (
+  <>
+    <SubtaskList taskId={task.id} />
+    <RelatedList taskId={task.id} />
+  </>
+)}
 
                 {mode === 'edit' && (
                   <div>
@@ -3495,8 +3596,6 @@ function DetailModal({
                   </div>
                 </section>
               )}
-
-
             </div>
 
             {/* RIGHT */}
@@ -4161,6 +4260,8 @@ export default function TasksPage() {
   const { user } = useAuthStore();
   const { toast } = useToast();
 
+  const [createParentId, setCreateParentId] = useState<string | null>(null);
+
   const [searchParams, setSearchParams] = useSearchParams();
 
   const setFilter = useCallback((patch: Record<string, string | null>) => {
@@ -4313,6 +4414,7 @@ export default function TasksPage() {
   const [view, setView] = useState<TaskViewItem | null>(null);
   const [editTask, setEditTask] = useState<TaskViewItem | null>(null);
   const [create, setCreate] = useState<TaskStatus | null>(null);
+  const [createParentId, setCreateParentId] = useState<string | null>(null);
 
   const [assignIntent, setAssignIntent] = useState<AssignIntent | null>(null);
   const [assignLd, setAssignLd] = useState(false);
@@ -5324,7 +5426,12 @@ export default function TasksPage() {
                     onDrop={onDrop}
                     onAdd={setCreate}
                     onView={setView}
-                    onMore={more}
+                                        onMore={more}
+                    onCreateSubtask={(parentId) => {
+                      setCreateParentId(parentId);
+                      setCreate('backlog');
+                    }}
+                  />
                   />
                 ))}
               </div>
@@ -5436,11 +5543,16 @@ export default function TasksPage() {
         <TaskEditorModal
           mode="create"
           initSt={create}
+          parentTaskId={createParentId}
           context={ctx()}
           ticketLabel={mode === 'ticket' && selT ? selTLabel : undefined}
-          onClose={() => setCreate(null)}
+          onClose={() => {
+            setCreate(null);
+            setCreateParentId(null);
+          }}
           onSaved={async () => {
             setCreate(null);
+            setCreateParentId(null);
             await fetchBoard(true);
           }}
         />

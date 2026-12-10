@@ -1182,6 +1182,28 @@ export const tasksApi = {
     const response = await api.post<TaskResponse>(`/api/v1/tasks/${taskId}/review`, data);
     return response.data;
   },
+
+  setParent: async (taskId: string, parentTaskId: string | null) => {
+  await api.patch(`/api/v1/tasks/${taskId}/parent`, { parentTaskId });
+},
+
+getSubtasks: async (taskId: string, page = 1, size = 10) => {
+  const r = await api.get(`/api/v1/tasks/${taskId}/subtasks`, { params: { page, size } });
+  return r.data;
+},
+
+getRelated: async (taskId: string, page = 1, size = 10) => {
+  const r = await api.get(`/api/v1/tasks/${taskId}/related`, { params: { page, size } });
+  return r.data;
+},
+
+linkRelated: async (taskId: string, relatedTaskId: string) => {
+  await api.put(`/api/v1/tasks/${taskId}/related/${relatedTaskId}`);
+},
+
+unlinkRelated: async (taskId: string, relatedTaskId: string) => {
+  await api.delete(`/api/v1/tasks/${taskId}/related/${relatedTaskId}`);
+},
 };
 
 // ═══ Notifications API ═══
