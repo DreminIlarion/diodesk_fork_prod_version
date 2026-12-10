@@ -475,11 +475,16 @@ function SubtaskList({ taskId }: { taskId: string }) {
 function RelatedList({ taskId }: { taskId: string }) {
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showLink, setShowLink] = useState(false);
+  const [linkId, setLinkId] = useState('');
 
-    const loadTasks = useCallback(async (q: string, p: number) => {
-    const r = await tasksApi.getSearch(p, 20, { query: q || undefined });
+  const loadTasks = useCallback(async (q: string, p: number) => {
+    const r = await tasksApi.search(p, 20, { query: q || undefined });
     return {
-      items: (r.items ?? []).map((t: any) => ({ value: t.id, label: `#${t.number} ${t.title}` })),
+      items: (r.items ?? []).map((t: any) => ({
+        value: t.id,
+        label: `#${t.number} ${t.title}`,
+      })),
       hasNext: (r.items ?? []).length === 20,
     };
   }, []);
@@ -494,9 +499,14 @@ function RelatedList({ taskId }: { taskId: string }) {
     return () => { cancelled = true; };
   }, [taskId]);
 
+  const reload = async () => {
+    const r = await tasksApi.getRelated(taskId, 1, 20);
+    setItems(r.items ?? []);
+  };
+
   return (
     <div>
-            <div className="flex items-center justify-between mb-2">
+      <div className="flex items-center justify-between mb-2">
         <div className="text-xs font-medium text-[var(--text-primary)]/45">
           Связанные {items.length > 0 && <span className="text-[var(--text-primary)]/65">({items.length})</span>}
         </div>
@@ -508,6 +518,7 @@ function RelatedList({ taskId }: { taskId: string }) {
           <Plus className="w-3 h-3" /> Связать
         </button>
       </div>
+
       {showLink && (
         <div className="mb-2 space-y-2">
           <AsyncDD
@@ -524,9 +535,7 @@ function RelatedList({ taskId }: { taskId: string }) {
               await tasksApi.linkRelated(taskId, linkId);
               setLinkId('');
               setShowLink(false);
-              // перезагрузить
-              const r = await tasksApi.getRelated(taskId, 1, 20);
-              setItems(r.items ?? []);
+              await reload();
             }}
             className="w-full py-2 rounded-lg bg-[var(--accent)] text-white text-xs font-medium disabled:opacity-40"
           >
@@ -534,6 +543,7 @@ function RelatedList({ taskId }: { taskId: string }) {
           </button>
         </div>
       )}
+
       {loading ? (
         <Loader2 className="w-4 h-4 animate-spin text-[var(--text-primary)]/30" />
       ) : items.length === 0 ? (
@@ -551,7 +561,6 @@ function RelatedList({ taskId }: { taskId: string }) {
     </div>
   );
 }
-
 /* ───────────────── Attachment preview ───────────────── */
 
 function AttachmentPreviewModal({ item, onClose }: {
