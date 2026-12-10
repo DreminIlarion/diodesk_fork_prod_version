@@ -1062,6 +1062,35 @@ setLoadingWorkTypes(false);
     }
   }, [isCustomer, user?.counterparty_id]);
 
+    // Подхватываем counterparty_id из URL (работает и для customer)
+  useEffect(() => {
+    if (!preselectedCounterpartyId) return;
+    if (selectedCounterparty) return;
+
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const cp = await counterpartiesApi.getById(preselectedCounterpartyId);
+        if (cancelled) return;
+
+        setSelectionType('counterparty');
+        setSelectedCounterparty(cp);
+        setCounterpartySearch(cpName(cp));
+
+        setTicketViewType(
+          cp.id === DIO_COMPANY_ID ? 'company' : 'counterparty',
+        );
+      } catch {
+        // noop
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [preselectedCounterpartyId]);
+
   useEffect(() => {
     if (canSelectCounterparty) {
       loadCounterparties();
@@ -1228,8 +1257,7 @@ setLoadingWorkTypes(false);
   // =============================================================================
 
   useEffect(() => {
-    if (!preselectedProjectId || !canSelectCounterparty) return;
-
+    if (!preselectedProjectId) return;
     const run = async () => {
       setSelectionType('project');
       setLoadingProjects(true);
