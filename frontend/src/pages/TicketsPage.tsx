@@ -431,6 +431,8 @@ function TicketActions({
   ticket: TicketListItem;
   onTicketUpdated?: () => void;
 }) {
+
+  const { user } = useAuthStore();
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -646,16 +648,18 @@ function TicketActions({
 
       // 2. Формируем payload для создания копии
       const payload: any = {
+        reporter_id: full.reporter_id ?? user?.id,
         title: `${full.title} (копия)`,
-        description: full.description ?? null,
-        ticket_type: full.ticket_type ?? full.type,
+        description: full.description ?? '',
+        type: full.type,
         priority: full.priority,
-        counterparty_id: full.counterparty_id,
-        project_id: full.project_id,
-        stage_id: full.stage_id,
-        tags: full.tags ?? [],
-        // статус — новый (по умолчанию new), не копируем
-        // assignee/reporter — не копируем (текущий пользователь)
+        counterparty_id: full.counterparty_id ?? null,
+        project_id: full.project_id ?? null,
+        stage_id: full.stage_id ?? null,
+        tags: (full.tags ?? []).map((t: any) => ({
+          name: t.name,
+          color: t.color ?? null,
+        })),
       };
 
       // 3. Создаём
