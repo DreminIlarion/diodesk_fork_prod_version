@@ -1,0 +1,99 @@
+import { useState, useEffect, useRef } from 'react';
+import React from 'react';
+import { createPortal } from 'react-dom';
+import { Search, X, Check, ChevronDown } from 'lucide-react';
+import { type DDOpt } from '../model/types';
+import { useDDPos } from '../lib/dropdownPosition';
+
+export function SelectDD({ value, onChange, options, placeholder, icon: LI, searchable, disabled }: {
+  value: string; onChange: (v: string) => void; options: DDOpt[];
+  placeholder?: string; icon?: React.ComponentType<{ className?: string }>;
+  searchable?: boolean; disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const tRef = useRef<HTMLDivElement>(null);
+  const dRef = useRef<HTMLDivElement>(null);
+  const iRef = useRef<HTMLInputElement>(null);
+  const pos = useDDPos(tRef, open);
+  const sel = options.find((o) => o.value === value);
+
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: MouseEvent) => {
+      if (!tRef.current?.contains(e.target as Node) && !dRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', h);
+    return () => document.removeEventListener('mousedown', h);
+  }, [open]);
+
+  useEffect(() => {
+    if (open && searchable) setTimeout(() => iRef.current?.focus(), 50);
+    if (!open) setQ('');
+  }, [open, searchable]);
+
+  const fl = q
+    ? options.filter((o) =>
+      o.label.toLowerCase().includes(q.toLowerCase()) ||
+      (o.sublabel || '').toLowerCase().includes(q.toLowerCase()),
+    )
+    : options;
+
+  const dd = open
+    ? createPortal(
+      <div ref={dRef} style={pos} className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl shadow-xl overflow-hidden">
+        {searchable && (
+          <div className="p-2 border-b border-[var(--border-color)]">
+            <div className="relative">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--text-primary)]/30" />
+              <input ref={iRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск..."
+                className="w-full pl-8 pr-3 py-2 bg-[var(--hover-1)] border border-[var(--border-color)] rounded-lg text-sm text-[var(--text-primary)] placeholder-[var(--text-primary)]/40 focus:outline-none" />
+            </div>
+          </div>
+        )}
+        <div className="overflow-y-auto max-h-[240px] p-1">
+          <div role="button" tabIndex={0} onClick={() => { onChange(''); setOpen(false); }}
+            className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm cursor-pointer ${!value ? 'bg-[var(--accent)]/10' : 'hover:bg-[var(--hover-2)]'} text-[var(--text-primary)]/60`}>
+            <span>—</span><span className="flex-1">Не выбрано</span>
+            {!value && <Check className="w-4 h-4 text-[var(--accent)]" />}
+          </div>
+          {fl.length === 0 && q && <div className="px-3 py-4 text-center text-sm text-[var(--text-primary)]/40">Не найдено</div>}
+          {fl.map((o) => (
+            <div key={o.value} role="button" tabIndex={0} onClick={() => { onChange(o.value); setOpen(false); }}
+              className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm cursor-pointer ${o.value === value ? 'bg-[var(--accent)]/10 text-[var(--accent)] font-medium' : 'hover:bg-[var(--hover-2)] text-[var(--text-primary)]'}`}>
+              {o.dotColor && <span className={`w-2 h-2 rounded-full shrink-0 ${o.dotColor}`} />}
+              {o.icon && <span className="shrink-0">{o.icon}</span>}
+              <div className="flex-1 min-w-0">
+                <span className="block truncate">{o.label}</span>
+                {o.sublabel && <span className="block text-xs text-[var(--text-primary)]/40 truncate">{o.sublabel}</span>}
+              </div>
+              {o.value === value && <Check className="w-4 h-4 text-[var(--accent)] shrink-0" />}
+            </div>
+          ))}
+        </div>
+      </div>,
+      document.body,
+    )
+    : null;
+
+  return (
+    <div ref={tRef} className="relative w-full">
+      <div role="button" tabIndex={disabled ? -1 : 0} onClick={() => !disabled && setOpen((v) => !v)}
+        className={`w-full flex items-center gap-2 px-3 py-2.5 bg-[var(--hover-2)] border rounded-xl text-sm text-left select-none transition-all ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-[var(--hover-3)]'
+          } ${open ? 'border-[var(--accent)]/50 ring-1 ring-[var(--accent-ring)]' : 'border-[var(--border-color)]'}`}>
+        {LI && <LI className="w-4 h-4 text-[var(--text-primary)]/40 shrink-0" />}
+        <span className={`flex-1 truncate ${sel ? 'text-[var(--text-primary)] font-medium' : 'text-[var(--text-primary)]/40'}`}>
+          {sel ? sel.label : placeholder || '—'}
+        </span>
+        {sel && value && (
+          <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); onChange(''); setOpen(false); }}
+            className="p-1 rounded text-[var(--text-primary)]/30 hover:text-[var(--text-primary)] hover:bg-[var(--hover-3)] shrink-0">
+            <X className="w-3.5 h-3.5" />
+          </span>
+        )}
+        <ChevronDown className={`w-4 h-4 text-[var(--text-primary)]/30 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </div>
+      {dd}
+    </div>
+  );
+}

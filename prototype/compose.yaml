@@ -1,0 +1,10 @@
+name: dio-design-preview
+services:
+  preview:
+    image: nginx:alpine
+    ports:
+      - "127.0.0.1:3003:80"
+    volumes:
+      - ./dist:/usr/share/nginx/html:ro
+    restart: unless-stopped
+

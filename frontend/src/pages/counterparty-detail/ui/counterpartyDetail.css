@@ -1,0 +1,77 @@
+.cp-detail .cp-legal {
+  overflow-wrap: anywhere;
+  color: var(--text-secondary);
+  margin: -4px 0 12px;
+}
+.cp-parent, .cp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.cp-detail .pd-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding-bottom: 8px;
+}
+.cp-detail .pd-tabs button {
+  border-radius: 14px;
+  padding: 11px 4px;
+  font-size: 15px;
+  gap: 6px;
+}
+.cp-detail .pd-shortcuts [aria-pressed=true] {
+  background: var(--accent-glow);
+  border-color: var(--accent);
+}
+.cp-detail .pd-actions button:last-child:hover {
+  color: var(--status-reopened-text);
+  background: var(--status-reopened-bg);
+}
+.cp-detail h2 .lucide-contact-round { color: var(--status-progress-text); }
+.cp-detail .pd-between { flex-wrap: wrap; }
+.cp-detail .pd-contact { margin-top: 16px; }
+.cp-detail .pd-contact svg { width: 18px; height: 18px; }
+.cp-person {
+  padding: 15px;
+  margin-top: 16px;
+  border-radius: 16px;
+  background: var(--hover-1);
+  border: 1px solid var(--border-color);
+}
+.cp-person .pd-contact { margin-top: 8px; }
+.cp-fields { margin-top: 10px; }
+.cp-fields div, .cp-row {
+  width: 100%;
+  border-top: 1px solid var(--border-color);
+  padding-top: 13px;
+}
+.cp-fields div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding-bottom: 13px;
+}
+.cp-fields div:first-child { border: none; }
+.cp-fields div:last-child { padding-bottom: 0; }
+.cp-fields dt, .cp-row { color: var(--text-secondary); }
+.cp-fields dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+.cp-row span { margin-left: auto; color: var(--text-primary); }
+.cp-row:hover, .cp-parent:hover { color: var(--text-primary); text-decoration: underline; }
+.cp-list > :first-child { flex-wrap: wrap; gap: 12px; }
+@container (max-width: 760px) {
+  .cp-detail .pd-tabs svg { display: none; }
+}
+@container (max-width: 640px) {
+  .cp-detail .pd-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cp-detail .pd-tabs button { padding: 9px 2px; white-space: normal; flex-wrap: wrap; }
+  .cp-list > div { padding: 16px; }
+}
+@container (max-width: 475px) {
+  .cp-detail .pd-shortcuts > * { padding: 0 8px; gap: 4px; }
+  .cp-detail .pd-shortcuts svg { display: none; }
+  .cp-detail .pd-shortcuts .pd-create { flex-basis: 100%; }
+  .cp-detail .pd-shortcuts .pd-create svg { display: block; }
+}

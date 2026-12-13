@@ -1,0 +1,307 @@
+.desk-section {
+  --text-xs: 14px;
+  --text-sm: 15px;
+  --text-base: 16px;
+  --section-gap: 22px;
+  --section-edge: clamp(8px, 1.4vw, 24px);
+  width: 100%;
+  max-width: 1680px;
+  margin-inline: auto;
+  padding: 16px var(--section-edge) 32px;
+  font-size: var(--text-base);
+  color: var(--text-primary);
+}
+.desk-section > :not(:last-child) {
+  margin-bottom: var(--section-gap);
+}
+.section-heading,
+.section-heading-title,
+.section-actions,
+.section-subtitle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.section-heading {
+  justify-content: space-between;
+  flex: none;
+  gap: 16px;
+  min-width: 0;
+}
+.section-heading-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.section-heading h1 {
+  font-size: 30px;
+  font-weight: 750;
+  line-height: 1.22;
+  margin: 0;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+}
+.section-count {
+  padding: 2px 9px;
+  background: var(--hover-2);
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.section-subtitle {
+  margin-top: 6px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+.section-subtitle:empty {
+  display: none;
+}
+.section-actions:empty {
+  display: none;
+}
+.section-actions {
+  min-width: 0;
+  max-width: 100%;
+}
+.section-actions > button,
+.section-actions .btn-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 12px;
+  color: var(--text-secondary);
+  background: var(--hover-1);
+  border: 1px solid var(--border-color);
+  border-radius: 11px;
+  font-size: 16px;
+  font-weight: 650;
+  transition:
+    background 0.16s,
+    color 0.16s,
+    border-color 0.16s,
+    transform 0.16s;
+}
+.section-actions button:hover:not(:disabled) {
+  color: var(--text-primary);
+  background: var(--hover-3);
+  border-color: var(--border-hover);
+}
+.section-actions .btn-action {
+  padding-inline: 18px;
+  color: white;
+  background: var(--accent);
+  border-color: transparent;
+}
+.section-actions .btn-action:hover:not(:disabled) {
+  color: white;
+  background: var(--accent-light);
+  border-color: transparent;
+}
+.section-actions .btn-action__trace {
+  display: none;
+}
+.section-actions button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.section-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.desk-section .section-search {
+  height: 44px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 42px;
+  font-size: 16px;
+  line-height: 1.4;
+  border: 1px solid var(--border-hover);
+  border-radius: 11px;
+  background: var(--hover-1);
+  color: var(--text-primary);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.section-search::placeholder {
+  color: var(--text-muted);
+}
+.desk-section .section-search:focus {
+  outline: none;
+  border-color: var(--accent-light);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.desk-section :is(button, a):focus-visible {
+  outline: 2px solid var(--accent-light);
+  outline-offset: 2px;
+}
+.desk-section:not(.projects-catalog) h2 {
+  font-size: 20px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+@media (max-width: 768px) {
+  .desk-section:not(.projects-catalog) h2 {
+    font-size: 18px;
+  }
+}
+.desk-section :is(.text-xs, .text-sm, .text-base) {
+  line-height: 1.45;
+}
+.desk-section
+  :is(
+    .text-\[var\(--text-primary\)\]\/40,
+    .text-\[var\(--text-primary\)\]\/45,
+    .text-\[var\(--text-primary\)\]\/50
+  ):not(svg) {
+  color: var(--text-secondary);
+}
+.section-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.section-stat {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 42px minmax(0, 1fr);
+  column-gap: 12px;
+  align-content: start;
+  text-align: left;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  transition:
+    background 0.16s,
+    border-color 0.16s;
+}
+.section-stat > span:first-child {
+  grid-row: 1/3;
+  display: grid;
+  place-items: center;
+  height: 42px;
+  align-self: center;
+  border-radius: 12px;
+}
+.section-stat strong {
+  font-size: 24px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.section-stat > span:nth-child(3) {
+  font-size: 16px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.section-stat small {
+  grid-column: 1/-1;
+  margin-top: 12px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+.section-stat:hover {
+  background: var(--hover-1);
+  border-color: var(--border-hover);
+}
+.section-stat[aria-pressed='true'] {
+  border-color: var(--border-strong);
+  background: var(--hover-2);
+}
+.desk-board {
+  padding-bottom: 0;
+}
+.desk-board > :not(:last-child) {
+  margin-bottom: 16px;
+}
+.desk-section .section-pagination {
+  flex-wrap: wrap;
+}
+@media (max-width: 1180px) {
+  .section-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 768px) {
+  .desk-section {
+    --section-gap: 18px;
+    --section-edge: 5px;
+    padding-top: 10px;
+  }
+  .section-heading h1 {
+    font-size: 24px;
+  }
+  .section-heading {
+    gap: 12px;
+  }
+  .section-subtitle {
+    font-size: 15px;
+    margin-top: 4px;
+  }
+  .section-stats {
+    gap: 10px;
+  }
+  .desk-section :is(input, textarea, select) {
+    font-size: 16px;
+  }
+}
+@media (max-width: 600px) {
+  .section-actions {
+    width: 100%;
+  }
+  .section-actions > .btn-action {
+    flex: 1;
+  }
+  .section-actions form {
+    width: 100%;
+  }
+  .desk-section .section-pagination > button {
+    font-size: 14px;
+    padding: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .section-actions button,
+  .desk-section .section-search {
+    transition: none;
+  }
+}
+@media (max-width: 680px) {
+  .section-task-tools > div.relative:not(:first-child) {
+    position: static;
+  }
+  .section-task-tools .task-filter-menu {
+    left: 0;
+    right: auto;
+    max-width: 100%;
+    overflow: auto;
+    max-height: 48dvh;
+  }
+}
+@media (max-width: 600px) {
+  .section-stat {
+    grid-template-columns: 1fr 26px;
+    padding: 12px;
+    gap: 4px;
+  }
+  .section-stat strong {
+    grid-area: 1/1;
+    font-size: 22px;
+  }
+  .section-stat > span:first-child {
+    grid-area: 1/2;
+    height: 26px;
+    background: none;
+  }
+  .section-stat > span:nth-child(3) {
+    grid-column: 1/-1;
+    font-size: 15px;
+  }
+  .section-stat small {
+    margin-top: 4px;
+  }
+}
