@@ -142,27 +142,15 @@ export function useTicketResults({
 
   const loadStats = useCallback(async () => {
     try {
-      // Заявки БЕЗ фильтров — общая статистика
-      const allRes = await ticketsApi.getAll(1, 1, {});
-      const total = allRes.total_items;
-
-      // Новые
-      const newRes = await ticketsApi.getAll(1, 1, { status: ['new'] });
-      const newCount = newRes.total_items;
-
-      // В работе
-      const progressRes = await ticketsApi.getAll(1, 1, { status: ['in_progress', 'open'] });
-      const progressCount = progressRes.total_items;
-
-      // Критические
-      const criticalRes = await ticketsApi.getAll(1, 1, { priority: 'critical' });
-      const criticalCount = criticalRes.total_items;
-
+      const [all, fresh, progress, critical] = await Promise.all([
+        ticketsApi.getAll(1, 1, {}),
+        ticketsApi.getAll(1, 1, {status:['new']}),
+        ticketsApi.getAll(1, 1, {status:['in_progress','open']}),
+        ticketsApi.getAll(1, 1, {priority:'critical'}),
+      ]);
       setStats({
-        total,
-        new: newCount,
-        in_progress: progressCount,
-        critical: criticalCount,
+        total: all.total_items, new: fresh.total_items,
+        in_progress: progress.total_items, critical: critical.total_items,
       });
     } catch (e) {
       console.error('loadStats error:', e);

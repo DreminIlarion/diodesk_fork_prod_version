@@ -103,7 +103,8 @@ class TestNotificationServiceMarkAsRead:
     ):
         await fake_notification_repo.create(notification)
 
-        await notification_service.mark_as_read(notification.id, read_by=notification.user_id)
+        result = await notification_service.mark_as_read(notification.id, read_by=notification.user_id)
+        assert result.id == notification.id and result.read
 
         updated_notification = await fake_notification_repo.read(notification.id)
 
@@ -130,8 +131,9 @@ class TestNotificationServiceMarkAsRead:
         await fake_notification_repo.create(notification)
 
         with caplog.at_level(logging.WARNING):
-            await notification_service.mark_as_read(notification.id, read_by=notification.user_id)
+            result = await notification_service.mark_as_read(notification.id, read_by=notification.user_id)
 
+        assert result.id == notification.id and result.read
         mock_session.commit.assert_not_awaited()
         assert f"Notification with ID {notification.id} already marked as read" in caplog.text
 
@@ -143,3 +145,19 @@ class TestNotificationServiceMarkAsRead:
                 NotFoundError, match=f"Notification with ID {notification.id} not found"
         ):
             await notification_service.mark_as_read(notification.id, read_by=notification.user_id)
+
+    @pytest.mark.asyncio
+    async def test_mark_all_reads_only_current_user_notifications(
+            self, notification_service, fake_notification_repo, mock_session
+    ):
+        owner, other = uuid4(), uuid4()
+        for user_id in [owner] * 101 + [other]:
+            await fake_notification_repo.create(Notification(
+                user_id=user_id, title="Test", message="Test", type=NotificationType.SYSTEM,
+            ))
+
+        await notification_service.mark_all_as_read(owner)
+
+        assert await fake_notification_repo.get_unread_count(owner) == 0
+        assert await fake_notification_repo.get_unread_count(other) == 1
+        mock_session.commit.assert_awaited_once()

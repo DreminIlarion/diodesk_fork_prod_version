@@ -1,3 +1,4 @@
+import { ActionButton, ActionLink } from '@/shared/ui/ActionButton';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Building2, Pencil, Trash2, Loader2, CalendarDays, Plus, FolderPlus, History } from 'lucide-react';
 import { useCounterpartyDetailModel } from './model/useCounterpartyDetailModel';
@@ -63,9 +64,9 @@ export default function CounterpartyDetailPage() {
                 </div>
               </div>
               <div className="pd-actions">
-                <button onClick={() => setShowEditModal(true)} aria-label="Редактировать контрагента" title="Редактировать">
+                <ActionButton variant="edit" onClick={() => setShowEditModal(true)} aria-label="Редактировать контрагента" title="Редактировать">
                   <Pencil size={16} /><span>Редактировать</span>
-                </button>
+                </ActionButton>
                 <button onClick={() => setShowDeleteModal(true)} aria-label="Удалить контрагента" title="Удалить">
                   <Trash2 size={17} />
                 </button>
@@ -88,12 +89,12 @@ export default function CounterpartyDetailPage() {
             <button aria-pressed={activeTab === 'history'} onClick={() => setActiveTab('history')}>
               <History size={17} />История
             </button>
-            <Link to={`/projects/new?counterparty_id=${counterparty.id}`}>
+            <ActionLink to={`/projects/new?counterparty_id=${counterparty.id}`}>
               <FolderPlus size={17} />Создать проект
-            </Link>
-            <Link className="pd-create" state={{ ticketOrigin: true }} to={`/tickets/new?counterparty_id=${counterparty.id}`}>
+            </ActionLink>
+            <ActionLink className="pd-create" state={{ ticketOrigin: true }} to={`/tickets/new?counterparty_id=${counterparty.id}`}>
               <Plus size={17} />Создать заявку
-            </Link>
+            </ActionLink>
           </nav>
           <nav className="pd-tabs" aria-label="Разделы контрагента">
             {tabs.filter(tab => !tab.hidden && tab.id !== 'history').map(tab => (

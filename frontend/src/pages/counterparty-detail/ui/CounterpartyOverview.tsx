@@ -10,7 +10,7 @@ type Props = { model: ReturnType<typeof useCounterpartyDetailModel> & { counterp
 export function CounterpartyOverview({ model }: Props) {
   const { counterparty, tickets, setActiveTab, statusClr, fmtDateShort } = model;
   const { counterparty_type: type, inn, kpp, okpo } = counterparty;
-  const active = tickets.filter(t => t.status !== 'closed' && t.status !== 'resolved').length;
+  const active = tickets.filter(t => !['Закрыт', 'Решён'].includes(TICKET_STATUS_LABELS[t.status] ?? t.status)).length;
   const recent = [...tickets].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 3);
 
   return (

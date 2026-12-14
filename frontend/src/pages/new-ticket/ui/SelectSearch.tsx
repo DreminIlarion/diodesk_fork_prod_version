@@ -17,7 +17,7 @@ export function SelectSearch({
   onFocus?: () => void;
 }) {
   return (
-    <div
+    <div data-control
       className="
         group flex h-[52px] w-full items-center
         overflow-hidden rounded-xl
@@ -35,7 +35,7 @@ export function SelectSearch({
         )}
       </div>
 
-      <input
+      <input data-embedded
         value={value}
         placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
@@ -68,7 +68,7 @@ export function Dropdown({
   children: React.ReactNode;
 }) {
   return (
-    <div
+    <div data-menu
       className="
         absolute left-0 right-0 top-full z-50 mt-2
         max-h-80 overflow-y-auto

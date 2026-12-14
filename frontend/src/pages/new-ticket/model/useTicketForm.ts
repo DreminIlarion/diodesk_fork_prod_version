@@ -28,6 +28,7 @@ export function useTicketForm() {
   const account = useAuthStore((s) => s.user);
   const user = account as (typeof account & { id?: string; roles?: string[] }) | null;
 
+  const isCustomer = user?.roles?.some((role) => role === 'customer' || role === 'customer_admin') ?? false;
   const pageRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -252,7 +253,7 @@ export function useTicketForm() {
         }
 
         // Инициатор
-        if (full.reporter_id && full.reporter_id !== currentUserId && full.counterparty_id) {
+        if (!isCustomer && full.reporter_id && full.reporter_id !== currentUserId && full.counterparty_id) {
           try {
             const response = await collectPages((page, size) => usersApi.getCustomers(full.counterparty_id!, page, size));
             const found = response.items.find((item) => item.id === full.reporter_id);
@@ -314,7 +315,6 @@ export function useTicketForm() {
   const projectDropdownRef = useRef<HTMLDivElement>(null);
   const reporterDropdownRef = useRef<HTMLDivElement>(null);
 
-  const isCustomer = user?.roles?.some((role) => role === 'customer' || role === 'customer_admin') ?? false;
 
   const canSelectCounterparty =
     (!isCustomer && user?.roles?.some((role) => CAN_SELECT_COUNTERPARTY_ROLES.includes(role))) ?? false;

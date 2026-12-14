@@ -1,3 +1,5 @@
+import { DateField } from '@/shared/ui/DateField';
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { useState, useEffect } from 'react';
 import { Plus, FileText, Loader2, X } from 'lucide-react';
 import { dateISO } from '../lib/dates';
@@ -119,12 +121,10 @@ export function TimesheetModal({
               ))}
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <input type="date" value={periodStart} onChange={e => setPeriodStart(e.target.value)}
-                className="w-full px-4 py-2.5 bg-[var(--hover-2)] border border-[var(--border-color)] rounded-xl
-                           text-[var(--text-primary)] text-sm focus:outline-none focus:border-[var(--accent)]/30" />
-              <input type="date" value={periodEnd} onChange={e => setPeriodEnd(e.target.value)}
-                className="w-full px-4 py-2.5 bg-[var(--hover-2)] border border-[var(--border-color)] rounded-xl
-                           text-[var(--text-primary)] text-sm focus:outline-none focus:border-[var(--accent)]/30" />
+              <DateField label="Начало периода" value={periodStart}
+                  onChange={date => setPeriodStart(date)} />
+              <DateField label="Конец периода" value={periodEnd}
+                  onChange={date => setPeriodEnd(date)} />
             </div>
           </div>
 
@@ -180,12 +180,10 @@ export function TimesheetModal({
             className="px-5 py-2.5 rounded-xl bg-[var(--hover-2)] text-[var(--text-primary)]/70 text-sm">
             Отмена
           </button>
-          <button onClick={handleSubmit} disabled={loading || !periodStart || !periodEnd || !name.trim()}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--accent)] text-white text-sm font-medium
-                       disabled:opacity-40 shadow-[var(--shadow-md)]">
+          <ActionButton onClick={handleSubmit} disabled={loading || !periodStart || !periodEnd || !name.trim()}>
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
             Создать ЛУРВ
-          </button>
+          </ActionButton>
         </div>
       </div>
     </div>

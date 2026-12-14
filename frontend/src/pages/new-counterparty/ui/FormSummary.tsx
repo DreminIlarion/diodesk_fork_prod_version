@@ -160,8 +160,7 @@ export function FormSummary({ model }: { model: ReturnType<typeof useNewCounterp
           disabled={
             isLoading ||
             !isFormValid
-          }
-          className="w-full px-5 py-3.5 text-sm font-semibold"
+          } className="w-full"
         >
           {isLoading ? (
             <>

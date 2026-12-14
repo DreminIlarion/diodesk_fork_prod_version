@@ -1,3 +1,4 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { Loader2, UserPlus, Search, X, Check } from 'lucide-react';
 import type { useProjectDetailModel } from '../model/useProjectDetailModel';
 import { PROJECT_ROLES } from '../model/config';
@@ -164,7 +165,7 @@ export function AddMembersModal({ model }: { model: ReturnType<typeof useProject
             Отмена
           </button>
 
-          <button
+          <ActionButton
             type="button"
             onClick={handleAddMembers}
             disabled={
@@ -172,7 +173,6 @@ export function AddMembersModal({ model }: { model: ReturnType<typeof useProject
               !selectedRoles.length ||
               addingMembers
             }
-            className="flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
           >
             {addingMembers ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -180,7 +180,7 @@ export function AddMembersModal({ model }: { model: ReturnType<typeof useProject
               <UserPlus className="h-4 w-4" />
             )}
             Добавить {selectedUsers.size > 0 ? `(${selectedUsers.size})` : ''}
-          </button>
+          </ActionButton>
         </div>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { FilterTag } from '@/shared/ui/FilterTag';
 import { StatCard } from '@/shared/ui/StatCard';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
 import {
@@ -15,7 +16,7 @@ import {
 } from 'lucide-react';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { useCounterpartiesModel } from './model/useCounterpartiesModel';
-import { FilterDropdown } from './ui/FilterDropdown';
+import { FilterDropdown } from '@/shared/ui/FilterDropdown';
 import { TYPE_OPTIONS } from './model/config';
 import { CounterpartyList } from './ui/CounterpartyList';
 
@@ -168,50 +169,17 @@ export default function CounterpartiesPage() {
                 <span className="text-sm text-[var(--text-primary)]/35">Фильтры:</span>
 
                 {search && (
-                  <span
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm
-                                   bg-[var(--hover-2)] text-[var(--text-primary)]/75 border border-[var(--border-color)]"
-                  >
-                    <Search size={14} />«{search}»
-                    <span
-                      onClick={() => setSearch('')}
-                      className="cursor-pointer text-[var(--text-primary)]/40 hover:text-[var(--text-primary)]/60"
-                    >
-                      <X size={14} />
-                    </span>
-                  </span>
+                  <FilterTag label={`«${search}»`} icon={<Search size={14} />} onRemove={() => setSearch('')} />
                 )}
-
                 {typeFilter && (
-                  <span
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm
-                                   bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]/15"
-                  >
-                    {TYPE_OPTIONS.find((t) => t.value === typeFilter)?.label}
-                    <span
-                      onClick={() => setTypeFilter('')}
-                      className="cursor-pointer text-[var(--accent)]/60 hover:text-[var(--accent)]"
-                    >
-                      <X size={14} />
-                    </span>
-                  </span>
+                  <FilterTag label={TYPE_OPTIONS.find(t => t.value === typeFilter)?.label ?? typeFilter}
+                    onRemove={() => setTypeFilter('')} />
                 )}
-
                 {quickFilter !== 'all' && (
-                  <span
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm
-                   bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]/15"
-                  >
-                    {quickFilter === 'head' && 'Головные'}
-                    {quickFilter === 'branches' && 'Подразделения'}
-                    {quickFilter === 'active' && 'Активные'}
-                    <span
-                      onClick={() => setQuickFilter('all')}
-                      className="cursor-pointer text-[var(--accent)]/60 hover:text-[var(--accent)]"
-                    >
-                      <X size={14} />
-                    </span>
-                  </span>
+                  <FilterTag
+                    label={quickFilter === 'head' ? 'Головные' : quickFilter === 'branches' ? 'Подразделения' : 'Активные'}
+                    onRemove={() => setQuickFilter('all')}
+                  />
                 )}
 
                 <button
@@ -247,14 +215,12 @@ export default function CounterpartiesPage() {
             {hasFilters ? 'Попробуйте изменить параметры поиска' : 'Добавьте первого контрагента'}
           </p>
           {!hasFilters && (
-            <button
+            <ActionButton
               onClick={() => navigate('/counterparties/new')}
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent)]
-                         text-[var(--text-primary)] text-base font-medium transition-colors"
             >
               <Plus className="w-4 h-4" />
               Добавить контрагента
-            </button>
+            </ActionButton>
           )}
         </div>
       ) : (

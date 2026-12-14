@@ -40,7 +40,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const abortRef = useRef<AbortController | null>(null);
   const refreshDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const countRequest = useRef(0);
   const refreshUnreadCount = useCallback(async () => {
+    const request = ++countRequest.current;
     if (!user) {
       setUnreadCount(0);
       return;
@@ -48,7 +50,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
     try {
       const count = await notificationsApi.getUnreadCount();
-      setUnreadCount(count);
+      if (request === countRequest.current) setUnreadCount(count);
     } catch (err) {
       console.error('Failed to refresh unread count:', err);
     }

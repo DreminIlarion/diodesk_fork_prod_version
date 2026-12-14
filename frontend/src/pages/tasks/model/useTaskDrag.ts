@@ -1,16 +1,12 @@
 import { useCallback } from 'react';
 import React from 'react';
-import { tasksApi } from '@/entities/api/client';
+import { moveRoute } from './moveRoute';
 import type { TaskStatus } from '@/entities/types';
 import type { useTaskBoardState } from './useTaskBoardState';
 import type { useTaskTransitions } from './useTaskTransitions';
 import type { useTaskQueries } from './useTaskQueries';
-import { TRANSITIONS, ST_LABEL } from './config';
-import { apiErr } from '../lib/taskUtils';
-
 export function useTaskDrag({
-  setDrag, setDragO, drag, toast, moveTo, lastMove, undoingMove, setUndoingMove,
-  setLastMove, fetchBoard, highlightMovedTask, revealTask
+  setDrag, setDragO, drag, toast, moveTo, visibleStatuses,
 }: ReturnType<typeof useTaskBoardState> & ReturnType<typeof useTaskTransitions> & ReturnType<typeof useTaskQueries>) {
 
   const onDS = useCallback((id: string, from: TaskStatus) => setDrag({ id, from }), []);
@@ -21,11 +17,16 @@ export function useTaskDrag({
 
   const onDO = useCallback(
     (e: React.DragEvent, st: TaskStatus) => {
+      if (!drag || !moveRoute(drag.from, st, visibleStatuses)) {
+        e.dataTransfer.dropEffect = 'none';
+        setDragO(null);
+        return;
+      }
       e.preventDefault();
       e.dataTransfer.dropEffect = 'move';
       setDragO(st);
     },
-    [],
+    [drag, setDragO, visibleStatuses],
   );
 
   const onDL = useCallback(() => setDragO(null), []);
@@ -40,7 +41,7 @@ export function useTaskDrag({
         return;
       }
 
-      if (!TRANSITIONS[drag.from].includes(to)) {
+      if (!moveRoute(drag.from, to, visibleStatuses)) {
         toast({ title: 'Переход недоступен', variant: 'destructive' });
         setDrag(null);
         return;
@@ -50,38 +51,8 @@ export function useTaskDrag({
       setDrag(null);
       await moveTo(id, from, to);
     },
-    [drag, moveTo, toast],
+    [drag, moveTo, toast, visibleStatuses, setDrag, setDragO],
   );
 
-  const undoLastMove = useCallback(async () => {
-    if (!lastMove || undoingMove) return;
-    const move = lastMove;
-    setUndoingMove(true);
-
-    try {
-      await tasksApi.changeStatus(move.taskId, move.from);
-      setLastMove(null);
-      await fetchBoard(true);
-      highlightMovedTask(move.taskId);
-      setTimeout(() => {
-        revealTask(move.taskId);
-      }, 100);
-      toast({
-        title: 'Перенос отменён',
-        description: `${move.number} возвращена в «${ST_LABEL[move.from]}»`,
-      });
-    } catch (e: any) {
-      toast({
-        title: 'Не удалось отменить перенос',
-        description: apiErr(e),
-        variant: 'destructive',
-      });
-    } finally {
-      setUndoingMove(false);
-    }
-  }, [lastMove, undoingMove, fetchBoard, highlightMovedTask, revealTask, toast]);
-
-  return {
-    onDE, onDS, onDO, onDL, onDrop, undoLastMove,
-  };
+  return { onDE, onDS, onDO, onDL, onDrop };
 }

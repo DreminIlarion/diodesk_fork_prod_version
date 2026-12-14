@@ -9,7 +9,7 @@ import { TCard } from './TaskCard';
 export function KCol({
   col,
   umap,
-  isDO,
+  isDO, allowed, onMove, visible,
   dragId,
   highlightTaskId,
   ldMore,
@@ -26,6 +26,9 @@ export function KCol({
   col: TaskViewColumn;
   umap: Map<string, SimpleUser | CounterpartyCustomer>;
   isDO: boolean;
+  allowed?: boolean;
+  visible: TaskStatus[];
+  onMove: (id: string, from: TaskStatus, to: TaskStatus) => void;
   dragId: string | null;
   highlightTaskId: string | null;
   ldMore: boolean;
@@ -37,7 +40,7 @@ export function KCol({
   onAdd: (s: TaskStatus) => void;
   onView: (t: TaskViewItem) => void;
   onMore: (s: TaskStatus) => void;
-    onCreateSubtask: (parent: TaskViewItem) => void;
+  onCreateSubtask: (parent: TaskViewItem) => void;
 }) {
   const m = CM[col.status];
 
@@ -45,12 +48,15 @@ export function KCol({
   return (
     <div
       onDragOver={(e) => onDO(e, col.status)}
-      onDragLeave={onDL}
+      data-allowed={allowed}
+      data-target={isDO}
+      onDragLeave={e => {
+        if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) onDL();
+      }}
       onDrop={(e) => onDrop(e, col.status)}
-      className={`rounded-lg flex flex-col w-[320px] shrink-0 transition-colors h-full ${isDO ? 'ring-1 ring-inset ring-[var(--accent)] bg-[var(--accent-soft)]' : 'bg-[var(--hover-1)]'
-        }`}
+      className="kc-column rounded-lg flex flex-col shrink-0 transition-colors bg-[var(--hover-1)]"
     >
-      <div className="px-3 pt-2.5 pb-1 flex items-center justify-between shrink-0">
+      <div className="kc-heading px-3 py-2 flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <span aria-hidden className={`size-2 rounded-full shrink-0 ${m.dot}`} />
           <span className="text-sm font-bold text-[var(--text-primary)] truncate">
@@ -60,16 +66,16 @@ export function KCol({
             {col.tasks.total_items}
           </span>
         </div>
-        <button
+        {allowed ? <span className="kc-target">{isDO ? 'Отпустите' : 'Можно'}</span> : <button
           aria-label={`Создать задачу · ${ST_LABEL[col.status]}`}
           onClick={() => onAdd(col.status)}
           className="p-1.5 rounded-lg hover:bg-[var(--hover-3)] text-[var(--text-primary)]/40 hover:text-[var(--accent)] transition-colors"
         >
           <Plus className="w-4 h-4" />
-        </button>
+        </button>}
       </div>
 
-      <div data-scroll-area={col.status} className="p-2 flex-1 space-y-2 overflow-y-auto scrollbar-thin scrollbar-thumb-[var(--hover-3)] scrollbar-track-transparent">
+      <div data-scroll-area={col.status} className="p-2 flex-1 space-y-2">
         {col.tasks.items.length === 0 && !isDO ? (
           <div className="py-6 text-center text-[var(--text-secondary)]">
             <span className="text-xs">{m.empty}</span>
@@ -78,10 +84,12 @@ export function KCol({
           col.tasks.items.map((t) => (
             <TCard
               key={t.id}
+              visible={visible}
               task={t}
               umap={umap}
               dragging={dragId === t.id}
               highlighted={highlightTaskId === t.id}
+              onMove={onMove}
               onDS={onDS}
               onDE={onDE}
               onView={onView}
@@ -91,8 +99,8 @@ export function KCol({
         )}
 
         {isDO && col.tasks.items.length === 0 && (
-          <div className="h-24 flex items-center justify-center border-2 border-dashed border-[var(--accent)]/50 rounded-xl bg-[var(--accent)]/10">
-            <span className="text-sm font-medium text-[var(--accent)]">
+          <div className="h-24 flex items-center justify-center border-2 border-dashed border-emerald-500/50 rounded-xl bg-emerald-500/10">
+            <span className="text-sm font-medium text-[var(--text-primary)]">
               Отпустите задачу
             </span>
           </div>

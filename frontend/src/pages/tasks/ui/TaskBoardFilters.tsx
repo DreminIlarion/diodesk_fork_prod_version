@@ -14,7 +14,7 @@ export function TaskBoardFilters({ model }: { model: ReturnType<typeof useTasksM
 
   return (
     <div className="flex-shrink-0 flex items-center justify-between gap-3 flex-wrap mb-4">
-      <div className="flex items-center gap-2.5 flex-wrap">
+      <div className="flex min-w-0 max-w-full items-center gap-2.5 flex-wrap">
         <div className="flex flex-wrap items-center gap-1 rounded-lg bg-[var(--hover-2)] p-1">
           {ctxTabs.map((t) => {
             const I = t.icon;
@@ -35,8 +35,8 @@ export function TaskBoardFilters({ model }: { model: ReturnType<typeof useTasksM
         </div>
 
                   {mode === 'project' && (
-          <div className="flex items-center gap-2 flex-wrap">
-            <div className="w-72">
+          <div className="flex max-w-full items-center gap-2 flex-wrap">
+            <div className="w-72 min-w-0 max-w-full">
 <AsyncDD
   value={selP}
   onChange={(v) => setFilter({ project_id: v || null, stage_id: null })}
@@ -47,7 +47,7 @@ export function TaskBoardFilters({ model }: { model: ReturnType<typeof useTasksM
             </div>
 
             {selP && (
-              <div className="w-64">
+              <div className="w-64 min-w-0 max-w-full">
 
 
                 <SelectDD
@@ -89,8 +89,8 @@ export function TaskBoardFilters({ model }: { model: ReturnType<typeof useTasksM
           </div>
         )}
         {mode === 'ticket' && (
-          <div className="flex items-center gap-2">
-            <div className="w-80">
+          <div className="flex max-w-full items-center gap-2">
+            <div className="w-80 min-w-0 max-w-full">
             <AsyncDD
   value={selT}
   onChange={(v) => {
@@ -120,8 +120,8 @@ export function TaskBoardFilters({ model }: { model: ReturnType<typeof useTasksM
           </div>
         )}
         {mode === 'assignee' && (
-          <div className="flex items-center gap-2">
-            <div className="w-72">
+          <div className="flex max-w-full items-center gap-2">
+            <div className="w-72 min-w-0 max-w-full">
 <AsyncDD
   value={selA}
   onChange={(v) => setFilter({ assignee_id: v || null })}

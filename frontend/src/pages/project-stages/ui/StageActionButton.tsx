@@ -1,3 +1,4 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { Loader2 } from 'lucide-react';
 
 export const StageActionButton: React.FC<{
@@ -7,37 +8,16 @@ export const StageActionButton: React.FC<{
   Icon: React.ElementType;
   label: string;
 }> = ({ primary, disabled, onClick, Icon, label }) => {
-  if (primary) {
-    return (
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={disabled}
-        className="btn-primary w-full justify-center gap-2 text-sm"
-      >
-        {disabled ? (
-          <Loader2 className="w-4 h-4 animate-spin" />
-        ) : (
-          <Icon className="w-4 h-4" />
-        )}
-        <span>{label}</span>
-      </button>
-    );
-  }
-
+  const Button = primary ? ActionButton : 'button';
   return (
-    <button
+    <Button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="btn-secondary w-full justify-center gap-2 text-sm"
+      className={primary ? 'w-full' : 'btn-secondary w-full justify-center gap-2 text-sm'}
     >
-      {disabled ? (
-        <Loader2 className="w-4 h-4 animate-spin" />
-      ) : (
-        <Icon className="w-4 h-4" />
-      )}
+      {disabled ? <Loader2 className="w-4 h-4 animate-spin" /> : <Icon className="w-4 h-4" />}
       <span>{label}</span>
-    </button>
+    </Button>
   );
 };

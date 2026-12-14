@@ -1,5 +1,8 @@
-import { Link } from 'react-router-dom';
-import { ArrowLeft, Clock, User, Loader2, File, Calendar, X, Search, Edit, Archive, Check } from 'lucide-react';
+import '@/shared/ui/ticketPage.css';
+import { ActionButton } from '@/shared/ui/ActionButton';
+import './ticket.css';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, Clock, User, Loader2, File, Calendar, X, Search, Pencil, Archive, Check } from 'lucide-react';
 import { ConfirmModal } from '@/shared/ui/ConfirmModal';
 import { useTicketDetailModel } from './model/useTicketDetailModel';
 import { TicketFeedback } from './ui/TicketFeedback';
@@ -13,6 +16,11 @@ import { EditTicketModal } from './ui/EditTicketModal';
    КОМПОНЕНТ
    ═══════════════════════════════════════════════════════════════════ */
 export default function TicketDetailPage() {
+  const { ticketNumber } = useParams();
+  return <TicketScreen key={ticketNumber}/>;
+}
+
+function TicketScreen() {
   const model = useTicketDetailModel();
   const {
     loading, ticket, navigate, formatDate, canEdit, user, isStaff, openEditModal,
@@ -49,16 +57,11 @@ export default function TicketDetailPage() {
      ═══════════════════════════════════════════════════════════════════ */
 
   return (
-    <div className="animate-in fade-in duration-500">
-      {/* Верхний layout: слева основной контент, справа sticky sidebar */}
-      <div className="grid grid-cols-1 gap-8 items-start lg:grid-cols-[minmax(0,1fr)_420px]">
-        {/* LEFT */}
-        <div className="min-w-0 space-y-8">
-          {/* Header */}
-          <div className="flex items-start justify-between gap-4">
+    <div className="td-page" data-tab={model.activeTab}>
+      <header className="td-title">
             <div className="flex items-start gap-4 min-w-0">
               <button
-                onClick={() => navigate(-1)}
+                aria-label="Назад" onClick={() => navigate(-1)}
                 className="p-3 rounded-xl hover:bg-[var(--hover-1)] text-[var(--text-primary)]/60 hover:text-[var(--text-primary)] transition-all mt-1 shrink-0"
               >
                 <ArrowLeft className="w-6 h-6" />
@@ -66,14 +69,8 @@ export default function TicketDetailPage() {
 
               <div className="min-w-0">
                 <div className="flex items-center gap-3 mb-3 flex-wrap">
-                  <h1 className="text-2xl text-[var(--text-primary)] font-semibold">
-                    Заявка
-                  </h1>
-
-                  <span className="text-[var(--text-primary)]/50 font-mono text-base">
-                    #{ticket.number}
-                  </span>
-
+                  <span className="td-code">Заявка #{ticket.number}</span>
+                  <span className={`td-state border ${model.getStatusColor(ticket.status)}`}>{STATUS_LABELS[ticket.status] ?? ticket.status}</span>
                   {ticket.is_archived && (
                     <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-base font-medium bg-amber-500/15 text-amber-400 border border-amber-500/30">
                       <Archive className="w-4 h-4" /> Архив
@@ -81,11 +78,11 @@ export default function TicketDetailPage() {
                   )}
                 </div>
 
-                <h2 className="text-3xl font-bold text-[var(--text-primary)] mb-3 break-words">
+                <h1 className="text-3xl font-bold text-[var(--text-primary)] mb-3 break-words">
                   {ticket.title}
-                </h2>
+                </h1>
 
-                <div className="flex flex-wrap items-center gap-6 text-base text-[var(--text-primary)]/40">
+                <div className="td-dates flex flex-wrap items-center gap-6 text-base text-[var(--text-primary)]/40">
                   <div className="flex items-center gap-2">
                     <Calendar className="w-5 h-5" />
                     Создана: {formatDate(ticket.created_at)}
@@ -108,30 +105,22 @@ export default function TicketDetailPage() {
                 (user?.id === ticket.created_by ||
                   user?.id === ticket.reporter_id ||
                   isStaff) && (
-                  <button
+                  <ActionButton variant="edit" aria-label="Редактировать заявку" title="Редактировать заявку" className="ticket-edit"
                     onClick={openEditModal}
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl text-base
-                             bg-emerald-600 hover:bg-emerald-700
-                             text-white font-semibold
-                             shadow-sm
-                             transition-colors"
                   >
-                    <Edit className="w-4 h-4" />
-                    Редактировать
-                  </button>
+                    <Pencil size={16} />
+                    <span className="hidden sm:inline">Редактировать</span>
+                  </ActionButton>
                 )}
             </div>
-          </div>
-
-          {/* ── Feedback Banner ── */}
+      </header>
+      <div className="td-layout">
+        <div className="min-w-0 space-y-5">
+          <TicketTabs model={{ ...model, ticket }} />
           {feedbackBannerState === 'show' && !existingFeedback && (
             <TicketFeedback model={model} />
           )}
-
-          {/* Tabs + Content */}
-          <TicketTabs model={{ ...model, ticket }} />
         </div>
-
         {/* RIGHT SIDEBAR */}
         <TicketSidebar model={{ ...model, ticket }} />
       </div>
@@ -306,6 +295,7 @@ export default function TicketDetailPage() {
               <div className="relative mb-4">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--text-primary)]/40" />
                 <input
+                  autoFocus aria-label="Поиск исполнителя"
                   value={searchUser}
                   onChange={(e) => setSearchUser(e.target.value)}
                   placeholder="Поиск по имени, email..."
@@ -320,18 +310,20 @@ export default function TicketDetailPage() {
               ) : filteredUsers.length === 0 ? (
                 <div className="text-center py-8 text-[var(--text-primary)]/40">
                   <User className="w-12 h-12 mx-auto mb-3 opacity-40" />
-                  <p>Нет сотрудников для назначения</p>
+                  <p>{searchUser.trim() ? "Сотрудники не найдены" : "Нет сотрудников для назначения"}</p>
                 </div>
               ) : (
                 <div className="space-y-2">
                   {filteredUsers.map((emp) => (
                     <button
                       key={emp.id}
+                      disabled={updatingAssignee || ticket.assignee_id === emp.id}
+                      aria-pressed={ticket.assignee_id === emp.id}
                       onClick={() => handleAssign(emp.id)}
-                      className="w-full flex items-center gap-3 p-4 rounded-xl hover:bg-[var(--hover-1)] border border-[var(--border-color)] transition-colors text-left"
+                      className="td-candidate w-full flex items-center gap-3 p-4 rounded-xl hover:bg-[var(--hover-1)] border border-[var(--border-color)] transition-colors text-left"
                     >
                       <div className="w-10 h-10 rounded-full bg-gradient-to-br from-red-700 to-red-800 flex items-center justify-center flex-shrink-0">
-                        <User className="w-5 h-5 text-white" />
+                        {(emp.full_name || emp.username || emp.email || "?").trim().slice(0,1).toUpperCase()}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 min-w-0">

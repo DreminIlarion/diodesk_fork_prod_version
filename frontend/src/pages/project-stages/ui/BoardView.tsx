@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { motion } from 'framer-motion';
+
 import { Calendar, AlertTriangle, Milestone, LayoutGrid, Info } from 'lucide-react';
 import type { ProjectStageResponse } from '@/entities/types';
 import { type UsersMap, type StageStatus } from '../model/types';
@@ -72,11 +72,11 @@ export function BoardView({ stages, users, onOpen, onMove }: {
       <div className="flex items-center gap-2 px-1">
         <Info className="w-4 h-4 text-[var(--text-muted)]" />
         <p className="text-xs text-[var(--text-muted)]">
-          Перетаскивайте карточки между доступными статусами.
+          Перетащите этап в доступную колонку или откройте его, чтобы изменить статус.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4">
+      <div className="st-board">
         {columns.map(column => {
           const cfg = STATUS[column];
           const Icon = cfg.icon;
@@ -88,6 +88,7 @@ export function BoardView({ stages, users, onOpen, onMove }: {
 
           return (
             <div key={column}
+              data-drop={!dragged || dragged.status === column ? undefined : canDrop ? 'yes' : 'no'}
               onDragOver={e => {
                 if (!dragged || !canDrop || moving) return;
                 e.preventDefault();
@@ -129,16 +130,16 @@ export function BoardView({ stages, users, onOpen, onMove }: {
                   const late = effectiveStatus(stage) === 'overdue';
 
                   return (
-                    <motion.div
+                    <div
                       key={stage.id}
-                      layout
                       draggable={!moving && stage.status !== 'completed' && stage.status !== 'skipped'}
                       onDragStart={e => {
                         setDragId(stage.id);
-                        if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('application/x-stage', stage.id);
                       }}
                       onDragEnd={() => { setDragId(null); setOverColumn(null); }}
-                      className={`rounded-xl border bg-[var(--bg-card)] p-4 transition-all ${late ? 'border-[var(--accent)]/30' : 'border-[var(--border-color)]'
+                      className={`relative rounded-xl border bg-[var(--bg-card)] p-4 transition-all ${late ? 'border-[var(--accent)]/30' : 'border-[var(--border-color)]'
                         } ${dragId === stage.id ? 'opacity-40' : ''} ${stage.status === 'completed' || stage.status === 'skipped'
                           ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
                         }`}
@@ -148,7 +149,7 @@ export function BoardView({ stages, users, onOpen, onMove }: {
                         {late && <AlertTriangle className="w-4 h-4 text-[var(--accent)]" />}
                       </div>
 
-                      <button onClick={() => onOpen(stage)} className="w-full text-left group">
+                      <button onClick={() => onOpen(stage)} className="w-full text-left group after:absolute after:inset-0">
                         <h4 className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)] leading-5">
                           {stage.name}
                         </h4>
@@ -168,7 +169,7 @@ export function BoardView({ stages, users, onOpen, onMove }: {
                         )}
 
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] text-[var(--text-muted)]">Исполнители</span>
+                          <span className="text-xs text-[var(--text-muted)]">Исполнители</span>
                           <AssigneeAvatars ids={stage.assignee_ids} users={users} max={2} />
                         </div>
 
@@ -181,7 +182,7 @@ export function BoardView({ stages, users, onOpen, onMove }: {
 })()}
 </div>
                       </div>
-                    </motion.div>
+                    </div>
                   );
                 })}
               </div>

@@ -4,9 +4,7 @@ import { TICKET_TYPES, PRESET_TAGS, PRIORITIES } from './config';
 
 export function useTicketSummary({
   projects, projectSearch, selectedProject, users, currentUserId, user,
-  reporterSearch, selectedReporter, aiSuggestedTags, tags, priority, type, step,
-  title, hasDescription, actualReporter, canSelectCounterparty, ticketViewType,
-  selectedCounterparty, selectionType
+  reporterSearch, selectedReporter, aiSuggestedTags, tags, priority, type,
 }: ReturnType<typeof useTicketForm> & ReturnType<typeof useTicketDraft>) {
 
   // =============================================================================
@@ -92,25 +90,7 @@ export function useTicketSummary({
     (item) => item.value === type,
   );
 
-  const nextButtonDisabled =
-    step === 1 &&
-    (!title.trim() ||
-      !hasDescription ||
-      !actualReporter?.id ||
-      // для не-клиента требуем выбранный вид
-      (canSelectCounterparty && ticketViewType === null) ||
-      // если вид «контрагент» — нужен контрагент
-      (ticketViewType === 'counterparty' && !selectedCounterparty) ||
-      // привязка обязательна
-      (ticketViewType !== null && selectionType === null) ||
-      // если привязка «по проекту» — нужен проект
-      (selectionType === 'project' && !selectedProject));
-
-  const backButtonLabel =
-    step === 2 ? 'К описанию' : 'К классификации';
-
   return {
     filteredProjects, filteredUsers, cleanAiTags, currentType, currentPriority,
-    backButtonLabel, nextButtonDisabled,
   };
 }

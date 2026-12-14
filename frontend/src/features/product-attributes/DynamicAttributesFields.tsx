@@ -1,4 +1,5 @@
-﻿import React from 'react';
+import { DateField } from '@/shared/ui/DateField';
+import React from 'react';
 
 interface DynamicAttributesFieldsProps {
   schemaResponse: any;
@@ -138,12 +139,8 @@ export const DynamicAttributesFields: React.FC<DynamicAttributesFieldsProps> = (
         if (prop.type === 'string' && prop.format === 'date') {
           return (
             <Field key={key} label={label} required={isRequired} description={desc}>
-              <input
-                type="date"
-                value={values[key] ?? ''}
-                onChange={(e) => onChange(key, e.target.value || null)}
-                className="w-full px-3 py-2 bg-white/[0.04] border border-white/[0.08] rounded-xl text-[var(--text-primary)] focus:outline-none focus:border-red-800/60 transition-colors text-sm [color-scheme:dark]"
-              />
+              <DateField label={label} value={values[key] ?? ''}
+                  onChange={date => onChange(key, date || null)} />
             </Field>
           );
         }
@@ -242,7 +239,7 @@ const TagInput = ({
           </span>
         ))}
 
-        <input
+        <input data-embedded
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}

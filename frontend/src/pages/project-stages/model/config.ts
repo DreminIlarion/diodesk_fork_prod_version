@@ -1,3 +1,4 @@
+import type { TaskStatus } from '@/entities/types';
 import { Clock, AlertTriangle, CheckCircle2, PlayCircle, PauseCircle, SkipForward,
   LayoutGrid, GanttChart, Map as MapIcon, BarChart3, Table as TableIcon, Activity } from 'lucide-react';
 import { type EffectiveStatus, type ViewType } from './types';
@@ -47,10 +48,10 @@ export const STATUS: Record<EffectiveStatus, {
 };
 
 export const VIEWS: { id: ViewType; label: string; icon: React.ElementType }[] = [
-  { id: 'table', label: 'Таблица', icon: TableIcon },
+  { id: 'table', label: 'Список', icon: TableIcon },
   { id: 'overview', label: 'Сводка', icon: Activity },
-  { id: 'roadmap', label: 'Карта', icon: MapIcon },
-  { id: 'timeline', label: 'Хронология', icon: GanttChart },
+  { id: 'roadmap', label: 'Карта этапов', icon: MapIcon },
+  { id: 'timeline', label: 'График', icon: GanttChart },
   { id: 'board', label: 'Доска', icon: LayoutGrid },
   { id: 'analytics', label: 'Аналитика', icon: BarChart3 },
 ];

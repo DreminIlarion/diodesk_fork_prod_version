@@ -1,14 +1,15 @@
+import '@/shared/ui/ticketPage.css';
+import './newTicket.css';
+import { TicketNavigation } from './ui/TicketNavigation';
 import {
   AlertCircle,
   AlertTriangle,
   ArrowLeft,
-  ArrowRight,
   Building2,
   Check,
   Clock,
   FileText,
   Loader2,
-  X,
 } from 'lucide-react';
 import { SpellCheckField } from '@/features/spell-check/SpellCheckField';
 import { TicketEditor } from '@/features/ticket-editor/TicketEditor';
@@ -54,12 +55,9 @@ function TicketScreen() {
     setTitle,
     descriptionBlocks,
     setDescriptionBlocks,
-    goToPreviousStep,
-    backButtonLabel,
-    nextButtonDisabled,
+    missingFields,
     goToNextStep,
     submitting,
-    handleSubmit,
     showExitConfirm,
     discardDraft,
     bindingPending,
@@ -101,102 +99,21 @@ function TicketScreen() {
       </div>
     );
   return (
-    <div ref={pageRef} className="mx-auto max-w-6xl px-4 pb-14 sm:px-6">
-      {/* Header */}
-
-      <header className="mb-7">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={returnToOrigin}
-              className="mb-5 inline-flex items-center gap-2 text-base font-medium
-                   text-[var(--text-primary)]/60 transition-colors hover:text-[var(--text-primary)]"
-            >
-              <ArrowLeft className="h-5 w-5" />
-              Назад
-            </button>
-
-            <h1 className="text-3xl font-bold tracking-tight text-[var(--text-primary)]">Новая заявка</h1>
-            <p className="mt-1.5 text-base text-[var(--text-primary)]/50">Заполните информацию о заявке</p>
-          </div>
-
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => (hasContent ? setShowExitConfirm(true) : returnToOrigin())}
-            aria-label="Закрыть"
-            className="rounded-xl p-2.5 text-[var(--text-primary)]/45
-                 transition-colors hover:bg-[var(--hover-2)] hover:text-[var(--text-primary)]"
-          >
-            <X className="h-6 w-6" />
-          </button>
-        </div>
+    <div ref={pageRef} className="nt-page">
+      <header className="nt-head">
+        <button type="button" aria-label="Назад" disabled={submitting}
+          onClick={() => hasContent ? setShowExitConfirm(true) : returnToOrigin()}><ArrowLeft size={22}/></button>
+        <h1>Новая заявка</h1>
+        <span>Шаг {step} из 3</span>
       </header>
-
-      {/* Stepper */}
-
-      <div
-        className="
-          mb-6 grid grid-cols-3 overflow-hidden
-          rounded-xl border border-[var(--border-color)]
-          bg-[var(--hover-1)]
-        "
-      >
-        {[
-          { num: 1, label: 'Описание' },
-          { num: 2, label: 'Классификация' },
-          { num: 3, label: 'Проверка' },
-        ].map((item) => {
-          const active = step === item.num;
-          const done = step > item.num;
-
-          return (
-            <button
-              key={item.num}
-              type="button"
-              disabled={item.num > step}
-              onClick={() => {
-                if (item.num < step) {
-                  setStep(item.num);
-                }
-              }}
-              className={`
-                relative flex items-center justify-center gap-3
-                px-3 py-4 text-base font-medium transition
-                ${
-                  active
-                    ? 'bg-[var(--hover-2)] text-[var(--text-primary)]'
-                    : done
-                      ? 'text-[var(--text-primary)]/70 hover:bg-[var(--hover-2)]'
-                      : 'cursor-default text-[var(--text-primary)]/35'
-                }
-              `}
-            >
-              <span
-                className={`
-                  flex h-8 w-8 shrink-0 items-center justify-center
-                  rounded-full text-sm font-semibold
-                  ${
-                    active
-                      ? 'bg-[var(--accent)] text-white'
-                      : done
-                        ? 'bg-emerald-500/15 text-emerald-400'
-                        : 'bg-[var(--hover-2)]'
-                  }
-                `}
-              >
-                {done ? <Check className="h-4 w-4" /> : item.num}
-              </span>
-
-              <span className="hidden sm:block">{item.label}</span>
-
-              {active && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-[var(--accent)]" />}
-            </button>
-          );
-        })}
-      </div>
+      <nav className="nt-steps" aria-label="Этапы создания заявки">
+        {['Описание', 'Классификация', 'Проверка'].map((label,i) => (
+          <button key={label} disabled={submitting || i + 1 === step || i + 1 > step + 1 || (i === step && !!missingFields.length)} aria-current={i + 1 === step ? 'step' : undefined}
+            onClick={() => i === step ? goToNextStep() : setStep(i+1)}>
+            <b>{i + 1 < step ? <Check size={16}/> : i + 1}</b>{label}
+          </button>
+        ))}
+      </nav>
 
       {/* Draft notice */}
 
@@ -215,20 +132,10 @@ function TicketScreen() {
       )}
       {/* Main */}
 
-      <main
-        className="
-          overflow-visible rounded-2xl
-          border border-[var(--border-color)]
-          bg-[var(--bg-secondary)]
-        "
-      >
-        <div className="p-5 sm:p-7 md:p-8">
-          {/* ================================================================= */}
-          {/* STEP 1 */}
-          {/* ================================================================= */}
-
+      <div className="nt-form">
+        <div className={step === 1 ? 'nt-first' : 'nt-next'}>
           {step === 1 && (
-            <div className="space-y-8">
+            <>
               {/* Validation */}
 
               {validationErrors.length > 0 && (
@@ -251,6 +158,49 @@ function TicketScreen() {
                 </div>
               )}
 
+              <div className="nt-topic">
+                <h2><FileText size={20}/>Содержание заявки</h2>
+              {/* Title */}
+
+              <section data-field="title">
+                <SpellCheckField value={title} onChange={setTitle} label="Тема заявки *">
+                  <input aria-invalid={validationErrors.includes('Укажите тему заявки')}
+                    type="text"
+                    value={title}
+                    onChange={(event) => setTitle(event.target.value)}
+                    placeholder="Кратко опишите проблему или задачу"
+                    className={`
+                      input-field w-full py-3.5 text-lg
+                      ${validationErrors.includes('Укажите тему заявки') ? 'border-red-500' : ''}
+                    `}
+                  />
+                </SpellCheckField>
+              </section>
+
+              {/* Description */}
+
+              <section data-field="description">
+                <label className="mb-3 block text-lg font-semibold text-[var(--text-primary)]">
+                  Описание
+                  <span className="ml-1 text-red-400">*</span>
+                </label>
+
+                <div
+                  className={
+                    validationErrors.includes('Добавьте описание заявки')
+                      ? 'rounded-2xl ring-1 ring-red-500/50'
+                      : ''
+                  }
+                >
+                  <TicketEditor blocks={descriptionBlocks} onChange={setDescriptionBlocks} />
+                </div>
+              </section>
+
+              {/* Files */}
+
+                <TicketFiles model={model} />
+              </div>
+              <aside className="nt-context">
               {/* Binding */}
 
               {canSelectCounterparty && <TicketBinding model={model} />}
@@ -267,7 +217,7 @@ function TicketScreen() {
               {isCustomer && customerCounterparty && (
                 <section>
                   <label className="mb-2 block text-base font-medium text-[var(--text-primary)]">
-                    Контрагент
+                    {isCustomer ? 'Моя компания' : 'Контрагент'}
                   </label>
 
                   <div className="flex items-center gap-3 text-base text-[var(--text-primary)]">
@@ -282,14 +232,14 @@ function TicketScreen() {
                 </section>
               )}
 
-              {workTypeCounterpartyId && (
+              {workTypeCounterpartyId && (!isCustomer || loadingWorkTypes || workTypeOptions.length > 0) && (
                 <section>
                   <label className="mb-2 block text-base font-medium text-[var(--text-primary)]">
                     Вид работ
                   </label>
 
                   <div className="relative">
-                    <button
+                    <button data-control
                       type="button"
                       disabled={loadingWorkTypes || workTypeOptions.length === 0}
                       aria-expanded={showWorkTypeDropdown}
@@ -358,46 +308,8 @@ function TicketScreen() {
 
               <div className="border-t border-[var(--border-color)]" />
 
-              {/* Title */}
-
-              <section>
-                <SpellCheckField value={title} onChange={setTitle} label="Тема заявки *">
-                  <input
-                    type="text"
-                    value={title}
-                    onChange={(event) => setTitle(event.target.value)}
-                    placeholder="Кратко опишите проблему или задачу"
-                    className={`
-                      input-field w-full py-3.5 text-lg
-                      ${validationErrors.includes('Укажите тему заявки') ? 'border-red-500' : ''}
-                    `}
-                  />
-                </SpellCheckField>
-              </section>
-
-              {/* Description */}
-
-              <section>
-                <label className="mb-3 block text-lg font-semibold text-[var(--text-primary)]">
-                  Описание
-                  <span className="ml-1 text-red-400">*</span>
-                </label>
-
-                <div
-                  className={
-                    validationErrors.includes('Добавьте описание заявки')
-                      ? 'rounded-2xl ring-1 ring-red-500/50'
-                      : ''
-                  }
-                >
-                  <TicketEditor blocks={descriptionBlocks} onChange={setDescriptionBlocks} />
-                </div>
-              </section>
-
-              {/* Files */}
-
-              <TicketFiles model={model} />
-            </div>
+              </aside>
+            </>
           )}
 
           {/* ================================================================= */}
@@ -413,85 +325,8 @@ function TicketScreen() {
           {step === 3 && <ReviewStep model={model} />}
         </div>
 
-        {/* Navigation */}
-
-        <footer
-          className="
-            flex items-center justify-between
-            border-t border-[var(--border-color)]
-            px-5 py-5 sm:px-7 md:px-8
-          "
-        >
-          {step > 1 ? (
-            <button
-              type="button"
-              onClick={goToPreviousStep}
-              className="
-                inline-flex items-center gap-2
-                rounded-xl border border-[var(--border-color)]
-                px-5 py-3
-                text-base font-medium
-                text-[var(--text-primary)]/70
-                transition
-                hover:bg-[var(--hover-1)]
-                hover:text-[var(--text-primary)]
-              "
-            >
-              <ArrowLeft className="h-5 w-5" />
-              {backButtonLabel}
-            </button>
-          ) : (
-            <div />
-          )}
-
-          {step < 3 ? (
-            <button
-              type="button"
-              disabled={nextButtonDisabled}
-              onClick={goToNextStep}
-              className="
-                ml-auto inline-flex items-center gap-2
-                rounded-xl bg-[var(--accent)]
-                px-7 py-3
-                text-base font-semibold text-white
-                transition hover:brightness-110
-                disabled:cursor-not-allowed
-                disabled:opacity-40
-              "
-            >
-              {step === 1 ? 'К классификации' : 'К проверке'}
-
-              <ArrowRight className="h-5 w-5" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={handleSubmit}
-              className="
-                ml-auto inline-flex items-center gap-2
-                rounded-xl bg-[var(--accent)]
-                px-7 py-3
-                text-base font-semibold text-white
-                transition hover:brightness-110
-                disabled:opacity-50
-              "
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                  Создаём...
-                </>
-              ) : (
-                <>
-                  <FileText className="h-5 w-5" />
-                  Создать заявку
-                </>
-              )}
-            </button>
-          )}
-        </footer>
-      </main>
+        <TicketNavigation model={model} />
+      </div>
       {showExitConfirm && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div

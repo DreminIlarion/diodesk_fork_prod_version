@@ -1,43 +1,42 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import { Link, type LinkProps } from 'react-router-dom';
 
-interface ActionButtonProps
-  extends ButtonHTMLAttributes<HTMLButtonElement> {
+type ActionProps = {
   children: ReactNode;
-}
+  variant?: 'default' | 'edit' | 'save';
+};
 
-export function ActionButton({
-  children,
-  className = '',
-  ...props
-}: ActionButtonProps) {
+function ActionContent({ children }: Pick<ActionProps, 'children'>) {
   return (
-    <button
-      {...props}
-      className={`btn-action ${className}`}
-    >
-      <span
-        className="btn-action__trace"
-        aria-hidden="true"
-      >
-        <svg
-          viewBox="0 0 300 56"
-          preserveAspectRatio="none"
-        >
-          <rect
-            x="1"
-            y="1"
-            width="298"
-            height="54"
-            rx="12"
-            ry="12"
-            pathLength="100"
-          />
+    <>
+      <span className="btn-action__trace" aria-hidden="true">
+        <svg focusable="false">
+          <rect width="100%" height="100%" rx="12" pathLength="100" />
         </svg>
       </span>
-
       <span className="btn-action__content">
         {children}
       </span>
+    </>
+  );
+}
+
+export function ActionButton({
+  children, variant = 'default', className = '', ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & ActionProps) {
+  return (
+    <button {...props} data-action={variant} className={`btn-action ${className}`}>
+      <ActionContent>{children}</ActionContent>
     </button>
+  );
+}
+
+export function ActionLink({
+  children, variant = 'default', className = '', ...props
+}: LinkProps & ActionProps) {
+  return (
+    <Link {...props} data-action={variant} className={`btn-action ${className}`}>
+      <ActionContent>{children}</ActionContent>
+    </Link>
   );
 }

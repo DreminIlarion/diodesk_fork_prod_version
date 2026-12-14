@@ -168,9 +168,3 @@ export const getTaskTicketNumber = (task: TaskViewItem) => {
   if (parts.length < 2) return null;
   return parts.slice(0, -1).join('-');
 };
-
-export const getTaskTicketPath = (task: TaskViewItem) => {
-  const number = getTaskTicketNumber(task);
-  if (number) return `/tickets/${number}`;
-  return task.ticket_id ? `/tickets/${task.ticket_id}` : null;
-};

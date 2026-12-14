@@ -1,4 +1,4 @@
-import { Flag } from 'lucide-react';
+import './taskPriority.css';
 import type { TaskPriority } from '@/entities/types';
 import { ini } from '../lib/taskUtils';
 import { PRI_LABEL } from '../model/config';
@@ -13,19 +13,8 @@ export function Ava({ name, url, sz = 'sm' }: { name?: string | null; url?: stri
   );
 }
 
-const priorityTone: Record<TaskPriority, string> = {
-  low: 'bg-[var(--hover-2)] text-[var(--text-secondary)]',
-  medium: 'bg-[var(--hover-3)] text-[var(--text-primary)]',
-  high: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
-  critical: 'bg-red-500/15 text-red-800 dark:text-red-300',
-};
-
 export function PriBadge({ p }: { p: TaskPriority }) {
-  return (
-    <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold ${priorityTone[p]}`} title="Приоритет">
-      <Flag className={`size-3 ${p === 'high' || p === 'critical' ? 'fill-current' : ''}`} />{PRI_LABEL[p]}
-    </span>
-  );
+  return <span className="task-priority" data-priority={p} title="Приоритет">{PRI_LABEL[p]}</span>;
 }
 
 export function ComplexityBadge({ v }: { v: number }) {

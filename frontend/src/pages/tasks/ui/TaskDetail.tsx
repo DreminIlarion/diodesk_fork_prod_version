@@ -1,5 +1,9 @@
-import { Link } from 'react-router-dom';
-import { Loader2, ChevronDown, Archive, FolderOpen, Ticket,
+import { ActionButton } from '@/shared/ui/ActionButton';
+import '@/shared/ui/detailPage.css';
+import './taskDetail.css';
+import { TaskContext } from './TaskContext';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Loader2, ChevronDown, Archive, ArrowLeft, CalendarDays, FileText,
   UserCheck, Pencil } from 'lucide-react';
 import { tasksApi } from '@/entities/api/client';
 import { TicketDescriptionContent } from '@/entities/ticket/ui/TicketDescriptionContent';
@@ -14,8 +18,10 @@ import { AttachmentPreviewModal } from './AttachmentPreviewModal';
 
 export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
   const model = useDetailModel(props);
+  const { state } = useLocation();
+  const navigate = useNavigate();
   const {
-    t, cm, ticketPath, ticketNo, canEdit, onEdit,
+    t, cm, canEdit, onEdit,
     attachments, setPreviewItem, tags, onNeedCreateSubtask, allowed,
     setShowSt, busy, showSt, chSt, canAssign, assignSectionRef, showAssign,
     setShowAssign, setShowRR, revealExpandedSection, aId, setAId, uOpts, act, canRR,
@@ -26,85 +32,78 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
 
   return (
     <article aria-labelledby="task-detail-title">
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-5">
-        <div className="min-w-0 flex-[1_1_26rem]">
-          <h1 id="task-detail-title" className="break-words text-2xl font-extrabold leading-tight tracking-tight md:text-3xl">
-            {t.title}
-          </h1>
-          {(ticketPath || t.project_id) && (
-            <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-[var(--text-secondary)]">
-              {t.project_id && (
-                <Link to={`/projects/${t.project_id}`} className="inline-flex min-w-0 items-center gap-1.5 hover:underline">
-                  <FolderOpen className="size-4 shrink-0" /><span className="truncate">{t.project_name || 'Открыть проект'}</span>
-                </Link>
-              )}
-              {ticketPath && (
-                <Link to={ticketPath} className="inline-flex items-center gap-1.5 hover:underline">
-                  <Ticket className="size-4" />{ticketNo ?? 'Открыть заявку'}
-                </Link>
-              )}
-            </div>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <button type="button" aria-expanded={showSt} disabled={!!busy || !allowed.length}
-              onClick={() => setShowSt(!showSt)}
-              className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-bold ${cm.chip}`}>
-              {busy === 'st' ? <Loader2 className="size-4 animate-spin" /> : <span className={`size-2 rounded-full ${cm.dot}`} />}
-              <span className="text-[var(--text-primary)]">{ST_LABEL[t.status]}</span>
-              {!!allowed.length && <ChevronDown className="size-4 text-[var(--text-secondary)]" />}
-            </button>
-            {showSt && (
-              <>
-                <div className="fixed inset-0 z-10" onClick={() => setShowSt(false)} />
-                <div className="absolute left-0 top-full z-20 mt-2 max-h-[50vh] w-56 overflow-y-auto rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-1.5 shadow-xl md:left-auto md:right-0">
-                  {allowed.map(status => (
-                    <button type="button" key={status} onClick={() => chSt(status)}
-                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium hover:bg-[var(--hover-2)]">
-                      <span className={`size-2 rounded-full ${CM[status].dot}`} />{ST_LABEL[status]}
-                    </button>
-                  ))}
-                </div>
-              </>
+      <div className="pd-content">
+        <div className="pd-main pd-stack">
+          <header className="pd-header">
+            {state?.fromStage ? (
+              <button className="pd-back" onClick={() => navigate(-1)} aria-label="Вернуться к этапу" title="Вернуться к этапу"><ArrowLeft size={22}/></button>
+            ) : state?.fromTask ? (
+              <button className="pd-back" onClick={() => navigate(-1)} aria-label="Назад к задаче" title="Назад к задаче">
+                <ArrowLeft size={22} />
+              </button>
+            ) : (
+              <Link className="pd-back" to={{ pathname: '/tasks', search: state?.boardSearch }}
+                state={{ restoreBoardKey: state?.boardKey }} aria-label="К задачам" title="К задачам">
+                <ArrowLeft size={22} />
+              </Link>
             )}
-          </div>
-          {canEdit && (
-            <button type="button" onClick={() => onEdit(t)}
-              className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-white hover:bg-[var(--accent-dark)]">
-              <Pencil className="size-4" /> Редактировать
-            </button>
-          )}
-        </div>
-      </header>
-
-      {t.status ===
-        'in_progress' &&
-        !t.assignee_id && (
-          <div className="mb-5 px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-sm text-amber-500">
-            У задачи нет исполнителя,
-            хотя она находится в статусе
-            «В работе».
-          </div>
-        )}
-
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_346px] xl:gap-7 items-start">
-
-        {/* LEFT */}
-        <div className="min-w-0 space-y-5">
-          {/* Description */}
-          <section className="min-w-0 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 md:p-6">
-            <div className="pb-3">
-              <h3 className="text-lg font-bold text-[var(--text-primary)]">
-                Описание
-              </h3>
+            <div className="pd-head">
+              <div className="pd-title">
+                <strong>Задача</strong>
+                <code>#{t.number}</code>
+              </div>
+              <div className="task-controls">
+                <div className="relative">
+                  <button type="button" aria-expanded={showSt} disabled={!!busy || !allowed.length}
+                    onClick={() => setShowSt(!showSt)}
+                    className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm font-bold ${cm.chip}`}>
+                    {busy === 'st' ? <Loader2 className="size-4 animate-spin" /> : <span className={`size-2 rounded-full ${cm.dot}`} />}
+                    <span className="text-[var(--text-primary)]">{ST_LABEL[t.status]}</span>
+                    {!!allowed.length && <ChevronDown className="size-4 text-[var(--text-secondary)]" />}
+                  </button>
+                  {showSt && (
+                    <>
+                      <div className="fixed inset-0 z-10" onClick={() => setShowSt(false)} />
+                      <div className="absolute right-0 top-full z-20 mt-2 max-h-[50vh] w-56 overflow-y-auto rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-1.5 shadow-xl">
+                        {allowed.map(status => (
+                          <button type="button" key={status} onClick={() => chSt(status)}
+                            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium hover:bg-[var(--hover-2)]">
+                            <span className={`size-2 rounded-full ${CM[status].dot}`} />{ST_LABEL[status]}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+                {canEdit && (
+                  <ActionButton variant="edit" type="button" onClick={() => onEdit(t)} className="task-edit" aria-label="Редактировать задачу" title="Редактировать задачу">
+                    <Pencil className="size-4" /><span>Редактировать</span>
+                  </ActionButton>
+                )}
+              </div>
             </div>
+            <h1 id="task-detail-title">{t.title}</h1>
+            <div className="pd-created">
+              <CalendarDays size={18} />
+              Создана {new Date(t.created_at).toLocaleString('ru-RU', {
+                day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
+              })}
+            </div>
+          </header>
+          <TaskContext model={model} />
+          {t.status === 'in_progress' && !t.assignee_id && (
+            <div className="px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-500">
+              У задачи нет исполнителя, хотя она находится в статусе «В работе».
+            </div>
+          )}
 
+          <section className="pd-panel">
+            <h2 className="pb-3"><FileText size={20} />Описание задачи</h2>
             <div>
               {t.description ? (
                 <TicketDescriptionContent
                   text={t.description}
-                  className="text-[15px] text-[var(--text-primary)] leading-7"
+                  className="text-base text-[var(--text-primary)] leading-7"
                 />
               ) : (
                 <div className="text-sm text-[var(--text-primary)]/60">
@@ -118,7 +117,7 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
 
           {/* Attachments */}
           {attachments.length > 0 && (
-            <section className="border-t border-[var(--border-color)] pt-4">
+            <section className="pd-panel">
               <div className="flex items-center justify-between pb-3">
                 <h3 className="text-lg font-bold text-[var(--text-primary)]">
                   Вложения
@@ -152,7 +151,7 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
 
           {/* Tags */}
           {tags.length > 0 && (
-            <section className="border-t border-[var(--border-color)] pt-4">
+            <section className="pd-panel">
               <div className="pb-3">
                 <h3 className="text-lg font-bold text-[var(--text-primary)]">
                   Теги
@@ -194,7 +193,7 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
         </div>
 
         {/* RIGHT */}
-        <aside className="min-w-0 space-y-5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5">
+        <aside className="pd-panel min-w-0 space-y-5">
 
 
           {/* Details */}
@@ -251,7 +250,7 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
                     searchable
                   />
 
-                  <button
+                  <ActionButton variant="save"
                     type="button"
                     onClick={() =>
                       act(
@@ -271,8 +270,7 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
                       !aId ||
                       busy ===
                       'assign'
-                    }
-                    className="w-full py-2.5 rounded-xl bg-[var(--accent)] text-white text-sm font-medium disabled:opacity-40"
+                    } className="w-full"
                   >
                     {busy ===
                       'assign' ? (
@@ -280,7 +278,7 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
                     ) : (
                       'Сохранить'
                     )}
-                  </button>
+                  </ActionButton>
                 </div>
               )}
             </section>

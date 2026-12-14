@@ -67,8 +67,7 @@ export function DashboardOverview({ model }: { model: ReturnType<typeof useDashb
             type="button"
             onClick={() =>
               navigate('/tickets/new', { state: { ticketOrigin: true } })
-            }
-            className="mt-6 px-5 py-3 text-sm font-semibold"
+            } className="mt-6"
           >
             <Plus className="h-4 w-4" />
             Создать заявку

@@ -1,5 +1,6 @@
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 import api, { tokenStorage } from './transport';
+import type { PaginatedResponse } from '@/entities/types';
 
 // ═══ Notifications API ═══
 
@@ -64,7 +65,7 @@ function parseNotificationStreamData(raw: string): NotificationStreamPayload | n
 const NOTIFICATIONS_BASE = '/api/v1';
 export const notificationsApi = {
   getAll: async (page = 1, size = 20, unreadOnly = false) => {
-    const response = await api.get(`${NOTIFICATIONS_BASE}/notifications`, {
+    const response = await api.get<PaginatedResponse<Notification>>(`${NOTIFICATIONS_BASE}/notifications`, {
       params: { page, size, unread_only: unreadOnly },
     });
     return response.data;
@@ -78,6 +79,10 @@ export const notificationsApi = {
   markAsRead: async (notificationId: string) => {
     const response = await api.patch(`${NOTIFICATIONS_BASE}/notifications/${notificationId}/read`);
     return response.data;
+  },
+
+  markAllAsRead: async () => {
+    await api.patch(`${NOTIFICATIONS_BASE}/notifications/read-all`);
   },
 
   // SSE stream

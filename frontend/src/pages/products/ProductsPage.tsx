@@ -1,10 +1,12 @@
+import { FilterTag } from '@/shared/ui/FilterTag';
+import { FilterDropdown, type DropdownOption as FilterOption } from '@/shared/ui/FilterDropdown';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
-import React, { useCallback, useEffect, useState, useRef, useLayoutEffect, useMemo } from 'react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import {
   Loader2, Plus, RefreshCcw, Search, Package,
   ChevronLeft, ChevronRight, Globe, Server, Smartphone,
   Monitor, Cpu, Code, HelpCircle, X, Building2, Tag,
-  ChevronDown, Check, Filter,
+  Filter,
 } from 'lucide-react';
 import { productsApi } from '@/entities/api/client';
 import { useNavigate } from 'react-router-dom';
@@ -62,156 +64,6 @@ const formatAttrValue = (v: any): string => {
 
 // ─── Filter Dropdown ───
 
-interface FilterOption {
-  value: string;
-  label: string;
-  icon?: React.ReactNode;
-  dot?: string;
-}
-
-function FilterDropdown({
-  value, onChange, options, placeholder, icon,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  options: FilterOption[];
-  placeholder: string;
-  icon: React.ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const btnRef = useRef<HTMLButtonElement>(null);
-  const [openUp, setOpenUp] = useState(false);
-  const [alignRight, setAlignRight] = useState(false);
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
-
-  useLayoutEffect(() => {
-    if (!open || !btnRef.current) return;
-
-    const rect = btnRef.current.getBoundingClientRect();
-    setOpenUp(window.innerHeight - rect.bottom < 260);
-    setAlignRight(window.innerWidth - rect.left < 220);
-  }, [open]);
-
-  const selected = options.find(o => o.value === value);
-
-  return (
-    <div ref={containerRef} className="relative">
-      <button
-        ref={btnRef}
-        type="button"
-        onClick={() => setOpen(!open)}
-        className={`
-          flex items-center gap-2 px-3.5 py-2.5 rounded-xl border text-base
-          transition-all whitespace-nowrap cursor-pointer
-          ${open
-            ? 'bg-[var(--hover-2)] border-[var(--accent)]/30 text-[var(--text-primary)]'
-            : value
-              ? 'bg-[var(--hover-2)] border-[var(--border-color)] text-[var(--text-primary)]/90'
-              : 'bg-[var(--hover-1)] border-[var(--border-color)] text-[var(--text-primary)]/50 hover:border-[var(--border-color)] hover:text-[var(--text-primary)]/70'
-          }
-        `}
-      >
-        <span className={value ? 'text-[var(--accent)]' : 'text-[var(--text-primary)]/40'}>
-          {icon}
-        </span>
-        <span>{selected ? selected.label : placeholder}</span>
-
-        {value ? (
-          <span
-            onClick={e => {
-              e.stopPropagation();
-              onChange('');
-              setOpen(false);
-            }}
-            className="ml-1 p-0.5 rounded-md hover:bg-[var(--hover-1)] text-[var(--text-primary)]/40 hover:text-[var(--text-primary)]/60 cursor-pointer transition-colors"
-          >
-            <X size={14} />
-          </span>
-        ) : (
-          <ChevronDown
-            size={16}
-            className={`text-[var(--text-primary)]/40 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
-          />
-        )}
-      </button>
-
-      {open && (
-        <div
-          className={`
-            absolute z-[100] min-w-[200px] w-max bg-[var(--bg-card)] border border-[var(--border-color)]
-            rounded-xl overflow-hidden
-            ${openUp ? 'bottom-full mb-2' : 'top-full mt-2'}
-            ${alignRight ? 'right-0' : 'left-0'}
-          `}
-          style={{ boxShadow: 'var(--shadow-lg)' }}
-        >
-          <div className="py-1.5 max-h-[300px] overflow-y-auto">
-            <button
-              type="button"
-              onClick={() => {
-                onChange('');
-                setOpen(false);
-              }}
-              className={`w-full flex items-center gap-3 px-4 py-3 text-left text-base transition-colors ${
-                !value
-                  ? 'bg-[var(--accent-soft)] text-[var(--text-primary)]'
-                  : 'text-[var(--text-primary)]/60 hover:bg-[var(--hover-1)]'
-              }`}
-            >
-              {!value
-                ? <Check size={16} className="text-[var(--accent)] flex-shrink-0" />
-                : <span className="w-4 flex-shrink-0" />}
-              <span>{placeholder}</span>
-            </button>
-
-            <div className="h-px bg-[var(--hover-2)] mx-3 my-1" />
-
-            {options.map(opt => {
-              const active = opt.value === value;
-
-              return (
-                <button
-                  type="button"
-                  key={opt.value}
-                  onClick={() => {
-                    onChange(opt.value);
-                    setOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-3 px-4 py-3 text-left text-base transition-colors ${
-                    active
-                      ? 'bg-[var(--accent-soft)] text-[var(--text-primary)]'
-                      : 'text-[var(--text-primary)]/70 hover:bg-[var(--hover-1)]'
-                  }`}
-                >
-                  {active
-                    ? <Check size={16} className="text-[var(--accent)] flex-shrink-0" />
-                    : <span className="w-4 flex-shrink-0" />}
-                  <span className="flex items-center gap-2.5">
-                    {opt.dot && <span className={`w-2.5 h-2.5 rounded-full ${opt.dot}`} />}
-                    {opt.icon}
-                    {opt.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 // ─── Active Filters ────
 
 function ActiveFilters({
@@ -235,29 +87,12 @@ function ActiveFilters({
       </span>
 
       {category && catInfo && (
-        <span className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg ${catInfo.bg} border border-[var(--border-color)] text-base ${catInfo.color}`}>
-          <catInfo.icon size={14} />
-          {catInfo.label}
-          <span
-            onClick={onClearCategory}
-            className="ml-0.5 p-0.5 rounded hover:bg-[var(--hover-1)] text-[var(--text-primary)]/40 hover:text-[var(--text-primary)]/60 cursor-pointer transition-colors"
-          >
-            <X size={12} />
-          </span>
-        </span>
+        <FilterTag label={catInfo.label} icon={<catInfo.icon size={14} className={catInfo.color} />}
+          onRemove={onClearCategory} />
       )}
-
       {status && sInfo && (
-        <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--hover-2)] border border-[var(--border-color)] text-base text-[var(--text-primary)]/80">
-          <span className={`w-2.5 h-2.5 rounded-full ${sInfo.dot}`} />
-          {sInfo.label}
-          <span
-            onClick={onClearStatus}
-            className="ml-0.5 p-0.5 rounded hover:bg-[var(--hover-1)] text-[var(--text-primary)]/40 hover:text-[var(--text-primary)]/60 cursor-pointer transition-colors"
-          >
-            <X size={12} />
-          </span>
-        </span>
+        <FilterTag label={sInfo.label} icon={<span className={`size-2 rounded-full ${sInfo.dot}`} />}
+          onRemove={onClearStatus} />
       )}
 
       <button
@@ -599,7 +434,7 @@ const filteredProducts = products;
           )}
         </div>
 
-        <FilterDropdown
+        <FilterDropdown label="Категория"
           value={filterCategory}
           onChange={v => {
             setFilterCategory(v);
@@ -610,7 +445,7 @@ const filteredProducts = products;
           icon={<Package size={16} />}
         />
 
-        <FilterDropdown
+        <FilterDropdown label="Статус"
           value={filterStatus}
           onChange={v => {
             setFilterStatus(v);

@@ -89,7 +89,7 @@ export function AuthorSelect({
   const dropdown = open
     ? createPortal(
         <div
-          ref={dropdownRef}
+          data-menu="portal" ref={dropdownRef}
           style={dropdownStyle}
           className="overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-[var(--shadow-lg)]"
         >
@@ -136,7 +136,7 @@ export function AuthorSelect({
                   option.email;
 
                 return (
-                  <button
+                  <button data-selected={option.id === value}
                     key={option.id}
                     type="button"
                     onClick={() => {
@@ -174,7 +174,7 @@ export function AuthorSelect({
 
   return (
     <>
-      <button
+      <button data-control aria-expanded={open}
         ref={triggerRef}
         type="button"
         onClick={() => setOpen((prev) => !prev)}

@@ -87,21 +87,15 @@ export const attachmentsApi = {
   await api.delete(`/api/v1/attachments/${attachmentId}`);
 },
 
+  async getFileUrl(id: string): Promise<string> {
+    const { download_url } = await this.getPresignedDownloadUrl(id);
+    return download_url.replace(/^http:\/\/(minio|maildev):9000\//, 'http://localhost:9900/');
+  },
+
   // Полный процесс скачивания
   async downloadAttachment(attachmentId: string): Promise<void> {
     try {
-      // Шаг 1: Получить presigned URL для скачивания
-      const { download_url, storage_key } = await this.getPresignedDownloadUrl(attachmentId);
-
-      // Шаг 2: ЗАМЕНЯЕМ URL (так же как и при загрузке)
-      let fixedDownloadUrl = download_url;
-      if (fixedDownloadUrl.includes('http://minio:9000')) {
-        fixedDownloadUrl = fixedDownloadUrl.replace('http://minio:9000', 'http://localhost:9900');
-      }
-      if (fixedDownloadUrl.includes('http://maildev:9000')) {
-        fixedDownloadUrl = fixedDownloadUrl.replace('http://maildev:9000', 'http://localhost:9900');
-      }
-
+      const fixedDownloadUrl = await this.getFileUrl(attachmentId);
 
       // Шаг 3: Скачать файл по исправленному URL
       const response = await fetch(fixedDownloadUrl);

@@ -295,7 +295,7 @@ export function useProjectDetailModel() {
     try {
       await projectsApi.archive(id);
 
-      toast({ title: 'Проект архивирован' });
+      toast({ variant: 'success', title: 'Проект архивирован' });
 
       setShowArchiveModal(false);
       await loadProject(true);
@@ -321,6 +321,7 @@ export function useProjectDetailModel() {
       }
 
       toast({
+        variant: 'success',
         title: 'Участники добавлены',
         description: `Добавлено: ${selectedUsers.size}`,
       });

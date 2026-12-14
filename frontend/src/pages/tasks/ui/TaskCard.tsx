@@ -1,13 +1,16 @@
 import { memo } from 'react';
-import { CalendarDays, Eye, FolderOpen, Milestone, Paperclip, Plus, Ticket } from 'lucide-react';
+import { UserRound, Plus } from 'lucide-react';
+import { TaskOrigin } from './TaskOrigin';
+import { CardActions, CardLinks } from './CardActions';
+import './taskCard.css';
 import { parentIdOf } from '../lib/taskHierarchy';
 import { overdue, fmtTaskDue } from '../lib/taskUtils';
 import type { TCardProps } from '../model/types';
-import { PriBadge, ComplexityBadge, Ava } from './TaskBadges';
-import { TaskRelations } from './TaskRelations';
+import { Ava, PriBadge } from './TaskBadges';
+
 
 export const TCard = memo(function TCard({
-  task: t, umap, dragging, highlighted, onDS, onDE, onView, onCreateSubtask,
+  task: t, visible, umap, dragging, highlighted, onDS, onDE, onView, onMove, onCreateSubtask,
 }: TCardProps) {
   const assignee = t.assignee_id ? umap.get(t.assignee_id) : null;
   const name = assignee?.full_name || assignee?.username || assignee?.email;
@@ -24,61 +27,44 @@ export const TCard = memo(function TCard({
       }}
       draggable
       onDragStart={event => {
+        event.dataTransfer.setData('application/x-task-id', t.id);
         event.dataTransfer.effectAllowed = 'move';
         onDS(t.id, t.status);
       }}
       onDragEnd={onDE}
       onClick={() => onView(t)}
-      className={`group relative flex cursor-pointer flex-col gap-2.5 rounded-lg border bg-[var(--bg-card)] px-3.5 py-3
-        text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:shadow-sm focus-visible:outline-2
-        ${highlighted ? 'border-emerald-500' : 'border-[var(--border-color)]'}
-        ${dragging ? 'z-50 opacity-40' : ''}`}
+      className="kanban-task"
+      data-priority={t.priority}
+      data-moving={dragging}
+      data-moved={highlighted}
     >
-      <div className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-        <span className="min-w-0 truncate font-mono" title={t.number}>#{t.number}</span>
-        {highlighted && <span className="font-semibold text-emerald-700 dark:text-emerald-400">Перенесено</span>}
-        <button
-          type="button"
-          onClick={event => {
-            event.stopPropagation();
-            onCreateSubtask(t);
-          }}
-          title="Создать подзадачу"
-          aria-label="Создать подзадачу"
-          className="-my-1 -mr-1 ml-auto rounded p-1 hover:bg-[var(--hover-3)] hover:text-[var(--text-primary)]"
-        >
-          <Plus className="size-4" />
-        </button>
+      <div className="kc-head">
+        <span className="kc-number" title={'#' + t.number} aria-label={'#' + t.number}>
+          {highlighted ? 'Перенесено' : '#' + t.number}
+        </span>
+        <button type="button" className="kc-move" title="Создать подзадачу" aria-label="Создать подзадачу"
+          onClick={e => { e.stopPropagation(); onCreateSubtask(t); }}><Plus size={15}/>Подзадача</button>
       </div>
-
-      <h4 className="line-clamp-2 break-words text-base font-bold leading-snug">{t.title}</h4>
-
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[var(--text-secondary)]">
-        <PriBadge p={t.priority} />
-        {t.story_points != null && <ComplexityBadge v={t.story_points} />}
+      <h4 title={t.title}>{t.title}</h4>
+      <TaskOrigin task={t}/>
+      <div className="kc-meta">
+        <PriBadge p={t.priority}/>
+        {t.story_points != null && <span title="Сложность">{t.story_points} SP</span>}
         {t.due_date && (
-          <span title={t.due_date} className={`ml-auto inline-flex items-center gap-1 tabular-nums ${overdueTask ? 'font-bold text-red-700 dark:text-red-300' : ''}`}>
-            <CalendarDays className="size-3.5" />{due}
+          <span className="kc-due" data-late={overdueTask} title={due + ' · ' + t.due_date}>
+            {overdueTask ? 'Просрочено ' : due === 'Завершена с опозданием' ? '' : 'Срок · '}{due.replace(' дн. просрочено', ' дн.').replace('Завершена с опозданием','Опоздание')}
           </span>
         )}
       </div>
-
-      <TaskRelations task={t} onView={onView} />
-
-      <div className="flex items-center justify-between gap-2 border-t border-[var(--border-color)] pt-2.5 text-xs text-[var(--text-secondary)]">
-        {assignee ? (
-          <div className="flex min-w-0 items-center gap-1.5" title={name}>
-            <Ava name={name} url={assignee.avatar_url} sz="xs" />
-            <span className="truncate">{name}</span>
-          </div>
-        ) : <span>Без исполнителя</span>}
-        <div className="flex shrink-0 items-center gap-2">
-          {!!t.attachments?.length && <span className="inline-flex items-center gap-1" title="Вложения"><Paperclip className="size-3.5" />{t.attachments.length}</span>}
-          {t.ticket_id && <Ticket className="size-3.5" aria-label="Заявка" />}
-          {t.project_id && <FolderOpen className="size-3.5" aria-label="Проект" />}
-          {t.stage_id && <Milestone className="size-3.5" aria-label="Этап" />}
-          {t.reviewer_id && <Eye className="size-3.5" aria-label="Назначен проверяющий" />}
+      {(parentIdOf(t) || !!t.subtasks?.length || !!(t.relatedTasks ?? t.related_tasks)?.length) && (
+        <CardLinks task={t} onView={onView}/>
+      )}
+      <div className="kc-foot">
+        <div className="kc-person" aria-label={name || 'Без исполнителя'} title={name || 'Без исполнителя'}>
+          {assignee ? <Ava name={name} url={assignee.avatar_url} sz="xs"/> : <UserRound size={15}/>}
+          <span>{name || 'Не назначен'}</span>
         </div>
+        <CardActions task={t} onMove={onMove} visible={visible}/>
       </div>
     </div>
   );

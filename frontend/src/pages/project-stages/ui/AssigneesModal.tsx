@@ -60,7 +60,7 @@ export function AssigneesModal({ open, users, selectedIds, currentUserId, saving
       <motion.div
         initial={{ opacity: 0, scale: 0.97, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }}
         role="dialog" aria-modal="true" aria-label="Назначение исполнителей"
-        className="relative w-full max-w-[560px] max-h-[85vh] flex flex-col rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] overflow-hidden"
+        className="relative w-full max-w-[560px] max-h-[85vh] flex flex-col rounded-2xl border border-[var(--border-color)] bg-[var(--bg-primary)] overflow-hidden"
         style={{ boxShadow: 'var(--shadow-lg)' }}
       >
         <div className="flex items-center justify-between gap-4 px-6 py-5 border-b border-[var(--border-color)]">
@@ -129,7 +129,7 @@ export function AssigneesModal({ open, users, selectedIds, currentUserId, saving
             <button onClick={onClose} disabled={saving} className="px-4 py-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--hover-2)] text-sm text-[var(--text-secondary)] hover:bg-[var(--hover-3)]">
               Отмена
             </button>
-            <ActionButton onClick={submit} disabled={saving || !changed} className="px-5 py-2.5 text-sm font-semibold">
+            <ActionButton variant="save" onClick={submit} disabled={saving || !changed}>
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
               {saving ? 'Сохранение...' : 'Сохранить'}
             </ActionButton>

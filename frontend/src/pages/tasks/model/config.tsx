@@ -1,5 +1,5 @@
 import React from 'react';
-import { Circle, Timer, Eye, Flag, AlertCircle, CheckCircle2, Ban, RotateCcw, Zap } from 'lucide-react';
+import { Circle, Timer, Eye, AlertCircle, CheckCircle2, Ban, RotateCcw } from 'lucide-react';
 import type { TaskStatus, TaskPriority } from '@/entities/types';
 
 /* ───────────────── constants ───────────────── */
@@ -32,18 +32,7 @@ export const ST_LABEL: Record<TaskStatus, string> = {
   cancelled: 'Отменено',
 };
 
-export const TRANSITIONS: Record<TaskStatus, TaskStatus[]> = {
-  backlog: ['todo', 'cancelled'],
-  todo: ['backlog', 'in_progress', 'paused', 'blocked', 'to_review', 'to_fix', 'to_test', 'done', 'cancelled'],
-  in_progress: ['backlog', 'todo', 'paused', 'blocked', 'to_review', 'to_fix', 'to_test', 'done', 'cancelled'],
-  paused: ['backlog', 'todo', 'in_progress', 'blocked', 'cancelled'],
-  blocked: ['backlog', 'todo', 'in_progress', 'paused', 'cancelled'],
-  to_review: ['backlog', 'todo', 'in_progress', 'paused', 'to_fix', 'to_test', 'done', 'cancelled'],
-  to_fix: ['backlog', 'todo', 'in_progress', 'to_review', 'to_test', 'done', 'cancelled'],
-  to_test: ['backlog', 'todo', 'in_progress', 'to_review', 'to_fix', 'done', 'cancelled'],
-  done: ['backlog', 'todo', 'in_progress', 'paused', 'to_review', 'to_fix', 'to_test', 'cancelled'],
-  cancelled: ['backlog', 'todo', 'in_progress', 'paused', 'to_review', 'to_fix', 'to_test', 'done']
-};
+export { TRANSITIONS } from './moveRoute';
 
 export const ASSIGN_OK: Set<TaskStatus> = new Set([
   'backlog', 'todo', 'in_progress', 'paused', 'blocked', 'to_review', 'to_fix', 'to_test',
@@ -71,13 +60,6 @@ export const CM: Record<string, {
   done: { icon: CheckCircle2, tc: 'text-emerald-500', dot: 'bg-emerald-500', brd: 'border-emerald-500/30', chip: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20', empty: 'Пусто' },
   cancelled: { icon: RotateCcw, tc: 'text-[var(--text-primary)]/40', dot: 'bg-gray-500/60', brd: 'border-[var(--border-color)]', chip: 'bg-[var(--hover-2)] text-[var(--text-primary)]/40 border-[var(--border-color)]', empty: 'Пусто' },
   review: { icon: Eye, tc: 'text-violet-500', dot: 'bg-violet-500', brd: 'border-violet-500/30', chip: 'bg-violet-500/10 text-violet-500 border-violet-500/20', empty: 'Пусто' },
-};
-
-export const PM: Record<TaskPriority, { c: string; bg: string; brd: string; dot: string; icon: React.ReactNode }> = {
-  low: { c: 'text-emerald-500', bg: 'bg-emerald-500/10', brd: 'border-emerald-500/20', dot: 'bg-emerald-500', icon: <Flag className="w-3.5 h-3.5" /> },
-  medium: { c: 'text-yellow-500', bg: 'bg-yellow-500/10', brd: 'border-yellow-500/20', dot: 'bg-yellow-500', icon: <Flag className="w-3.5 h-3.5" /> },
-  high: { c: 'text-orange-500', bg: 'bg-orange-500/10', brd: 'border-orange-500/20', dot: 'bg-orange-500', icon: <Flag className="w-3.5 h-3.5" /> },
-  critical: { c: 'text-red-500', bg: 'bg-red-500/10', brd: 'border-red-500/20', dot: 'bg-red-500', icon: <Zap className="w-3.5 h-3.5" /> },
 };
 
 export const INP =

@@ -61,7 +61,7 @@
 .cp-row span { margin-left: auto; color: var(--text-primary); }
 .cp-row:hover, .cp-parent:hover { color: var(--text-primary); text-decoration: underline; }
 .cp-list > :first-child { flex-wrap: wrap; gap: 12px; }
-@container (max-width: 760px) {
+@container (max-width: 720px) {
   .cp-detail .pd-tabs svg { display: none; }
 }
 @container (max-width: 640px) {
@@ -71,7 +71,7 @@
 }
 @container (max-width: 475px) {
   .cp-detail .pd-shortcuts > * { padding: 0 8px; gap: 4px; }
-  .cp-detail .pd-shortcuts svg { display: none; }
+  .cp-detail .pd-shortcuts > button svg, .cp-detail .pd-shortcuts .btn-action__content > svg { display: none; }
   .cp-detail .pd-shortcuts .pd-create { flex-basis: 100%; }
   .cp-detail .pd-shortcuts .pd-create svg { display: block; }
 }

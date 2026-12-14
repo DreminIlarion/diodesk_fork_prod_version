@@ -1,3 +1,4 @@
+import { handleOptionKey } from '../lib/optionKeys';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import React from 'react';
 import { createPortal } from 'react-dom';
@@ -22,7 +23,8 @@ export function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabl
   const tRef = useRef<HTMLDivElement>(null);
   const dRef = useRef<HTMLDivElement>(null);
   const iRef = useRef<HTMLInputElement>(null);
-  const dbRef = useRef<ReturnType<typeof setTimeout>>();
+  const requestId = useRef(0);
+  const [failed, setFailed] = useState(false);
   const pos = useDDPos(tRef, open, wide);
 
   useEffect(() => {
@@ -35,44 +37,74 @@ export function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabl
   }, [open]);
 
   const doLoad = useCallback(async (search: string, page: number, append = false) => {
+    const id = ++requestId.current;
+    setFailed(false);
     append ? setLdMore(true) : setLd(true);
     try {
       const r = await loadFn(search, page);
-      setOpts((prev) => (append ? [...prev, ...r.items] : r.items));
+      if (id !== requestId.current) return;
+      setOpts(prev => append ? [...prev, ...r.items] : r.items);
       setMore(r.hasNext);
       setPg(page);
+    } catch {
+      if (id === requestId.current) setFailed(true);
     } finally {
-      setLd(false);
-      setLdMore(false);
+      if (id === requestId.current) {
+        setLd(false);
+        setLdMore(false);
+      }
     }
   }, [loadFn]);
 
   useEffect(() => {
-    if (!open) return;
-    doLoad('', 1);
-    setTimeout(() => iRef.current?.focus(), 50);
-  }, [open, doLoad]);
+    if (!open) {
+      setQ('');
+      return;
+    }
+    iRef.current?.focus();
+  }, [open]);
 
   useEffect(() => {
-    if (!open) { setQ(''); return; }
-    if (dbRef.current) clearTimeout(dbRef.current);
-    dbRef.current = setTimeout(() => doLoad(q, 1), 300);
-    return () => { if (dbRef.current) clearTimeout(dbRef.current); };
+    if (!open) return;
+    setLd(true);
+    setFailed(false);
+    setOpts([]);
+    setMore(false);
+    const timer = setTimeout(() => void doLoad(q, 1), q ? 300 : 0);
+    return () => {
+      clearTimeout(timer);
+      requestId.current++;
+    };
   }, [q, open, doLoad]);
 
+  const selected = useRef<DDOpt | undefined>(undefined);
   useEffect(() => {
-    if (!value) { setSelLbl(''); return; }
-    const f = opts.find((o) => o.value === value);
-    if (f) { setSelLbl(f.label); return; }
-    loadFn('', 1).then((r) => {
-      const x = r.items.find((o) => o.value === value);
-      setSelLbl(x ? x.label : '…');
-    }).catch(() => setSelLbl('…'));
+    if (!value) {
+      selected.current = undefined;
+      setSelLbl('');
+      return;
+    }
+    const match = opts.find(option => option.value === value);
+    if (match) selected.current = match;
+    if (selected.current?.value === value) {
+      setSelLbl(selected.current.label);
+      return;
+    }
+    let cancelled = false;
+    loadFn('', 1).then(result => {
+      if (cancelled) return;
+      selected.current = result.items.find(option => option.value === value);
+      setSelLbl(selected.current?.label ?? '…');
+    }).catch(() => { if (!cancelled) setSelLbl('…'); });
+    return () => { cancelled = true; };
   }, [value, opts, loadFn]);
 
   const dd = open
     ? createPortal(
-      <div ref={dRef} style={pos} className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl shadow-xl overflow-hidden">
+      <div data-menu="portal" onKeyDown={event => handleOptionKey(event, () => {
+        setOpen(false);
+        tRef.current?.querySelector<HTMLElement>('[data-control]')?.focus();
+      })} ref={dRef} style={pos} className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl shadow-xl overflow-hidden">
         <div className="p-2 border-b border-[var(--border-color)]">
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--text-primary)]/30" />
@@ -81,16 +113,19 @@ export function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabl
           </div>
         </div>
         <div className="overflow-y-auto max-h-[280px] p-1">
-          <div role="button" tabIndex={0} onClick={() => { onChange(''); setOpen(false); }}
+          <div data-selected={!value} role="button" tabIndex={0} onClick={() => { onChange(''); setOpen(false); }}
             className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm cursor-pointer ${!value ? 'bg-[var(--accent)]/10 text-[var(--accent)] font-medium' : 'hover:bg-[var(--hover-2)] text-[var(--text-primary)]/60'
               }`}>
             <span>—</span><span className="flex-1">Не выбрано</span>
             {!value && <Check className="w-4 h-4 text-[var(--accent)]" />}
           </div>
           {ld && <div className="flex justify-center py-4"><Loader2 className="w-5 h-5 animate-spin text-[var(--text-primary)]/30" /></div>}
-          {!ld && opts.length === 0 && <div className="px-3 py-4 text-center text-sm text-[var(--text-primary)]/40">{q ? 'Не найдено' : 'Нет данных'}</div>}
+           {failed && <button type="button" className="w-full" onClick={() => void doLoad(q, opts.length ? pg + 1 : 1, !!opts.length)}>
+            Ошибка загрузки · Повторить
+          </button>}
+          {!failed && !ld && opts.length === 0 && <div className="px-3 py-4 text-center text-sm text-[var(--text-primary)]/40">{q ? 'Не найдено' : 'Нет данных'}</div>}
           {!ld && opts.map((o) => (
-            <div key={o.value} role="button" tabIndex={0} onClick={() => { onChange(o.value); setSelLbl(o.label); setOpen(false); }}
+            <div data-selected={o.value === value} key={o.value} role="button" tabIndex={0} onClick={() => { selected.current = o; onChange(o.value); setSelLbl(o.label); setOpen(false); }}
               className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm cursor-pointer ${o.value === value
                 ? 'bg-[var(--accent)]/10 text-[var(--accent)] font-medium'
                 : o.isMe
@@ -115,7 +150,7 @@ export function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabl
               {o.value === value && <Check className="w-4 h-4 text-[var(--accent)] shrink-0" />}
             </div>
           ))}
-          {!ld && more && (
+          {!failed && !ld && more && (
             <div role="button" tabIndex={0} onClick={() => !ldMore && doLoad(q, pg + 1, true)}
               className="flex items-center justify-center gap-1.5 py-2 text-sm text-[var(--text-primary)]/50 hover:bg-[var(--hover-2)] hover:text-[var(--text-primary)] rounded-lg cursor-pointer transition-colors">
               {ldMore ? <Loader2 className="w-4 h-4 animate-spin" /> : <ChevronDown className="w-4 h-4" />} Ещё
@@ -129,15 +164,28 @@ export function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabl
 
   return (
     <div ref={tRef} className="relative w-full">
-      <div role="button" tabIndex={disabled ? -1 : 0} onClick={() => !disabled && setOpen((v) => !v)}
+      <div data-control aria-expanded={open} aria-disabled={disabled} role="button" tabIndex={disabled ? -1 : 0}
+        onKeyDown={event => {
+          if (disabled) return;
+          if (event.key === 'Escape') setOpen(false);
+          if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            if (!open) setOpen(true);
+            else dRef.current?.querySelector<HTMLElement>('[role="button"]')?.focus();
+          }
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            (event.target as HTMLElement).click();
+          }
+        }} onClick={() => !disabled && setOpen((v) => !v)}
         className={`w-full flex items-center gap-2 px-3 py-2.5 bg-[var(--hover-2)] border rounded-xl text-sm text-left select-none transition-all ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-[var(--hover-3)]'
           } ${open ? 'border-[var(--accent)]/50 ring-1 ring-[var(--accent-ring)]' : 'border-[var(--border-color)]'}`}>
         {LI && <LI className="w-4 h-4 text-[var(--text-primary)]/40 shrink-0" />}
         <span className={`flex-1 truncate ${selLbl ? 'text-[var(--text-primary)] font-medium' : 'text-[var(--text-primary)]/40'}`}>
           {selLbl || placeholder || '—'}
         </span>
-        {value && (
-          <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); onChange(''); setSelLbl(''); setOpen(false); }}
+        {!disabled && value && (
+          <span role="button" aria-label="Очистить выбор" tabIndex={0} onClick={(e) => { e.stopPropagation(); onChange(''); setSelLbl(''); setOpen(false); }}
             className="p-1 rounded text-[var(--text-primary)]/30 hover:text-[var(--text-primary)] hover:bg-[var(--hover-3)] shrink-0">
             <X className="w-3.5 h-3.5" />
           </span>

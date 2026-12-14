@@ -1,3 +1,4 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { FileText, Clock, Edit, Trash2, Plus, Loader2, Calendar, Hash, RefreshCcw,
   AlertTriangle, ChevronUp, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { useContractsTabModel } from '../model/useContractsTabModel';
@@ -73,14 +74,13 @@ export function ContractList({ model }: { model: ReturnType<typeof useContractsT
               Добавьте договор, чтобы сохранить сроки, сумму и условия обслуживания.
             </p>
             {!showForm && (
-              <button
+              <ActionButton
                 type="button"
-                onClick={startCreate}
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white transition-all hover:brightness-110"
+                onClick={startCreate} className="mt-5"
               >
                 <Plus size={16} />
                 Добавить договор
-              </button>
+              </ActionButton>
             )}
           </div>
         ) : (

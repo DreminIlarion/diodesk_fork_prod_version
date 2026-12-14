@@ -1,3 +1,4 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { Phone, Mail, MessageSquare, Loader2, CheckCircle2, UserPlus, Globe } from 'lucide-react';
 import type { useContactsTabModel } from '../model/useContactsTabModel';
 import { inputCls, inputWithIconCls } from '../model/config';
@@ -217,7 +218,7 @@ export function ContactsList({ model }: { model: ReturnType<typeof useContactsTa
           Отмена
         </button>
 
-        <button
+        <ActionButton variant="save"
           type="button"
           onClick={handleSave}
           disabled={
@@ -225,21 +226,7 @@ export function ContactsList({ model }: { model: ReturnType<typeof useContactsTa
             (!form.last_name.trim() &&
               !form.first_name.trim() &&
               !form.middle_name.trim())
-          }
-          className="
-            min-w-[135px]
-            flex items-center justify-center gap-2
-            px-5 py-2.5
-            rounded-xl
-            bg-[var(--accent)]
-            hover:bg-[var(--accent)]/90
-            text-white
-            text-sm font-medium
-            transition-colors
-            disabled:opacity-40
-            disabled:cursor-not-allowed
-            shadow-md
-          "
+          } className="min-w-[135px]"
         >
           {saving ? (
             <Loader2 size={16} className="animate-spin" />
@@ -252,7 +239,7 @@ export function ContactsList({ model }: { model: ReturnType<typeof useContactsTa
             : editingPerson
               ? 'Сохранить изменения'
               : 'Сохранить'}
-        </button>
+        </ActionButton>
       </div>
     </div>
   );

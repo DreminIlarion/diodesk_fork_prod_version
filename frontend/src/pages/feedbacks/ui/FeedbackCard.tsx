@@ -50,7 +50,7 @@ export function FeedbackCard({
         rounded-2xl
         border border-[var(--border-color)]
         bg-[var(--bg-card)]
-        p-6
+        min-w-0 p-4 sm:p-5
         shadow-sm
         transition-colors
         hover:border-[var(--border-hover)]
@@ -66,7 +66,7 @@ export function FeedbackCard({
               className="h-11 w-11 shrink-0 rounded-full object-cover"
             />
           ) : (
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-sm font-semibold text-white">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--hover-3)] text-sm font-semibold text-[var(--text-primary)]">
               {initials(authorName)}
             </div>
           )}
@@ -76,7 +76,7 @@ export function FeedbackCard({
               {authorName}
             </p>
 
-            <p className="mt-1 flex items-center gap-1.5 text-sm text-[var(--text-primary)]/40">
+            <p className="mt-1 flex items-center gap-1.5 text-sm text-[var(--text-muted)]">
               <Calendar className="h-3.5 w-3.5" />
               {fmtDate(feedback.created_at)}
             </p>
@@ -107,20 +107,20 @@ export function FeedbackCard({
       </div>
 
       {/* RATING */}
-      <div className="mt-6 flex flex-wrap items-center gap-3">
+      <div className="mt-4 flex flex-wrap items-center gap-3">
         <StarRating
           value={feedback.rating}
           readonly
           size="md"
         />
 
-        <span className="text-sm font-medium text-[var(--text-primary)]/60">
+        <span className="text-sm font-medium text-emerald-600 dark:text-emerald-400">
           {RATING_LABELS[feedback.rating]}
         </span>
       </div>
 
       {/* COMMENT */}
-      <div className="mt-4 flex-1">
+      <div className="mt-3 flex-1">
         {feedback.comment ? (
           <p className="whitespace-pre-wrap break-words text-base leading-7 text-[var(--text-primary)]/75">
             {feedback.comment}
@@ -133,15 +133,15 @@ export function FeedbackCard({
       </div>
 
       {/* TICKET */}
-      <div className="mt-6 border-t border-[var(--border-color)] pt-4">
+      <div className="mt-4 border-t border-[var(--border-color)] pt-4">
         {ticket ? (
           <Link
             to={`/tickets/${ticket.number}`}
-            className="group/link flex items-center gap-2 text-sm text-[var(--text-primary)]/55 hover:text-[var(--accent)]"
+            className="group/link flex items-center gap-2 text-sm text-[var(--text-primary)]/75 hover:text-[var(--accent)]"
           >
             <Ticket className="h-4 w-4 shrink-0" />
 
-            <span className="shrink-0 font-mono">
+            <span className="shrink-0 font-medium">
               #{ticket.number}
             </span>
 

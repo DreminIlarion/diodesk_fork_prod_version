@@ -6,7 +6,7 @@ import { useToast } from '@/shared/ui/use-toast';
 import type { TaskStatus, SimpleUser, CounterpartyCustomer } from '@/entities/types';
 import { type TaskViewItem, type AttachmentPreviewItem, type DDOpt } from './types';
 import { CM, ASSIGN_OK, EDIT_OK, TRANSITIONS, ST_LABEL } from './config';
-import { getTaskTicketPath, getTaskTicketNumber, getTaskTags, apiErr } from '../lib/taskUtils';
+import { getTaskTags, apiErr } from '../lib/taskUtils';
 import { statusErr } from '../lib/helpers';
 
 export function useDetailModel({
@@ -111,8 +111,9 @@ export function useDetailModel({
 
   const allowed = TRANSITIONS[t.status];
 
-  const ticketPath = getTaskTicketPath(t);
-  const ticketNo = getTaskTicketNumber(t);
+  const ticketNo = t.ticket_number?.trim();
+  const ticketPath = ticketNo ? `/tickets/${encodeURIComponent(ticketNo)}` : null;
+  const [projectName, setProjectName] = useState(t.project_name);
 
   const tags = getTaskTags(t);
 
@@ -137,17 +138,18 @@ export function useDetailModel({
   const [stageName, setStageName] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!t.stage_id || !t.project_id) { setStageName(null); return; }
+    if (!t.project_id || (!t.stage_id && t.project_name)) { setStageName(null); return; }
     let cancelled = false;
     projectsApi.getById(t.project_id)
       .then(proj => {
         if (cancelled) return;
+        setProjectName(proj.name);
         const stage = (proj.stages ?? []).find(s => s.id === t.stage_id);
         setStageName(stage?.name ?? null);
       })
       .catch(() => { if (!cancelled) setStageName(null); });
     return () => { cancelled = true; };
-  }, [t.stage_id, t.project_id]);
+  }, [t.stage_id, t.project_id, t.project_name]);
 
 
 
@@ -240,7 +242,7 @@ export function useDetailModel({
 
   return {
     t, cm, ticketPath, ticketNo, canEdit, onEdit,
-    attachments, setPreviewItem, tags, onNeedCreateSubtask, stageName,
+    attachments, setPreviewItem, tags, onNeedCreateSubtask, stageName, projectName,
     assignee, umap, allowed, setShowSt, busy, showSt, chSt, canAssign, assignSectionRef,
     showAssign, setShowAssign, setShowRR, revealExpandedSection, aId, setAId, uOpts,
     act, canRR, users, reviewSectionRef, showRR, rvId, setRvId, rvOpts, canReview,

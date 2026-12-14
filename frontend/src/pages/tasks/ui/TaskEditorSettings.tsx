@@ -1,6 +1,8 @@
+import './taskPriority.css';
+import { DateField } from '@/shared/ui/DateField';
 import { ArrowRight, FolderOpen, Milestone, Ticket, UserCheck } from 'lucide-react';
 import type { useTaskEditorModel } from '../model/useTaskEditorModel';
-import { INP, STAGE_STATUS_LABEL, PRI_LIST, PM, SP_SERIES, ST_LABEL } from '../model/config';
+import { INP, STAGE_STATUS_LABEL, PRI_LIST, SP_SERIES, ST_LABEL } from '../model/config';
 import { AsyncDD } from './AsyncDD';
 import { SelectDD } from './SelectDD';
 
@@ -194,13 +196,9 @@ export function TaskEditorSettings({ model }: { model: ReturnType<typeof useTask
           <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Приоритет</label>
           <div className="grid grid-cols-2 gap-2">
             {PRI_LIST.map((p) => {
-              const m = PM[p.value];
               return (
                 <button type="button" aria-pressed={pri === p.value} key={p.value} onClick={() => setPri(p.value)}
-                  className={`flex items-center gap-1.5 px-3 py-2.5 rounded-lg text-sm font-medium border transition-all ${pri === p.value ? `${m.bg} text-[var(--text-primary)] ${m.brd} font-bold` : 'bg-[var(--hover-1)] text-[var(--text-secondary)] border-[var(--border-color)] hover:bg-[var(--hover-2)]'
-                    }`}>
-                  <span className={`w-2 h-2 rounded-full ${m.dot}`} />{p.label}
-                </button>
+                  className="task-priority" data-priority={p.value}>{p.label}</button>
               );
             })}
           </div>
@@ -244,7 +242,8 @@ export function TaskEditorSettings({ model }: { model: ReturnType<typeof useTask
           </div>
           <div>
             <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Срок</label>
-            <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={INP + " min-w-0"} />
+            <DateField label="Срок выполнения" value={dueDate}
+                  onChange={date => setDueDate(date)} />
           </div>
         </div>
       </div>

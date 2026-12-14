@@ -1,3 +1,4 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Loader2, X, Check, Pencil } from 'lucide-react';
@@ -119,7 +120,7 @@ export function ProjectEditModal({
         updatePayload as Parameters<typeof projectsApi.update>[1],
       );
 
-      toast({ title: 'Проект обновлён' });
+      toast({ variant: 'success', title: 'Проект обновлён' });
       await onSaved();
     } catch (error: any) {
       toast({
@@ -260,11 +261,10 @@ export function ProjectEditModal({
             Отмена
           </button>
 
-          <button
+          <ActionButton variant="save"
             type="button"
             onClick={submit}
             disabled={saving || !name.trim()}
-            className="flex items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
           >
             {saving ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -272,7 +272,7 @@ export function ProjectEditModal({
               <Check className="w-4 h-4" />
             )}
             Сохранить
-          </button>
+          </ActionButton>
         </div>
       </div>
     </div>,

@@ -1,3 +1,4 @@
+import { ActionButton, ActionLink } from '@/shared/ui/ActionButton';
 import { Link } from 'react-router-dom';
 import { Users, FileText, Clock, Plus, CheckCircle2, UserPlus, Ticket, History, ChevronRight, FolderOpen } from 'lucide-react';
 import { CounterpartyOverview } from './CounterpartyOverview';
@@ -66,13 +67,12 @@ export function CounterpartyTabs({ model }: { model: ReturnType<typeof useCounte
               )}
             </h2>
 
-            <Link
+            <ActionLink
               to={`/projects/new?counterparty_id=${id}`}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[var(--accent)] text-white text-base font-medium shadow-md hover:bg-[var(--accent-light)] transition-colors"
             >
               <Plus size={16} />
               Создать
-            </Link>
+            </ActionLink>
           </div>
 
           <div className="p-6">
@@ -92,13 +92,12 @@ export function CounterpartyTabs({ model }: { model: ReturnType<typeof useCounte
                   связанных проектов
                 </p>
 
-                <Link
+                <ActionLink
                   to={`/projects/new?counterparty_id=${id}`}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--accent)] text-white text-base font-medium transition-colors"
                 >
                   <Plus size={16} />
                   Создать проект
-                </Link>
+                </ActionLink>
               </div>
             ) : (
               <div className="divide-y divide-[var(--border-color)]">
@@ -188,15 +187,14 @@ export function CounterpartyTabs({ model }: { model: ReturnType<typeof useCounte
               )}
             </h2>
 
-            <button
+            <ActionButton
               onClick={() =>
                 navigate('/invitations')
               }
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[var(--accent)] text-white text-base font-medium shadow-md hover:bg-[var(--accent-light)] transition-all"
             >
               <UserPlus size={16} />
               Пригласить
-            </button>
+            </ActionButton>
           </div>
 
           <div className="p-6">
@@ -276,13 +274,12 @@ export function CounterpartyTabs({ model }: { model: ReturnType<typeof useCounte
               Заявки
             </h2>
 
-            <Link
+            <ActionLink
               state={{ ticketOrigin: true }} to={`/tickets/new?counterparty_id=${id}`}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[var(--accent)] text-white text-base font-medium shadow-md"
             >
               <Plus size={16} />
               Создать
-            </Link>
+            </ActionLink>
           </div>
 
           <div className="p-6">

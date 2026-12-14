@@ -172,6 +172,7 @@ export default function CreateProductPage() {
       });
 
       toast({
+        variant: 'success',
         title: 'Продукт создан',
         description: 'Продукт успешно добавлен в каталог',
       });
@@ -671,8 +672,7 @@ export default function CreateProductPage() {
             <ActionButton
               type="button"
               onClick={handleCreate}
-              disabled={!canCreate}
-              className="w-full px-5 py-3.5 text-sm font-semibold"
+              disabled={!canCreate} className="w-full"
             >
               {creating ? (
                 <>

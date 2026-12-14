@@ -1,3 +1,4 @@
+import { DateField } from '@/shared/ui/DateField';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { TicketKanbanCard } from './ui/TicketKanbanCard';
@@ -6,9 +7,9 @@ import { Plus, Search, ChevronRight, ChevronLeft, Loader2, Clock, AlertTriangle,
 import { createPortal } from 'react-dom';
 import { useTicketsModel } from './model/useTicketsModel';
 import { StatCard } from '@/shared/ui/StatCard';
-import { FilterDropdown } from './ui/FilterDropdown';
+import { FilterDropdown } from '@/shared/ui/FilterDropdown';
 import { STATUS_OPTIONS, PRIORITY_OPTIONS, TICKET_TYPES } from './model/config';
-import { FilterTag } from './ui/FilterTag';
+import { FilterTag } from '@/shared/ui/FilterTag';
 import { EmptyState } from './ui/EmptyState';
 import { TicketsKanbanColumns } from './ui/TicketsKanbanColumns';
 import { TableHeader } from './ui/TableHeader';
@@ -60,7 +61,7 @@ export default function TicketsPage() {
       <div className="section-stats">
         <StatCard
           label="Всего"
-          value={stats.total}
+          value={stats?.total ?? '…'}
           icon={Ticket}
           color="text-[var(--text-secondary)]"
           bg="bg-[var(--hover-1)]"
@@ -68,7 +69,7 @@ export default function TicketsPage() {
         />
         <StatCard
           label="Новых"
-          value={stats.new}
+          value={stats?.new ?? '…'}
           icon={Clock}
           color="text-[var(--status-new-text)]"
           bg="bg-[var(--status-new-bg)]"
@@ -76,7 +77,7 @@ export default function TicketsPage() {
         />
         <StatCard
           label="В работе"
-          value={stats.in_progress}
+          value={stats?.in_progress ?? '…'}
           icon={CheckCircle2}
           color="text-[var(--status-progress-text)]"
           bg="bg-[var(--status-progress-bg)]"
@@ -84,7 +85,7 @@ export default function TicketsPage() {
         />
         <StatCard
           label="Критических"
-          value={stats.critical}
+          value={stats?.critical ?? '…'}
           icon={AlertTriangle}
           color="text-[var(--priority-critical-text)]"
           bg="bg-[var(--priority-critical-bg)]"
@@ -115,7 +116,7 @@ export default function TicketsPage() {
           )}
         </div>
 
-        <button
+        <button data-control aria-expanded={showFilters} data-active={activeFiltersCount > 0}
           onClick={() => setShowFilters(!showFilters)}
           className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl border text-base
             transition-all whitespace-nowrap cursor-pointer
@@ -166,7 +167,7 @@ export default function TicketsPage() {
 
       {/* ── Filters Panel ── */}
       {showFilters && (
-        <div className="rounded-xl border border-[var(--border-color)] p-3.5 space-y-3
+        <div data-filter-panel className="rounded-xl border border-[var(--border-color)] p-3.5 space-y-3
                         animate-in fade-in slide-in-from-top-1 duration-200">
           <div className="flex items-center justify-between">
             <span className="text-base font-semibold text-[var(--text-primary)]/40
@@ -273,23 +274,11 @@ export default function TicketsPage() {
                 Дата создания
               </label>
               <div className="flex items-center gap-2">
-                <input
-                  type="date"
-                  value={dateFrom}
-                  onChange={e => setDateFrom(e.target.value)}
-                  className="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-[var(--border-color)]
-                             bg-[var(--hover-1)] text-[var(--text-primary)] text-sm
-                             focus:outline-none focus:border-[var(--accent)]/40"
-                />
+                <DateField label="Создана с" value={dateFrom} max={dateTo}
+                  onChange={date => setDateFrom(date)} />
                 <span className="text-[var(--text-muted)] text-sm shrink-0">—</span>
-                <input
-                  type="date"
-                  value={dateTo}
-                  onChange={e => setDateTo(e.target.value)}
-                  className="flex-1 min-w-0 px-3 py-2.5 rounded-xl border border-[var(--border-color)]
-                             bg-[var(--hover-1)] text-[var(--text-primary)] text-sm
-                             focus:outline-none focus:border-[var(--accent)]/40"
-                />
+                <DateField label="Создана по" value={dateTo} min={dateFrom}
+                  onChange={date => setDateTo(date)} />
               </div>
             </div>
           </div>

@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { ActionButton, ActionLink } from '@/shared/ui/ActionButton';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Building2,
@@ -33,6 +34,8 @@ import { AddMembersModal } from './ui/AddMembersModal';
 ═══════════════════════════════════════════════════════════════ */
 export default function ProjectDetailPage() {
   const model = useProjectDetailModel();
+  const navigate = useNavigate();
+  const { fromTask, fromStages, stageView } = useLocation().state ?? {};
   const {
     loading,
     project,
@@ -99,9 +102,21 @@ export default function ProjectDetailPage() {
       <div className="pd-content" data-tab={activeTab}>
         <div className="pd-main">
           <header className="pd-header">
-            <Link className="pd-back" to="/projects" aria-label="К проектам" title="К проектам">
-              <ArrowLeft size={22} />
-            </Link>
+            {fromStages ? (
+              <button className="pd-back" aria-label="Все этапы" title="Все этапы"
+                onClick={() => fromStages === 'list' ? navigate(-1) :
+                  navigate(`/projects/${project.id}/stages${stageView && stageView !== 'table' ? '?view=' + encodeURIComponent(stageView) : ''}`, {replace:true})}>
+                <ArrowLeft size={22} />
+              </button>
+            ) : fromTask ? (
+              <button className="pd-back" onClick={() => navigate(-1)} aria-label="Назад к задаче" title="Назад к задаче">
+                <ArrowLeft size={22} />
+              </button>
+            ) : (
+              <Link className="pd-back" to="/projects" aria-label="К проектам" title="К проектам">
+                <ArrowLeft size={22} />
+              </Link>
+            )}
             <div className="pd-head">
               <div className="pd-title">
                 <strong>Проект</strong>
@@ -151,14 +166,14 @@ export default function ProjectDetailPage() {
               </div>
               {canEdit && isActive && (
                 <div className="pd-actions">
-                  <button
+                  <ActionButton variant="edit"
                     type="button"
                     onClick={() => setShowEditProjectModal(true)}
                     title="Редактировать проект"
                     aria-label="Редактировать проект"
                   >
                     <Pencil size={16} /><span>Редактировать</span>
-                  </button>
+                  </ActionButton>
                   <button
                     type="button"
                     onClick={() => setShowArchiveModal(true)}
@@ -192,10 +207,10 @@ export default function ProjectDetailPage() {
               <ArrowUpRight size={14} />
             </Link>
             {canEdit && isActive && (
-              <Link className="pd-create" state={{ ticketOrigin: true }} to={`/tickets/new?project_id=${project.id}`}>
+              <ActionLink className="pd-create" state={{ ticketOrigin: true }} to={`/tickets/new?project_id=${project.id}`}>
                 <Plus size={17} />
                 Создать заявку
-              </Link>
+              </ActionLink>
             )}
           </nav>
           <div className="pd-tabs">

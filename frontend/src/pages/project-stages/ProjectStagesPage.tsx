@@ -1,6 +1,6 @@
-import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, ChevronRight, Plus, FolderOpen } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { ArrowLeft, ArrowUpRight, Plus, FolderOpen } from 'lucide-react';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { useProjectStagesModel } from './model/useProjectStagesModel';
 import { LoadingState } from './ui/LoadingState';
@@ -15,17 +15,18 @@ import { AnalyticsView } from './ui/AnalyticsView';
 import { StageFormView } from './ui/StageFormView';
 import { StageDetail } from './ui/StageDetail';
 import { DeleteStageModal } from './ui/DeleteStageModal';
-import { Toasts } from './ui/Toasts';
+import './stages.css';
 
 /* ═══════════════════════════════════════════════════════════════
    PROJECT STAGES PAGE
    ═══════════════════════════════════════════════════════════════ */
 export default function ProjectStagesPage() {
+  const fromTask = useLocation().state?.fromTask;
   const {
     loading, projectId, project, navigate, screen, view, goCreate, setView, stages,
     users, goDetail, moveStage, selectedStage, editing, busy, updateStage, setEditing,
     user, goList, setDeletingStage, changeStatus, setAssignees, createStage,
-    deletingStage, deleteStage, toasts, setToasts
+    deletingStage, deleteStage
   } = useProjectStagesModel();
 
   /* LOADING */
@@ -39,7 +40,7 @@ export default function ProjectStagesPage() {
           title="Проект не найден"
           description="Не удалось получить данные проекта."
           action={
-            <ActionButton onClick={() => navigate('/projects')} className="px-5 py-3 text-sm">
+            <ActionButton onClick={() => navigate('/projects')}>
               <ArrowLeft className="w-4 h-4" /> К проектам
             </ActionButton>
           }
@@ -49,46 +50,37 @@ export default function ProjectStagesPage() {
   }
 
   return (
-    <div className="w-full max-w-[1900px] mx-auto space-y-6 pb-12 animate-in fade-in duration-500">
-
-      {/* PAGE HEADER */}
-      <div className="flex flex-wrap items-center justify-between gap-5">
-        <div className="flex items-center gap-4">
-          <button onClick={() => navigate(`/projects/${projectId}`)}
-            title="Вернуться к проекту"
-            className="w-11 h-11 rounded-xl border border-[var(--border-color)] bg-[var(--hover-1)] flex items-center justify-center text-[var(--text-secondary)] hover:bg-[var(--hover-2)]">
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-
-          <div>
-            <div className="flex items-center gap-2 text-xs text-[var(--text-muted)] mb-1">
-              <Link to="/projects" className="hover:text-[var(--accent)]">Проекты</Link>
-              <ChevronRight className="w-3.5 h-3.5" />
-              <Link to={`/projects/${projectId}`} className="hover:text-[var(--accent)]">{project.name}</Link>
-              <ChevronRight className="w-3.5 h-3.5" />
-              <span className="text-[var(--text-secondary)]">Этапы</span>
+    <div className="stages-page">
+      {screen.type === 'list' ? (
+        <header className="st-head">
+          <div className="st-title">
+            <Link to={`/projects/${projectId}`} state={{fromStages: screen.type, stageView: view}} aria-label="Вернуться к проекту"><ArrowLeft size={22}/></Link>
+            <div>
+              <h1>Этапы проекта <span>{stages.length}</span></h1>
+              <Link to={`/projects/${projectId}`} state={{fromStages: screen.type, stageView: view}}><b>#{project.key}</b> {project.name} <ArrowUpRight size={16}/></Link>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)]">
-              Этапы проекта
-            </h1>
-            <p className="mt-1 text-sm text-[var(--text-muted)]">
-              {project.name} <span className="mx-1">·</span> {project.key}
-            </p>
           </div>
-        </div>
-
-        {screen.type === 'list' && view !== 'table' && (
-          <ActionButton onClick={goCreate} className="px-5 py-3 text-sm font-semibold">
-            <Plus className="w-4 h-4" /> Создать этап
-          </ActionButton>
-        )}
-      </div>
-
+          <ActionButton onClick={goCreate}><Plus size={18}/>Создать этап</ActionButton>
+        </header>
+      ) : (
+        <nav className="st-path">
+          <button disabled={busy} onClick={() => editing ? setEditing(false) : fromTask && selectedStage ? navigate(-1) : goList()}>
+            <ArrowLeft size={18}/>{editing ? 'К этапу' : fromTask && selectedStage ? 'К задаче' : 'Все этапы'}
+          </button>
+          <span>/</span>
+          <Link to={`/projects/${projectId}`} state={{fromStages: screen.type, stageView: view}}>{project.name}</Link>
+          {fromTask && selectedStage && <button onClick={goList}>Все этапы</button>}
+        </nav>
+      )}
+      {screen.type === 'detail' && !selectedStage && (
+        <EmptyState title="Этап не найден" description="Проверьте ссылку или выберите другой этап." icon={FolderOpen}
+          action={<ActionButton onClick={goList}>Все этапы</ActionButton>}/>
+      )}
       {/* CONTENT */}
-      <AnimatePresence mode="wait">
+
         {screen.type === 'list' && (
           <motion.div key="list" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }} className="space-y-5">
+            className="space-y-5">
 
             <ViewNavigation view={view} onChange={setView} />
 
@@ -120,7 +112,7 @@ export default function ProjectStagesPage() {
 
         {screen.type === 'detail' && selectedStage && (
           <motion.div key={`detail-${selectedStage.id}`} initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            animate={{ opacity: 1 }}>
             {editing ? (
               <StageFormView
                 stage={selectedStage}
@@ -134,11 +126,11 @@ export default function ProjectStagesPage() {
               <StageDetail
                 stage={selectedStage}
                 users={users}
-                currentUserId={user?.id}
-                totalStages={stages.length}
+                currentUserId={user?.user_id}
+
                 busy={busy}
                 projectId={projectId}
-                onBack={goList}
+                stages={stages} onOpen={goDetail}
                 onEdit={() => setEditing(true)}
                 onDelete={() => setDeletingStage(selectedStage)}
                 onAction={action => changeStatus(selectedStage.id, action)}
@@ -151,14 +143,14 @@ export default function ProjectStagesPage() {
         {screen.type === 'create' && (
           <StageFormView
             key="create"
-            nextOrder={stages.length + 1}
+            nextOrder={Math.max(0,...stages.map(s => s.execution_order)) + 1}
             users={users}
             saving={busy}
             onSave={createStage}
             onCancel={goList}
           />
         )}
-      </AnimatePresence>
+
 
       {/* DELETE CONFIRMATION */}
       {deletingStage && (
@@ -170,10 +162,6 @@ export default function ProjectStagesPage() {
         />
       )}
 
-      <Toasts
-        items={toasts}
-        onClose={id => setToasts(prev => prev.filter(t => t.id !== id))}
-      />
     </div>
   );
 }

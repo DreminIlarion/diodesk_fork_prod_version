@@ -200,6 +200,7 @@ class TaskViewResponse(TaskRelationFields):
     ticket_id: UUID | None = Field(None, description="Тикет на основе которого создана задача")
     attachments: list[AttachmentResponse] = Field(default_factory=list, description="Вложения")
     project_id: UUID | None = Field(None, description="Проект в рамках которого создана задача")
+    stage_name: str | None = Field(None, description="Название этапа проекта")
     stage_id: UUID | None = Field(None, description="Этап проекта")
     tag: list[Tag] = Field(default_factory=list, description="Теги для маркировки и поиска")
 

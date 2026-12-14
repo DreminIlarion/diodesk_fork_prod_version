@@ -1,23 +1,9 @@
-﻿import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { WandSparkles, Loader2 } from 'lucide-react';
 import { proofreadingApi } from '@/entities/api/client';
 import { SpellCheckDiff } from '@/entities/proofreading/ui/SpellCheckDiff';
 
-interface Suggestion {
-  category: string;
-  original: string;
-  suggestion: string;
-  start: number;
-  end: number;
-  message: string;
-}
-
-interface SpellCheckResult {
-  original_text: string;
-  corrected_text: string;
-  has_issues: boolean;
-  suggestions: Suggestion[];
-}
+import type { SpellCheckResult, Suggestion } from '@/entities/proofreading/changes';
 
 interface SpellCheckFieldProps {
   value: string;
@@ -72,30 +58,6 @@ function filterSuggestionsOutsideMedia(
   });
 }
 
-function applySuggestionsToOriginalText(
-  originalText: string,
-  suggestions: Suggestion[]
-): string {
-  if (!suggestions.length) return originalText;
-
-  const sorted = [...suggestions].sort((a, b) => a.start - b.start);
-  let result = '';
-  let cursor = 0;
-
-  for (const s of sorted) {
-    result += originalText.slice(cursor, s.start);
-    result += s.suggestion;
-    cursor = s.end;
-  }
-
-  result += originalText.slice(cursor);
-  return result;
-}
-
-function replaceMediaTokensForDisplay(text: string): string {
-  return text.replace(MEDIA_TOKEN_REGEX, '[изображение]');
-}
-
 export function SpellCheckField({
   value,
   onChange,
@@ -106,65 +68,50 @@ export function SpellCheckField({
   const [checking, setChecking] = useState(false);
   const [result, setResult] = useState<SpellCheckResult | null>(null);
 
-  // Это значение пойдёт в onApply — уже с сохранёнными токенами
-  const [safeCorrectedText, setSafeCorrectedText] = useState<string>('');
+  const current = useRef(value);
+  const [failed,setFailed] = useState(false);
+  useEffect(() => {
+    current.current = value;
+    setResult(null);
+    setFailed(false);
+  }, [value]);
 
-  const handleCheck = useCallback(async () => {
+  const handleCheck = async () => {
     if (!value.trim() || checking || disabled) return;
-
     setChecking(true);
     setResult(null);
-
+    setFailed(false);
     try {
-      // 1. Маскируем токены
       const { maskedText, tokens } = maskMediaTokens(value);
+      const response = await proofreadingApi.spellCheck(maskedText);
+      if (current.current !== value) return;
+      const suggestions = filterSuggestionsOutsideMedia(response.suggestions || [], tokens);
+      setResult({
+        ...response,
+        original_text:value,
+        has_issues:suggestions.length > 0,
+        suggestions,
+      });
+    } catch {
+      if (current.current === value) setFailed(true);
+    } finally { setChecking(false); }
+  };
 
-      // 2. Отправляем только maskedText
-      const res = await proofreadingApi.spellCheck(maskedText);
-
-      // 3. Фильтруем предложения, которые касаются токенов
-      const safeSuggestions = filterSuggestionsOutsideMedia(res.suggestions || [], tokens);
-
-      // 4. Применяем только безопасные исправления к ОРИГИНАЛЬНОМУ тексту
-      const correctedOriginal = applySuggestionsToOriginalText(value, safeSuggestions);
-
-      // 5. Для UI заменяем токены на [изображение]
-      const uiResult: SpellCheckResult = {
-        ...res,
-        has_issues: safeSuggestions.length > 0,
-        suggestions: safeSuggestions.map((s) => ({
-          ...s,
-          original: replaceMediaTokensForDisplay(s.original),
-          suggestion: replaceMediaTokensForDisplay(s.suggestion),
-        })),
-        original_text: replaceMediaTokensForDisplay(value),
-        corrected_text: replaceMediaTokensForDisplay(correctedOriginal),
-      };
-
-      setSafeCorrectedText(correctedOriginal);
-      setResult(uiResult);
-    } catch (err) {
-      console.error('SpellCheck error:', err);
-    } finally {
-      setChecking(false);
-    }
-  }, [value, checking, disabled]);
-
-  const handleApply = useCallback(() => {
-    onChange(safeCorrectedText || value);
+  function handleApply(corrected:string) {
+    onChange(corrected);
     setResult(null);
-  }, [onChange, safeCorrectedText, value]);
+  }
 
   const handleDismiss = useCallback(() => {
     setResult(null);
   }, []);
 
   return (
-    <div className="space-y-2">
+    <div className="proof-field space-y-2">
       {/* Label + кнопка */}
       <div className="flex items-center justify-between">
         {label && (
-          <span className="block text-lg font-semibold text-[var(--text-primary)] mb-4">
+          <span className="block text-lg font-semibold text-[var(--text-primary)]">
             {label.split('*')[0]}
             {label.includes('*') && <span className="text-red-400">*</span>}
           </span>
@@ -173,16 +120,13 @@ export function SpellCheckField({
           type="button"
           onClick={handleCheck}
           disabled={!value.trim() || checking || disabled}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg
-                     bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20
-                     text-amber-400 hover:text-amber-300 text-sm font-medium
-                     transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+          className="proof-field-check"
           title="Проверить орфографию"
         >
           {checking
-            ? <Loader2 size={14} className="animate-spin" />
-            : <WandSparkles size={14} />}
-          {checking ? 'Проверка...' : 'Проверить'}
+            ? <Loader2 size={16} className="animate-spin" />
+            : <WandSparkles size={16} />}
+          {checking ? 'Проверяем…' : 'Проверить'}
         </button>
       </div>
 
@@ -191,7 +135,7 @@ export function SpellCheckField({
         {children}
       </div>
 
-      {/* Результат ВСЕГДА снизу */}
+      {failed && <p role="status" className="text-sm text-[var(--text-secondary)]">Не удалось проверить текст. Попробуйте ещё раз.</p>}
       {result && (
         <div className="mt-2">
           <SpellCheckDiff

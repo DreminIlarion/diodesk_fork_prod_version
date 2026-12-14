@@ -1,3 +1,4 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { collectPages } from '@/shared/lib/pagination';
 import { useState, useEffect, useCallback } from 'react';
 import { Building2, Trash2, Loader2, Hash, Package, X, Tag, Link2, Layers, RefreshCcw,
@@ -195,16 +196,12 @@ onCountChange?.(res.total_items);
             <RefreshCcw size={16} />
           </button>
 
-          <button
+          <ActionButton
             onClick={() =>
               showForm
                 ? closeForm()
                 : setShowForm(true)
             }
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-base font-medium transition-all ${showForm
-              ? 'bg-[var(--hover-2)] text-[var(--text-primary)]/70'
-              : 'bg-[var(--accent)] text-white shadow-md'
-              }`}
           >
             {showForm ? (
               <X size={16} />
@@ -213,7 +210,7 @@ onCountChange?.(res.total_items);
             )}
 
             {showForm ? 'Отмена' : 'Привязать'}
-          </button>
+          </ActionButton>
         </div>
       </div>
 
@@ -386,10 +383,9 @@ onCountChange?.(res.total_items);
                 </p>
               </div>
 
-             <button
+             <ActionButton
   onClick={handleLink}
-  disabled={linking}
-  className="w-full flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[var(--accent)] text-white text-base font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-md"
+  disabled={linking} className="w-full"
 >
   {linking ? (
     <Loader2 size={18} className="animate-spin" />
@@ -397,7 +393,7 @@ onCountChange?.(res.total_items);
     <Link2 size={18} />
   )}
   Привязать продукт
-</button>
+</ActionButton>
             </>
           )}
         </div>
@@ -431,13 +427,12 @@ onCountChange?.(res.total_items);
             </p>
 
             {!showForm && (
-              <button
+              <ActionButton
                 onClick={() => setShowForm(true)}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--accent)]/20 hover:bg-[var(--accent)]/30 border border-[var(--accent)]/15 text-[var(--accent)] text-base font-medium transition-colors"
               >
                 <Link2 size={16} />
                 Привязать
-              </button>
+              </ActionButton>
             )}
           </div>
         ) : (
@@ -569,7 +564,7 @@ onCountChange?.(res.total_items);
                             placeholder="SN-..."
                             className="flex-1 min-w-[200px] px-3 py-2 bg-[var(--hover-2)] border border-[var(--border-color)] rounded-lg text-sm text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]/30"
                           />
-                          <button
+                          <ActionButton variant="save"
                             type="button"
                             disabled={savingSerial}
                             onClick={async () => {
@@ -588,10 +583,9 @@ onCountChange?.(res.total_items);
                                 setSavingSerial(false);
                               }
                             }}
-                            className="px-4 py-2 rounded-lg bg-[var(--accent)] text-white text-sm font-medium disabled:opacity-50"
                           >
                             {savingSerial ? <Loader2 size={14} className="animate-spin" /> : 'Сохранить'}
-                          </button>
+                          </ActionButton>
                           <button
                             type="button"
                             onClick={() => setEditingSerialFor(null)}

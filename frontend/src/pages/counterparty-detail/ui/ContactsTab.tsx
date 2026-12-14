@@ -1,3 +1,4 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { Plus, User, UserCheck, X } from 'lucide-react';
 import { useContactsTabModel } from '../model/useContactsTabModel';
 import { ContactsList } from './ContactsList';
@@ -33,7 +34,7 @@ export function ContactsTab(props: Parameters<typeof useContactsTabModel>[0]) {
           )}
         </div>
 
-        <button
+        <ActionButton aria-label={showForm ? 'Отмена' : 'Добавить контакт'}
           type="button"
           onClick={() => {
             if (showForm) {
@@ -44,26 +45,13 @@ export function ContactsTab(props: Parameters<typeof useContactsTabModel>[0]) {
               setShowForm(true);
             }
           }}
-          className={`
-            flex items-center gap-2
-            px-3.5 py-2
-            rounded-xl
-            text-sm font-medium
-            transition-colors
-            shrink-0
-            ${
-              showForm
-                ? 'bg-[var(--hover-2)] text-[var(--text-primary)]/70 hover:bg-[var(--hover-3)]'
-                : 'bg-[var(--accent)] text-white hover:bg-[var(--accent)]/90 shadow-md'
-            }
-          `}
         >
           {showForm ? <X size={16} /> : <Plus size={16} />}
 
           <span className="hidden sm:inline">
             {showForm ? 'Отмена' : 'Добавить'}
           </span>
-        </button>
+        </ActionButton>
       </div>
 
       {/* CONTENT */}
@@ -91,18 +79,17 @@ export function ContactsTab(props: Parameters<typeof useContactsTabModel>[0]) {
               Добавьте сотрудника для связи с контрагентом
             </p>
 
-            <button
+            <ActionButton
               type="button"
               onClick={() => {
                 setEditingPerson(null);
                 setConfirmDelete(null);
                 setShowForm(true);
               }}
-              className="inline-flex items-center gap-1.5 text-[var(--accent)] hover:text-[var(--accent-hover)] transition-colors text-sm font-medium"
             >
               <Plus size={15} />
               Добавить контакт
-            </button>
+            </ActionButton>
           </div>
         ) : (
           /* CONTACT LIST */

@@ -1,3 +1,4 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { useState, useEffect } from 'react';
 import { Plus, X, Layers, Ticket, Workflow } from 'lucide-react';
 import { type WorkflowData, type WfEntityKind } from '../model/types';
@@ -82,9 +83,9 @@ export function CreateWorkflowModal({ onClose, onCreate }: { onClose: () => void
 
                 <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-[var(--border-color)] bg-[var(--hover-1)]">
                     <button onClick={onClose} className="px-5 py-2.5 rounded-xl bg-[var(--hover-2)] hover:bg-[var(--hover-3)] text-[var(--text-primary)]/65 text-[14px]">Отмена</button>
-                    <button onClick={handleSubmit} disabled={!name.trim()} className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-light)] text-white text-[14px] font-medium disabled:opacity-40 shadow-[var(--shadow-md)]">
+                    <ActionButton onClick={handleSubmit} disabled={!name.trim()}>
                         <Plus className="w-4.5 h-4.5" /> Создать
-                    </button>
+                    </ActionButton>
                 </div>
             </div>
         </div>

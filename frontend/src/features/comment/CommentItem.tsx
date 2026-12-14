@@ -1,9 +1,12 @@
+import { ChatAttachment, type ChatFile } from './ChatAttachment';
+import { sendOnEnter } from './chatInput';
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { collectPages } from '@/shared/lib/pagination';
 // components/helpers/CommentItem.tsx
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  User, Reply, Paperclip, MoreVertical, Edit2, Trash2,
+  Reply, Paperclip, MoreVertical, Pencil, Trash2,
   ChevronDown, ChevronUp, Loader2, X, File, 
 } from 'lucide-react';
 import { ticketsApi } from '@/entities/api/client';
@@ -14,7 +17,7 @@ interface CommentItemProps {
   comment: any;
   isReplying: boolean;
   onReply: (id: string) => void;
-  onSendReply: (id: string, text: string) => Promise<any>;
+  onSendReply: (id: string, text: string, internal: boolean) => Promise<any>;
   onEditComment: (id: string, newText: string) => Promise<void>;
   onDeleteComment: (id: string) => void;
   replyText: string;
@@ -23,13 +26,13 @@ interface CommentItemProps {
   setReplyingTo: (id: string | null) => void;
   getAuthorName: (comment: any) => string;
   formatRelativeTime: (date: string) => string;
-  getAvatarColor: (role: string) => string;
+  deletedReply: {id:string} | null;
   handleDownload: (id: string) => void;
   ticketId: string;
   currentUser: any;
   level?: number;
   onReplyAdded?: (parentId: string, newReply: any) => void;
-  onReplyDeleted?: (replyId: string, parentId: string) => void;
+
   onReplyEdited?: (replyId: string, newText: string, parentId: string) => void;
   onReactionUpdated?: (commentId: string, reactions: any) => void;
 }
@@ -123,13 +126,13 @@ export const CommentItem = React.memo(({
   setReplyingTo,
   getAuthorName,
   formatRelativeTime,
-  getAvatarColor,
+  deletedReply,
   handleDownload,
   ticketId,
   currentUser,
   level = 0,
   onReplyAdded,
-  onReplyDeleted,
+
   onReplyEdited,
   onReactionUpdated,
 }: CommentItemProps) => {
@@ -138,15 +141,15 @@ export const CommentItem = React.memo(({
   const [showReplies, setShowReplies] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(comment.text);
-  const [showActions, setShowActions] = useState(false);
-  const [localReplyCount, setLocalReplyCount] = useState(comment.reply_count || 0);
+
+  const [localReplyCount, setLocalReplyCount] = useState<number>(comment.reply_count || 0);
   const [reactionCounts, setReactionCounts] = useState<Record<string, number>>(comment.reaction_counts || {});
   const [userReactions, setUserReactions] = useState<string[]>(comment.user_reactions || []);
   const [loadingReaction, setLoadingReaction] = useState(false);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
   const [showReactionPicker, setShowReactionPicker] = useState(false);
   const [reactionPickerPosition, setReactionPickerPosition] = useState<{ x: number; y: number } | null>(null);
-  const [isHovered, setIsHovered] = useState(false);
+
   const [repliesDirty, setRepliesDirty] = useState(false);
 
   // ── Файлы для ответа ──────────────────────────────────────────────────────
@@ -155,20 +158,21 @@ export const CommentItem = React.memo(({
   const replyFileInputRef = useRef<HTMLInputElement>(null);
 
   const replyTextareaRef = useRef<HTMLTextAreaElement>(null);
-  const actionsRef = useRef<HTMLDivElement>(null);
+
   const contextMenuRef = useRef<HTMLDivElement>(null);
   const reactionPickerRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
   const isInternal = comment.type === 'internal';
-  const isCurrentUser = comment.author_id === currentUser?.user_id;
-  const canEdit = isCurrentUser || currentUser?.role === 'admin';
+  const isCurrentUser = comment.author_id === (currentUser?.user_id ?? currentUser?.id);
+  const roles: string[] = currentUser?.roles ?? [currentUser?.role];
+  const includeInternal = roles.some(role => ['admin','support_agent','support_manager'].includes(role));
+  const canEdit = isCurrentUser || roles.includes('admin');
 
   // ── Закрытие по клику вне ─────────────────────────────────────────────────
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (actionsRef.current && !actionsRef.current.contains(event.target as Node))
-        setShowActions(false);
+
       if (contextMenuRef.current && !contextMenuRef.current.contains(event.target as Node))
         setContextMenu(null);
       if (reactionPickerRef.current && !reactionPickerRef.current.contains(event.target as Node)) {
@@ -199,7 +203,7 @@ export const CommentItem = React.memo(({
     setLoadingReplies(true);
     try {
       const response = await collectPages((page, size) => ticketsApi.getCommentReplies(comment.id, {
-        include_internal: currentUser?.role === 'admin' || currentUser?.role === 'support_agent',
+        include_internal: includeInternal,
         page, size,
       }));
       setReplies(response.items);
@@ -210,7 +214,7 @@ export const CommentItem = React.memo(({
     } finally {
       setLoadingReplies(false);
     }
-  }, [comment.id, currentUser?.role, toast]);
+  }, [comment.id, includeInternal, toast]);
 
   const loadReplies = useCallback(async () => {
     if (showReplies && !repliesDirty) { setShowReplies(false); return; }
@@ -273,7 +277,7 @@ export const CommentItem = React.memo(({
     setLoadingReplies(true);
     try {
       const response = await collectPages((page, size) => ticketsApi.getCommentReplies(comment.id, {
-        include_internal: currentUser?.role === 'admin' || currentUser?.role === 'support_agent',
+        include_internal: includeInternal,
         page, size,
       }));
       setReplies(response.items);
@@ -288,7 +292,7 @@ export const CommentItem = React.memo(({
     }
     setShowReplies(true);
     if (onReplyAdded) onReplyAdded(comment.id, newReply);
-  }, [comment.id, currentUser?.role, onReplyAdded]);
+  }, [comment.id, includeInternal, onReplyAdded]);
 
   const handleNestedEdit = useCallback(async (replyId: string, newText: string) => {
     await onEditComment(replyId, newText);
@@ -297,12 +301,11 @@ export const CommentItem = React.memo(({
     ));
   }, [onEditComment]);
 
-  const handleNestedDelete = useCallback((replyId: string) => {
-    onDeleteComment(replyId);
-    setReplies(prev => prev.filter(r => r.id !== replyId));
+  useEffect(() => {
+    if (!deletedReply || !replies.some(r => r.id === deletedReply.id)) return;
+    setReplies(prev => prev.filter(r => r.id !== deletedReply.id));
     setLocalReplyCount(prev => Math.max(0, prev - 1));
-    if (onReplyDeleted) onReplyDeleted(replyId, comment.id);
-  }, [comment.id, onDeleteComment, onReplyDeleted]);
+  }, [deletedReply, replies]);
 
   // ── Высота textarea 
   const adjustReplyHeight = useCallback(() => {
@@ -353,7 +356,7 @@ export const CommentItem = React.memo(({
     setUploadingReply(true);
     try {
       // 1. Отправляем текстовый ответ
-      const newReply = await onSendReply(parentId, hasText ? text : '(вложения)');
+      const newReply = await onSendReply(parentId, hasText ? text : '(вложения)', isInternal);
       if (!newReply) return null;
 
       // 2. Загружаем файлы если есть
@@ -407,19 +410,10 @@ export const CommentItem = React.memo(({
     try {
       await onEditComment(comment.id, editText.trim());
       setIsEditing(false);
-      toast({ title: 'Успешно', description: 'Комментарий изменён' });
+      toast({ variant: 'success', title: 'Успешно', description: 'Комментарий изменён' });
     } catch {
       toast({ title: 'Ошибка', description: 'Не удалось сохранить изменения', variant: 'destructive' });
       setEditText(comment.text);
-    }
-  };
-
-  const localHandleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && e.ctrlKey) {
-      e.preventDefault();
-      if (replyText.trim() || replyFiles.length > 0) {
-        handleLocalSendReply(comment.id, replyText);
-      }
     }
   };
 
@@ -446,7 +440,7 @@ export const CommentItem = React.memo(({
           {canEdit && (
             <>
               <button onClick={() => { setIsEditing(true); setContextMenu(null); }} className="w-full text-left px-4 py-2.5 hover:bg-[var(--hover-2)] flex items-center gap-3 text-l text-[var(--text-primary)]/90 transition-colors">
-                <Edit2 size={16} /> Редактировать
+                <Pencil size={16} /> Редактировать
               </button>
               <button onClick={() => { onDeleteComment(comment.id); setContextMenu(null); }} className="w-full text-left px-4 py-2.5 hover:bg-[var(--hover-2)] flex items-center gap-3 text-l text-red-400 transition-colors">
                 <Trash2 size={16} /> Удалить
@@ -481,32 +475,27 @@ export const CommentItem = React.memo(({
   return (
     <>
       <div
-        className={`relative group transition-all duration-150 ${contextMenu !== null ? 'bg-[var(--hover-1)] rounded-xl' : ''}`}
-        style={{ marginLeft: level > 0 ? 24 : 0 }}
+        data-own={isCurrentUser} data-private={isInternal}
+        className={`tc-message relative group transition-all duration-150 ${contextMenu !== null ? 'bg-[var(--hover-1)] rounded-xl' : ''}`}
+        style={{ marginLeft: level === 1 ? 12 : 0 }}
         onContextMenu={handleContextMenu}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
+
       >
         {level > 0 && (
           <div className="absolute left-0 top-0 bottom-0 border-l border-[var(--border-color)]" style={{ left: '-12px' }} />
         )}
 
         <div className="flex gap-3">
-          <div className="flex-shrink-0">
-            <div className={`w-9 h-9 rounded-full bg-gradient-to-br ${getAvatarColor(comment.author_role)} flex items-center justify-center shadow-sm`}>
-              <User className="w-4 h-4 text-[var(--text-primary)]" />
-            </div>
-          </div>
-
+          <span className="tc-avatar" aria-hidden>{getAuthorName(comment)?.trim().slice(0,1).toUpperCase() || '?'}</span>
           <div className="flex-1 min-w-0">
             {/* Шапка комментария */}
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-l font-medium text-[var(--text-primary)]">{getAuthorName(comment)}</span>
-              <span className="text-l text-[var(--text-primary)]/40">{formatRelativeTime(comment.created_at)}</span>
+            <div className="tc-author flex items-center gap-2 flex-wrap">
+              <span className="text-l font-medium text-[var(--text-primary)]">{isCurrentUser ? 'Вы' : getAuthorName(comment)}</span>
+              <span className="text-l text-[var(--text-primary)]/40"><time dateTime={comment.created_at} title={new Date(comment.created_at).toLocaleString('ru-RU')}>{new Date(comment.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</time></span>
               {comment.edited_at && <span className="text-l text-[var(--text-primary)]/40">(изменён)</span>}
               {isInternal && (
-                <span className="text-l px-2 py-0.5 rounded-full bg-yellow-500/15 text-yellow-300 border border-yellow-500/15">
-                  Внутренний
+                <span className="tc-private">
+                  Только сотрудникам
                 </span>
               )}
             </div>
@@ -523,22 +512,29 @@ export const CommentItem = React.memo(({
                   autoFocus
                 />
                 <div className="flex gap-2 mt-2">
-                  <button onClick={handleSaveEdit} className="px-3 py-1.5 text-l bg-red-800 hover:bg-red-700 rounded-lg text-white transition-colors">
+                  <ActionButton variant="save" onClick={handleSaveEdit}>
                     Сохранить
-                  </button>
+                  </ActionButton>
                   <button onClick={() => { setIsEditing(false); setEditText(comment.text); }} className="px-3 py-1.5 text-l bg-[var(--hover-1)] hover:bg-[var(--hover-1)] rounded-lg text-[var(--text-primary)] transition-colors">
                     Отмена
                   </button>
                 </div>
               </div>
             ) : (
-              <p className="text-[var(--text-primary)]/90 text-l mt-1 whitespace-pre-wrap break-words leading-6">
-                {comment.text}
+              <p className="tc-body">
+                {comment.text === '(вложения)' && comment.attachments?.length ? null : comment.text}
               </p>
             )}
 
             {/* Реакции и действия */}
-            <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+            {!!comment.attachments?.length && (
+              <div className="tc-files">
+                {comment.attachments.map((file: ChatFile) =>
+                  <ChatAttachment key={file.id} file={file} download={handleDownload} />)}
+              </div>
+            )}
+
+            <div className="tc-actions flex items-center gap-1.5 mt-2 flex-wrap">
               {REACTIONS_CONFIG.map(reaction => {
                 const count = reactionCounts[reaction.type] || 0;
                 const isActive = userReactions.includes(reaction.type);
@@ -568,16 +564,16 @@ export const CommentItem = React.memo(({
                 </button>
               )}
 
-              {canEdit && isHovered && (
-                <div className="relative" ref={actionsRef}>
-                  <button
+              {canEdit && (
+                <div className="relative">
+                  <button aria-label="Действия с сообщением"
                     onClick={(e) => {
                       e.stopPropagation();
                       const rect = e.currentTarget.getBoundingClientRect();
                       let x = rect.right + 8, y = rect.top;
                       if (x + 220 > window.innerWidth) x = rect.left - 220 - 8;
                       if (y + 220 > window.innerHeight) y = y - 220;
-                      setContextMenu({ x, y });
+                      setContextMenu({ x: Math.max(8, x), y: Math.max(8, y) });
                     }}
                     className="p-1 rounded-full text-[var(--text-primary)]/40 hover:text-[var(--text-primary)]/65 hover:bg-[var(--hover-2)] transition-colors"
                   >
@@ -591,6 +587,7 @@ export const CommentItem = React.memo(({
             {isReplying && (
               <div className="mt-3 space-y-2">
                 {/* Превью прикреплённых файлов */}
+                <div className="tc-reply-label">{isInternal ? 'Ответ только сотрудникам' : 'Публичный ответ'}</div>
                 {replyFiles.length > 0 && (
                   <div className="flex flex-wrap gap-2">
                     {replyFiles.map((file, idx) => (
@@ -629,8 +626,11 @@ export const CommentItem = React.memo(({
                     ref={replyTextareaRef}
                     value={replyText}
                     onChange={(e) => setReplyText(e.target.value)}
-                    onKeyDown={localHandleKeyDown}
-                    placeholder={`Ответить ${getAuthorName(comment)}...`}
+                    enterKeyHint="send"
+                    onKeyDown={event => sendOnEnter(event, () => {
+                      if (!uploadingReply) void handleLocalSendReply(comment.id, replyText);
+                    })}
+                    placeholder={isInternal ? 'Ответ только сотрудникам' : 'Публичный ответ'}
                     className="flex-1 px-3 py-2 bg-[var(--hover-2)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-red-500/40 text-l resize-none overflow-hidden"
                     rows={1}
                     style={{ minHeight: '38px', maxHeight: '150px' }}
@@ -639,16 +639,15 @@ export const CommentItem = React.memo(({
 
                   {/* Кнопки отправки/отмены */}
                   <div className="flex flex-col gap-1.5 flex-shrink-0">
-                    <button
+                    <ActionButton
                       onClick={() => handleLocalSendReply(comment.id, replyText)}
                       disabled={(!replyText.trim() && replyFiles.length === 0) || uploadingReply}
-                      className="px-3 py-2 bg-red-800 hover:bg-red-700 rounded-lg text-white text-l disabled:opacity-50 transition-colors flex items-center gap-1.5"
                     >
                       {uploadingReply
                         ? <><Loader2 size={12} className="animate-spin" /> Отправка...</>
                         : 'Ответить'
                       }
-                    </button>
+                    </ActionButton>
                     <button
                       onClick={() => { setReplyingTo(null); setReplyFiles([]); }}
                       className="px-3 py-2 bg-[var(--hover-2)] hover:bg-[var(--hover-3)] rounded-lg text-[var(--text-primary)]/60 text-l transition-colors"
@@ -660,27 +659,12 @@ export const CommentItem = React.memo(({
 
                 {/* Подсказка */}
                 <p className="text-[14px] text-[var(--text-primary)]/25 pl-10">
-                  Ctrl+Enter — отправить {replyFiles.length > 0 && `· ${replyFiles.length} файл(а) прикреплено`}
+                  Enter — отправить · Shift+Enter — новая строка {replyFiles.length > 0 && `· ${replyFiles.length} файл(а) прикреплено`}
                 </p>
               </div>
             )}
 
             {/* Вложения комментария */}
-            {comment.attachments && comment.attachments.length > 0 && (
-              <div className="flex gap-2 mt-3 flex-wrap">
-                {comment.attachments.map((att: any) => (
-                  <button
-                    key={att.id}
-                    onClick={() => handleDownload(att.id)}
-                    className="text-l text-[var(--text-primary)]/45 hover:text-[var(--text-primary)]/70 flex items-center gap-1 transition-colors"
-                  >
-                    <span className="text-red-600"><Paperclip size={16} /></span>
-                    {att.original_filename}
-                  </button>
-                ))}
-              </div>
-            )}
-
             {/* Вложенные ответы */}
             {showReplies && (
               <div className="mt-3 space-y-3">
@@ -697,20 +681,20 @@ export const CommentItem = React.memo(({
                       onReply={onReply}
                       onSendReply={onSendReply}
                       onEditComment={handleNestedEdit}
-                      onDeleteComment={handleNestedDelete}
+                      onDeleteComment={onDeleteComment}
                       replyText={replyText}
                       setReplyText={setReplyText}
                       replyingTo={replyingTo}
                       setReplyingTo={setReplyingTo}
                       getAuthorName={getAuthorName}
                       formatRelativeTime={formatRelativeTime}
-                      getAvatarColor={getAvatarColor}
+                      deletedReply={deletedReply}
                       handleDownload={handleDownload}
                       ticketId={ticketId}
                       currentUser={currentUser}
                       level={level + 1}
                       onReplyAdded={onReplyAdded}
-                      onReplyDeleted={onReplyDeleted}
+
                       onReplyEdited={onReplyEdited}
                       onReactionUpdated={onReactionUpdated}
                     />

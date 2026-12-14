@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import {
   Clock, Image as ImageIcon, FileText, Plus, Minus,
   RefreshCw, UserPlus, UserMinus, Tag, Archive,
-  MessageSquare, Edit, Trash2, UserCheck,
+  MessageSquare, Trash2, UserCheck,
   Building2, FolderOpen, CheckCircle, X
 } from 'lucide-react';
 
@@ -32,6 +32,7 @@ const STATUS_LABELS: Record<string, string> = {
   'reopened': 'Переоткрыт',
   'rejected': 'Отклонён',
   'cancelled': 'Отменён',
+  'canceled': 'Отменён',
 };
 
 // Маппинг старых названий в новые
@@ -48,7 +49,8 @@ const ACTION_MAP: Record<string, string> = {
   'ticket.approved': 'approved',
   'ticket.approval_submitted': 'approval_submitted',
   'ticket.paused': 'paused',
-  'ticket.canceled': 'canceled',
+  'ticket.canceled': 'cancelled',
+  'canceled': 'cancelled',
 };
 
 // ─── Хелперы ──────
@@ -276,9 +278,9 @@ export const HistoryEntry = ({ entry, formatDate, actorNames }: HistoryEntryProp
       <div className="flex-1 min-w-0">
         <p className="text-[var(--text-primary)] text-base font-medium">
           {actorName}{' '}
-          <span className="text-[var(--text-primary)]/40 font-normal">• {actionLabel}</span>
+          <span className="text-[var(--text-secondary)] font-normal">• {actionLabel}</span>
         </p>
-        <p className="text-[var(--text-primary)]/35 text-sm mt-0.5">
+        <p className="text-[var(--text-secondary)] text-sm mt-0.5">
           {formatDate(entry.occurred_on)}
         </p>
 

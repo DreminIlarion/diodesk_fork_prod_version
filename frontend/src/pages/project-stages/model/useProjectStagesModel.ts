@@ -1,10 +1,11 @@
-import { useEntryState } from '@/shared/hooks/useEntryState';
+import { toast } from '@/shared/ui/use-toast';
+import { VIEWS } from './config';
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useParams, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { projectsApi, usersApi } from '@/entities/api/client';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import type { Project, ProjectStageResponse } from '@/entities/types';
-import { type UsersMap, type ViewType, type Screen, type Toast, type StagePayload,
+import { type UsersMap, type ViewType, type Screen, type StagePayload,
   type StageStatus } from './types';
 import { sortStages } from '../lib/helpers';
 
@@ -19,19 +20,31 @@ export function useProjectStagesModel() {
 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [view, setView] = useEntryState<ViewType>('stage-view', 'table');
-  const [params] = useSearchParams();
+  const location = useLocation();
+  const [params, setParams] = useSearchParams();
   const stageId = params.get('stage_id');
-  const [screen, setScreen] = useEntryState<Screen>('project-stage', stageId ? {type:'detail',stageId} : {type:'list'});
+  const view: ViewType = VIEWS.find(item => item.id === params.get('view'))?.id ?? 'table';
+  const screen: Screen = stageId ? {type:'detail', stageId} :
+    params.has('create') ? {type:'create'} : {type:'list'};
 
+  function updateParams(changes: Record<string,string>, replace = true) {
+    const next = new URLSearchParams(params);
+    for (const [key,value] of Object.entries(changes)) {
+      if (value) next.set(key,value);
+      else next.delete(key);
+    }
+    const state = next.has('stage_id') || next.has('create')
+      ? { ...location.state, stagesOrigin: !replace || location.state?.stagesOrigin }
+      : { ...location.state, fromTask: undefined, stagesOrigin: undefined };
+    setParams(next, {replace, state});
+  }
+  const setView = (value: ViewType) => updateParams({view:value === 'table' ? '' : value});
   const [editing, setEditing] = useState(false);
+  useEffect(() => { setEditing(false); setDeletingStage(null); }, [stageId, projectId]);
   const [deletingStage, setDeletingStage] = useState<ProjectStageResponse | null>(null);
-  const [toasts, setToasts] = useState<Toast[]>([]);
 
-  const push = useCallback((message: string, type: Toast['type'] = 'info') => {
-    const id = Date.now() + Math.random();
-    setToasts(prev => [...prev, { id, message, type }]);
-    window.setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3500);
+  const push = useCallback((message: string, type: 'success' | 'error' | 'info' = 'info') => {
+    toast({ title: message, variant: type === 'error' ? 'destructive' : type === 'info' ? 'default' : 'success' });
   }, []);
 
   const loadProject = useCallback(async () => {
@@ -114,18 +127,19 @@ export function useProjectStagesModel() {
     : null;
 
   const goList = () => {
-    setScreen({ type: 'list' });
+    if (location.state?.stagesOrigin) navigate(-1);
+    else updateParams({stage_id:'',create:''});
     setEditing(false);
   };
 
   const goDetail = (stage: ProjectStageResponse) => {
-    setScreen({ type: 'detail', stageId: stage.id });
+    updateParams({stage_id:stage.id,create:''}, screen.type !== 'list');
     setEditing(false);
   };
 
   const goCreate = () => {
     setEditing(false);
-    setScreen({ type: 'create' });
+    updateParams({create:'1',stage_id:''},false);
   };
 
   /* CREATE */
@@ -182,14 +196,16 @@ export function useProjectStagesModel() {
       } as any);
 
       if (payload.order !== stage.execution_order) {
-        const reordered = sortStages(stages).filter(s => s.id !== stage.id);
-        const position = Math.max(0, Math.min(payload.order - 1, reordered.length));
-        reordered.splice(position, 0, stage);
-
-        // Бэк ждёт list[list[UUID]]: каждая группа = параллельные этапы.
-        // Для последовательного порядка — по одному этапу в группе.
-        const groups = reordered.map(s => [s.id]);
-
+        // Moving one stage must keep other parallel stages together.
+        const byOrder = new Map<number, string[]>();
+        for (const other of sortStages(stages)) {
+          if (other.id === stage.id) continue;
+          const ids = byOrder.get(other.execution_order) ?? [];
+          ids.push(other.id);
+          byOrder.set(other.execution_order, ids);
+        }
+        const groups = Array.from(byOrder.values());
+        groups.splice(Math.max(0, payload.order - 1), 0, [stage.id]);
         await projectsApi.reorderStages(projectId, groups);
       }
 
@@ -327,6 +343,6 @@ export function useProjectStagesModel() {
     loading, projectId, project, navigate, screen, view, goCreate, setView, stages,
     users, goDetail, moveStage, selectedStage, editing, busy, updateStage, setEditing,
     user, goList, setDeletingStage, changeStatus, setAssignees, createStage,
-    deletingStage, deleteStage, toasts, setToasts,
+    deletingStage, deleteStage,
   };
 }

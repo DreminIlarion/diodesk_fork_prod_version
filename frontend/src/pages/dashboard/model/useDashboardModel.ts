@@ -207,8 +207,12 @@ export function useDashboardModel() {
                   [],
                 );
 
-          const productsPromise =
-            productsApi
+          const productsPromise = isCustomer
+            ? user?.counterparty_id
+              ? counterpartiesApi.getProducts(user.counterparty_id, 1, 1)
+                  .then(response => response.total_items ?? 0).catch(() => 0)
+              : Promise.resolve(0)
+            : productsApi
               .getProducts({
                 page: 1,
                 size: 1,

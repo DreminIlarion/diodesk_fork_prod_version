@@ -1,3 +1,4 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { Plus, Save, Layers, Ticket, Maximize2, Loader2, Minimize2 } from 'lucide-react';
 import { type WorkflowData } from '../model/types';
 
@@ -27,11 +28,10 @@ export function WfToolbar({ workflow, saving, isFullscreen, onAddNode, onSave, o
                     className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--hover-2)] border border-[var(--border-color)] text-[var(--text-primary)]/55 text-[14px] font-medium hover:bg-[var(--hover-3)] hover:text-[var(--text-primary)] transition-colors">
                     <Plus className="w-4 h-4" /> Статус
                 </button>
-                <button onClick={onSave} disabled={saving}
-                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-light)] text-white text-[14px] font-medium disabled:opacity-40 transition-colors shadow-[var(--shadow-md)]">
+                <ActionButton variant="save" onClick={onSave} disabled={saving}>
                     {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                     Сохранить
-                </button>
+                </ActionButton>
             </div>
         </div>
     );

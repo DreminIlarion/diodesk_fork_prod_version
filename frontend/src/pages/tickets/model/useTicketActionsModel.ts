@@ -194,6 +194,7 @@ export function useTicketActionsModel({
     try {
       await navigator.clipboard.writeText(url);
       toast({
+        variant: 'success',
         title: 'Ссылка скопирована',
         description: ticket.number,
       });
@@ -207,7 +208,7 @@ export function useTicketActionsModel({
       ta.select();
       try {
         document.execCommand('copy');
-        toast({ title: 'Ссылка скопирована', description: ticket.number });
+        toast({ variant: 'success', title: 'Ссылка скопирована', description: ticket.number });
       } catch {
         toast({
           title: 'Не удалось скопировать',
@@ -236,7 +237,7 @@ export function useTicketActionsModel({
     try {
       await ticketsApi.archiveTicket(ticket.id);
 
-      toast({ title: 'Заявка архивирована' });
+      toast({ variant: 'success', title: 'Заявка архивирована' });
 
       setShowArchiveConfirm(false);
       closeMenu();
@@ -264,6 +265,7 @@ export function useTicketActionsModel({
       await ticketsApi.updateTicketStatus(ticket.id, status as any);
 
       toast({
+        variant: 'success',
         title: 'Статус обновлён',
         description: STATUS_MAP[status]?.label || status,
       });
@@ -292,6 +294,7 @@ export function useTicketActionsModel({
       await ticketsApi.assignTicket(ticket.id, userId || '');
 
       toast({
+        variant: 'success',
         title: userId ? 'Исполнитель назначен' : 'Исполнитель снят',
       });
 

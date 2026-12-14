@@ -1,3 +1,4 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { useState, useEffect } from 'react';
 import { Loader2, UserCheck } from 'lucide-react';
 import type { SimpleUser, CounterpartyCustomer } from '@/entities/types';
@@ -50,9 +51,9 @@ export function AssignModal({ task, targetStatus, umap, loading, onClose, onOk }
         </div>
         <div className="flex justify-end gap-2.5 px-5 py-3.5 border-t border-[var(--border-color)] bg-[var(--hover-1)]">
           <button onClick={onClose} disabled={loading} className="px-4 py-2 rounded-xl bg-[var(--hover-2)] text-[var(--text-primary)]/70 text-sm font-medium hover:bg-[var(--hover-3)] disabled:opacity-50">Отмена</button>
-          <button onClick={() => onOk(aid)} disabled={!aid || loading} className="flex items-center gap-2 px-5 py-2 rounded-xl bg-[var(--accent)] text-white text-sm font-medium disabled:opacity-40 hover:bg-[var(--accent)]/90">
+          <ActionButton variant="save" onClick={() => onOk(aid)} disabled={!aid || loading}>
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserCheck className="w-4 h-4" />}Сохранить
-          </button>
+          </ActionButton>
         </div>
       </div>
     </div>

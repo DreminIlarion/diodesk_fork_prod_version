@@ -1,3 +1,4 @@
+import { handleOptionKey } from '../lib/optionKeys';
 import { useState, useEffect, useRef } from 'react';
 import React from 'react';
 import { createPortal } from 'react-dom';
@@ -41,7 +42,10 @@ export function SelectDD({ value, onChange, options, placeholder, icon: LI, sear
 
   const dd = open
     ? createPortal(
-      <div ref={dRef} style={pos} className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl shadow-xl overflow-hidden">
+      <div data-menu="portal" onKeyDown={event => handleOptionKey(event, () => {
+        setOpen(false);
+        tRef.current?.querySelector<HTMLElement>('[data-control]')?.focus();
+      })} ref={dRef} style={pos} className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl shadow-xl overflow-hidden">
         {searchable && (
           <div className="p-2 border-b border-[var(--border-color)]">
             <div className="relative">
@@ -52,14 +56,14 @@ export function SelectDD({ value, onChange, options, placeholder, icon: LI, sear
           </div>
         )}
         <div className="overflow-y-auto max-h-[240px] p-1">
-          <div role="button" tabIndex={0} onClick={() => { onChange(''); setOpen(false); }}
+          <div data-selected={!value} role="button" tabIndex={0} onClick={() => { onChange(''); setOpen(false); }}
             className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm cursor-pointer ${!value ? 'bg-[var(--accent)]/10' : 'hover:bg-[var(--hover-2)]'} text-[var(--text-primary)]/60`}>
             <span>—</span><span className="flex-1">Не выбрано</span>
             {!value && <Check className="w-4 h-4 text-[var(--accent)]" />}
           </div>
           {fl.length === 0 && q && <div className="px-3 py-4 text-center text-sm text-[var(--text-primary)]/40">Не найдено</div>}
           {fl.map((o) => (
-            <div key={o.value} role="button" tabIndex={0} onClick={() => { onChange(o.value); setOpen(false); }}
+            <div data-selected={o.value === value} key={o.value} role="button" tabIndex={0} onClick={() => { onChange(o.value); setOpen(false); }}
               className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm cursor-pointer ${o.value === value ? 'bg-[var(--accent)]/10 text-[var(--accent)] font-medium' : 'hover:bg-[var(--hover-2)] text-[var(--text-primary)]'}`}>
               {o.dotColor && <span className={`w-2 h-2 rounded-full shrink-0 ${o.dotColor}`} />}
               {o.icon && <span className="shrink-0">{o.icon}</span>}
@@ -78,15 +82,28 @@ export function SelectDD({ value, onChange, options, placeholder, icon: LI, sear
 
   return (
     <div ref={tRef} className="relative w-full">
-      <div role="button" tabIndex={disabled ? -1 : 0} onClick={() => !disabled && setOpen((v) => !v)}
+      <div data-control aria-expanded={open} aria-disabled={disabled} role="button" tabIndex={disabled ? -1 : 0}
+        onKeyDown={event => {
+          if (disabled) return;
+          if (event.key === 'Escape') setOpen(false);
+          if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            if (!open) setOpen(true);
+            else dRef.current?.querySelector<HTMLElement>('[role="button"]')?.focus();
+          }
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            (event.target as HTMLElement).click();
+          }
+        }} onClick={() => !disabled && setOpen((v) => !v)}
         className={`w-full flex items-center gap-2 px-3 py-2.5 bg-[var(--hover-2)] border rounded-xl text-sm text-left select-none transition-all ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-[var(--hover-3)]'
           } ${open ? 'border-[var(--accent)]/50 ring-1 ring-[var(--accent-ring)]' : 'border-[var(--border-color)]'}`}>
         {LI && <LI className="w-4 h-4 text-[var(--text-primary)]/40 shrink-0" />}
         <span className={`flex-1 truncate ${sel ? 'text-[var(--text-primary)] font-medium' : 'text-[var(--text-primary)]/40'}`}>
           {sel ? sel.label : placeholder || '—'}
         </span>
-        {sel && value && (
-          <span role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); onChange(''); setOpen(false); }}
+        {!disabled && sel && value && (
+          <span role="button" aria-label="Очистить выбор" tabIndex={0} onClick={(e) => { e.stopPropagation(); onChange(''); setOpen(false); }}
             className="p-1 rounded text-[var(--text-primary)]/30 hover:text-[var(--text-primary)] hover:bg-[var(--hover-3)] shrink-0">
             <X className="w-3.5 h-3.5" />
           </span>

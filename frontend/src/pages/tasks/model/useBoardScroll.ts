@@ -53,6 +53,10 @@ export function useBoardScroll({
     const contentWidth = inner.scrollWidth;
     const viewportWidth = board.clientWidth;
     const rect = board.getBoundingClientRect();
+    // Horizontal overflow prevents CSS sticky from following the document.
+    const top = document.querySelector('.app-content-shift > header')?.getBoundingClientRect().bottom ?? 0;
+    const offset = Math.max(0, Math.min(top - rect.top, inner.offsetHeight - 52));
+    inner.style.setProperty('--kc-offset', offset + 'px');
 
     const hasHorizontalOverflow = contentWidth > viewportWidth + 2;
 

@@ -58,11 +58,6 @@ export interface WorkflowData {
     updatedAt: string;
 }
 
-export interface ToastData {
-    title: string;
-    description?: string;
-}
-
 /* ═══════════════════════════════════════════════════════════════════
    ADD MENU
    ═══════════════════════════════════════════════════════════════════ */

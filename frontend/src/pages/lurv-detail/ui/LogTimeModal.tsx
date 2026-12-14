@@ -1,3 +1,4 @@
+import { DateField } from '@/shared/ui/DateField';
 import { useState, useEffect, useMemo } from 'react';
 import { Clock, Search, Loader2, X, Check, Building2, FolderOpen, Ticket as TicketIcon,
   ListTodo } from 'lucide-react';
@@ -196,9 +197,8 @@ export function LogTimeModal({
                     );
                   })}
                 </div>
-                <input type="date" value={entryDate} onChange={e => setEntryDate(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-[var(--hover-2)] border border-[var(--border-color)] rounded-xl
-                             text-[var(--text-primary)] text-sm focus:outline-none focus:border-[var(--accent)]/30" />
+                <DateField label="Дата записи" value={entryDate}
+                  onChange={date => setEntryDate(date)} />
               </div>
 
               {/* Описание */}

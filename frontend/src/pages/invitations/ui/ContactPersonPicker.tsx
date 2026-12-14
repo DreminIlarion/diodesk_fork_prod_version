@@ -115,7 +115,7 @@ export function ContactPersonPicker({
       </div>
 
       <div ref={rootRef} className="relative">
-        <button
+        <button data-control
           ref={triggerRef}
           type="button"
           disabled={disabled}
@@ -179,7 +179,7 @@ export function ContactPersonPicker({
         </button>
 
         {open && (
-          <div
+          <div data-menu
             className="absolute left-0 right-0 top-full z-[120] mt-2 overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-1.5"
             style={{ boxShadow: 'var(--shadow-lg)' }}
           >

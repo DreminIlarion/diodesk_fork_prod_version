@@ -101,7 +101,7 @@ export function TimelineView({ stages, users, projectId, onOpen }: {
 
   if (!ordered.length) {
     return (
-      <SectionCard title="Хронология" icon={GanttChart}>
+      <SectionCard title="График этапов" icon={GanttChart}>
         <EmptyState icon={CalendarDays} title="Нет этапов с датами" description="Укажите плановые сроки этапов, чтобы построить хронологию." />
       </SectionCard>
     );
@@ -109,8 +109,8 @@ export function TimelineView({ stages, users, projectId, onOpen }: {
 
   return (
     <SectionCard
-      title="Хронология"
-      description="Плановые и фактические сроки выполнения"
+      title="График этапов"
+      description={ordered.length === stages.length ? 'Плановые и фактические сроки' : 'Показаны этапы с обеими датами · ' + ordered.length + ' из ' + stages.length}
       icon={GanttChart}
       action={
         <div className="flex items-center gap-2 flex-wrap">
@@ -136,9 +136,9 @@ export function TimelineView({ stages, users, projectId, onOpen }: {
       <div className="flex overflow-hidden">
 
         {/* LEFT COLUMN */}
-        <div className="w-[280px] shrink-0 border-r border-[var(--border-color)] bg-[var(--bg-card)]">
+        <div className="st-gantt-names shrink-0 border-r border-[var(--border-color)] bg-[var(--bg-card)]">
           <div className="h-12 flex items-center px-4 border-b border-[var(--border-color)]">
-            <span className="text-xs font-semibold text-[var(--text-muted)]">Этап проекта</span>
+            <span className="text-sm font-semibold text-[var(--text-secondary)]">Этап</span>
           </div>
 
           {ordered.map(s => (
@@ -149,7 +149,7 @@ export function TimelineView({ stages, users, projectId, onOpen }: {
                 <p className="text-sm font-medium text-[var(--text-primary)] truncate group-hover:text-[var(--accent)]">
                   {s.execution_order}. {s.name}
                 </p>
-                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                <p className="mt-1 text-xs truncate text-[var(--text-muted)]">
   {formatShort(s.planned_start)} — {formatShort(s.planned_end)}
   {(() => {
   const wd = stageWorkdays(s);
@@ -196,7 +196,7 @@ export function TimelineView({ stages, users, projectId, onOpen }: {
               {showToday && (
                 <div className="absolute top-0 bottom-0 z-20 pointer-events-none" style={{ left: todayOffset }}>
                   <div className="w-0.5 h-full bg-[var(--accent)]" />
-                  <span className="absolute top-0 left-1 px-2 py-1 rounded-md bg-[var(--accent)] text-[10px] font-semibold text-white">
+                  <span className="absolute top-0 left-1 whitespace-nowrap w-max px-2 py-1 rounded-md bg-[var(--accent)] text-[12px] font-semibold text-white">
                     Сегодня
                   </span>
                 </div>

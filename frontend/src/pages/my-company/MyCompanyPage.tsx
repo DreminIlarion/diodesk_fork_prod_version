@@ -1,3 +1,5 @@
+import './company.css';
+import { ActionButton, ActionLink } from '@/shared/ui/ActionButton';
 import { collectPages } from '@/shared/lib/pagination';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
 import { useEntryState } from '@/shared/hooks/useEntryState';
@@ -5,10 +7,10 @@ import { useEntryState } from '@/shared/hooks/useEntryState';
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Building2, Phone, Mail, MapPin, Users,
-  Calendar, User, MessageSquare, Loader2, AlertCircle,
+  Building2, Phone, Mail, Users,
+  User, MessageSquare, Loader2, AlertCircle,
   ExternalLink, Crown, GitBranch, Ticket,
-  ChevronRight, Settings, Plus,
+  ChevronRight, Plus,
   Globe, X, CheckCircle2, UserPlus, Trash2,
   ChevronLeft, Package, Layers,
 } from 'lucide-react';
@@ -42,6 +44,7 @@ const STATUS_MAP: Record<string, { label: string; color: string }> = {
   closed: { label: 'Закрыт', color: 'status-closed' },
   reopened: { label: 'Переоткрыт', color: 'status-reopened' },
   rejected: { label: 'Отклонён', color: 'status-rejected' },
+  canceled: { label: 'Отменён', color: 'status-closed' },
   cancelled: { label: 'Отменён', color: 'status-closed' },
 };
 
@@ -120,7 +123,6 @@ function Avatar({ name, size = 'md' }: { name?: string | null; size?: 'sm' | 'md
 }
 
 const fmtDate = (d: string) => new Date(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
-const fmtDateTime = (d: string) => new Date(d).toLocaleString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 const getEmployeeRoleInfo = (role: string) => {
   const roles: Record<string, { label: string; icon: JSX.Element; color: string }> = {
@@ -174,7 +176,7 @@ export default function MyCompanyPage() {
   const [loadingTickets, setLoadingTickets] = useState(false);
   const [loadingProducts, setLoadingProducts] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useEntryState<TabType>('MyCompanyPage-tab', 'info');
+  const [selectedTab, setActiveTab] = useEntryState<TabType>('MyCompanyPage-tab', 'info');
 
   /* ── Форма контактного лица ── */
   const [showContactForm, setShowContactForm] = useState(false);
@@ -196,14 +198,14 @@ export default function MyCompanyPage() {
       setLoading(true);
       const companyData = await counterpartiesApi.getById(user.counterparty_id);
       setCompany(companyData);
-      try {
-        const all = await collectPages((page, size) => counterpartiesApi.getAll(page, size));
-        setBranches(all.items.filter((cp: Counterparty) => cp.parent_id === companyData.id));
-      } catch { setBranches([]); }
+      if (!isCustomer || isCustomerAdmin) {
+        try { setBranches(await counterpartiesApi.getBranches(companyData.id)); }
+        catch { setBranches([]); }
+      }
       setError(null);
     } catch { setError('Не удалось загрузить данные компании'); }
     finally { setLoading(false); }
-  }, [user?.counterparty_id]);
+  }, [user?.counterparty_id, isCustomer, isCustomerAdmin]);
 
   useEffect(() => { loadCompany(); }, [loadCompany]);
 
@@ -346,6 +348,7 @@ export default function MyCompanyPage() {
     </div>
   );
 
+  const activeTab = tabs.some(tab => tab.id === selectedTab) ? selectedTab : 'info';
   const persons = company.contact_persons ?? [];
 
   /* ═══════════════════════════════════════════════════════════════════
@@ -353,86 +356,33 @@ export default function MyCompanyPage() {
      ═══════════════════════════════════════════════════════════════════ */
 
   return (
-    <div className="desk-section">
-      <SectionHeader title={company.name} subtitle={company.legal_name} badge={<>
-        <span className={company.is_active ? 'status-resolved' : 'status-closed'}>{company.is_active ? 'Активен' : 'Неактивен'}</span>
-        {branches.length>0&&<span className="status-waiting">Головная компания</span>}
-      </>}>
-        {company.avatar_url ? <img src={company.avatar_url} alt="" className="size-14 rounded-xl object-cover"/> : <Building2 size={32}/>}
+    <div className="desk-section mc-page">
+      <SectionHeader title={company.name} subtitle={company.legal_name || company.counterparty_type}
+        badge={<span className={company.is_active ? 'mc-active' : 'mc-inactive'}>{company.is_active ? 'Активна' : 'Неактивна'}</span>}>
+        <ActionLink state={{ticketOrigin:true}} to={`/tickets/new?counterparty_id=${company.id}`}>
+          <Plus size={17}/>Создать заявку
+        </ActionLink>
       </SectionHeader>
-
-      {/* ── Tabs ── */}
-      <div className="flex gap-1.5 border-b border-[var(--border-color)] overflow-x-auto">
-        {tabs.map(tab => (
-          <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-5 py-3 rounded-t-xl transition-all whitespace-nowrap
-              ${activeTab === tab.id
-                ? 'bg-red-800/50 text-white border-b-2 border-red-500'
-                : 'text-[var(--text-primary)]/50 hover:text-[var(--text-primary)]/70 hover:bg-[var(--hover-2)]'
-              }`}>
-            <tab.icon className="w-4 h-4" />
-            <span className="text-base font-medium">{tab.label}</span>
-            {(tab.count ?? 0) > 0 && (
-              <span className="ml-0.5 px-2 py-0.5 rounded-full bg-[var(--hover-3)] text-sm">{tab.count}</span>
-            )}
-          </button>
-        ))}
-      </div>
-
-      {/* ── Content ── */}
-      <div className="grid lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2">
-
-          {/* ═══ Информация ═══ */}
+      <nav className="mc-tabs" aria-label="Разделы компании">
+        {tabs.map(({id, icon:Icon, label, count}) =>
+          <button key={id} aria-pressed={id === activeTab} onClick={() => setActiveTab(id)}>
+            <Icon size={17}/>{label}{!!count && <b>{count}</b>}
+          </button>)}
+      </nav>
+      <div className="mc-grid">
+        <div className="mc-main">
           {activeTab === 'info' && (
-            <div className="space-y-6 animate-in fade-in duration-500">
-              <div className="grid md:grid-cols-2 gap-4">
+            <section className="mc-card">
+              <h2>{company.avatar_url ? <img src={company.avatar_url} alt=""/> : <Building2 size={21}/>}Реквизиты компании</h2>
+              <dl className="mc-details">
                 {[
-                  { label: 'ИНН', value: company.inn },
-                  { label: 'КПП', value: company.kpp },
-                  { label: 'ОКПО', value: company.okpo },
-                  { label: 'Тип', value: company.counterparty_type },
-                ].map(field => (
-                  <div key={field.label} className="bg-[var(--hover-2)] rounded-2xl border border-[var(--border-color)] p-5">
-                    <p className="text-xs uppercase tracking-widest text-[var(--text-primary)]/40 mb-2">{field.label}</p>
-                    <p className="text-base font-semibold text-[var(--text-primary)]">{field.value || '—'}</p>
-                  </div>
-                ))}
-              </div>
-
-              {company.address && (
-                <div className="bg-[var(--hover-2)] rounded-2xl border border-[var(--border-color)] p-5">
-                  <p className="text-xs uppercase tracking-widest text-[var(--text-primary)]/40 mb-2 flex items-center gap-2">
-                    <MapPin className="w-3.5 h-3.5" /> Адрес
-                  </p>
-                  <p className="text-base text-[var(--text-primary)]">{company.address}</p>
-                </div>
-              )}
-
-              <div className="bg-[var(--hover-2)] rounded-2xl border border-[var(--border-color)] p-5">
-                <p className="text-xs uppercase tracking-widest text-[var(--text-primary)]/40 mb-2 flex items-center gap-2">
-                  <Calendar className="w-3.5 h-3.5" /> Дата регистрации
-                </p>
-                <p className="text-base text-[var(--text-primary)] font-medium">{fmtDateTime(company.created_at)}</p>
-              </div>
-
-              <div className="grid grid-cols-3 gap-4">
-                {[
-                  { icon: GitBranch, value: branches.length, label: 'Подразделений' },
-                  { icon: Ticket, value: ticketsTotalItems, label: 'Заявок' },
-                  { icon: Package, value: products.length, label: 'Продуктов' },
-                ].map(s => (
-                  <div key={s.label} className="bg-[var(--hover-2)] rounded-2xl border border-[var(--border-color)] p-5 text-center">
-                    <s.icon className="w-5 h-5 text-[var(--text-primary)]/40 mx-auto mb-3" />
-                    <p className="text-3xl font-bold text-[var(--text-primary)] mb-1">{s.value}</p>
-                    <p className="text-sm text-[var(--text-primary)]/40">{s.label}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
+                  ['Тип организации', company.counterparty_type],
+                  ['ИНН', company.inn], ['КПП', company.kpp], ['ОКПО', company.okpo],
+                  ['Адрес', company.address], ['Дата регистрации', fmtDate(company.created_at)]
+                ].map(([label,value]) => value && <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+              </dl>
+            </section>
           )}
-
-          {/* ═══ Контакты ═══ */}
           {activeTab === 'contacts' && (
             <div className="bg-[var(--hover-2)] rounded-2xl border border-[var(--border-color)] overflow-hidden">
               <div className="px-6 py-5 border-b border-[var(--border-color)] bg-[var(--hover-1)] flex items-center justify-between">
@@ -514,12 +464,11 @@ export default function MyCompanyPage() {
                         className="flex-1 px-4 py-2.5 rounded-xl bg-[var(--hover-2)] hover:bg-[var(--hover-3)] text-[var(--text-primary)]/70 text-base font-medium transition-colors disabled:opacity-50">
                         Отмена
                       </button>
-                      <button onClick={handleSaveContact}
-                        disabled={savingContact || !contactForm.last_name.trim() || !contactForm.first_name.trim()}
-                        className="flex-1 flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-red-700 text-white text-base font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed shadow-md">
+                      <ActionButton variant="save" onClick={handleSaveContact}
+                        disabled={savingContact || !contactForm.last_name.trim() || !contactForm.first_name.trim()} className="flex-1">
                         {savingContact ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
                         {savingContact ? 'Сохранение...' : 'Сохранить'}
-                      </button>
+                      </ActionButton>
                     </div>
                   </div>
                 )}
@@ -788,10 +737,7 @@ export default function MyCompanyPage() {
                     </span>
                   )}
                 </h2>
-                <Link state={{ ticketOrigin: true }} to={`/tickets/new?counterparty_id=${company.id}`}
-                  className="btn-primary flex items-center gap-2 px-3.5 py-2 rounded-xl text-white text-base font-medium shadow-md">
-                  <Plus className="w-4 h-4" /> Создать
-                </Link>
+
               </div>
 
               <div className="p-6">
@@ -804,9 +750,7 @@ export default function MyCompanyPage() {
                     <Ticket className="w-16 h-16 text-[var(--text-primary)]/10 mx-auto mb-4" />
                     <p className="text-[var(--text-primary)]/50 text-base font-semibold mb-1">Нет заявок</p>
                     <p className="text-[var(--text-primary)]/40 text-sm mb-5">У вашей компании пока нет заявок</p>
-                    <Link state={{ ticketOrigin: true }} to={`/tickets/new?counterparty_id=${company.id}`} className="text-[var(--accent-light)] hover:text-[var(--accent)] transition-colors text-base font-medium">
-                      Создать первую заявку →
-                    </Link>
+
                   </div>
                 ) : (
                   <div className="divide-y divide-[var(--border-color)]">
@@ -816,7 +760,7 @@ export default function MyCompanyPage() {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-2 flex-wrap">
                             {/* Номер */}
-                            <span className="text-red-400 font-mono text-sm bg-red-500/10 border border-red-500/20 px-2 py-0.5 rounded-lg">
+                            <span className="mc-code">
                               #{ticket.number}
                             </span>
                             {/* Статус — переводим с английского */}
@@ -828,7 +772,7 @@ export default function MyCompanyPage() {
                               {getPriorityLabel(ticket.priority)}
                             </span>
                           </div>
-                          <p className="text-[var(--text-primary)] font-medium text-base group-hover:text-red-400 transition-colors truncate">
+                          <p className="text-[var(--text-primary)] font-medium text-base group-hover:text-[var(--accent)] transition-colors break-words">
                             {ticket.title}
                           </p>
                           <p className="text-[var(--text-primary)]/40 text-sm mt-1">{fmtDate(ticket.created_at)}</p>
@@ -882,85 +826,26 @@ export default function MyCompanyPage() {
           )}
         </div>
 
-        {/* ── Sidebar ── */}
-        <div className="space-y-5">
-          <div className="bg-[var(--hover-2)] rounded-2xl border border-[var(--border-color)] p-5">
-            <p className="text-xs uppercase tracking-widest text-[var(--text-primary)]/40 mb-5 flex items-center gap-2">
-              <Settings className="w-3.5 h-3.5" /> Информация
-            </p>
-            <div className="divide-y divide-white/[0.06]">
-              {[
-                {
-                  label: 'Тип',
-                  value: <span className="text-[var(--text-primary)]/80">{company.counterparty_type}</span>,
-                },
-                {
-                  label: 'Статус',
-                  value: (
-                    <span className={`text-sm px-2.5 py-1 rounded-lg font-medium border
-                      ${company.is_active
-                        ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
-                        : 'bg-[var(--hover-2)] text-[var(--text-primary)]/40 border-[var(--border-color)]'}`}>
-                      {company.is_active ? 'Активен' : 'Неактивен'}
-                    </span>
-                  ),
-                },
-                { label: 'Подразделений', value: <span className="text-[var(--text-primary)] font-bold">{branches.length}</span> },
-                { label: 'Продуктов', value: <span className="text-[var(--text-primary)] font-bold">{products.length}</span> },
-                { label: 'Заявок', value: <span className="text-[var(--text-primary)] font-bold">{ticketsTotalItems}</span> },
-                ...(canViewEmployees
-                  ? [{ label: 'Сотрудников', value: <span className="text-[var(--text-primary)] font-bold">{employees.length}</span> }]
-                  : []),
-                {
-                  label: 'Зарегистрирован',
-                  value: <span className="text-[var(--text-primary)]/70 text-sm">{fmtDate(company.created_at)}</span>,
-                },
-              ].map(row => (
-                <div key={row.label} className="flex items-center justify-between py-3">
-                  <span className="text-[var(--text-primary)]/40 text-base">{row.label}</span>
-                  {row.value}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="bg-[var(--hover-2)] rounded-2xl border border-[var(--border-color)] p-5">
-            <p className="text-xs uppercase tracking-widest text-[var(--text-primary)]/40 mb-4 flex items-center gap-2">
-              <Phone className="w-3.5 h-3.5" /> Контакты
-            </p>
-            <div className="space-y-3">
-              {company.phone ? (
-                <a href={`tel:${company.phone}`}
-                  className="flex items-center gap-2 text-[var(--text-primary)]/50 hover:text-[var(--text-primary)]/70 transition-colors text-base">
-                  <Phone className="w-4 h-4" /> {company.phone}
-                </a>
-              ) : (
-                <p className="text-[var(--text-primary)]/20 text-base">Телефон не указан</p>
-              )}
-              {company.email ? (
-                <a href={`mailto:${company.email}`}
-                  className="flex items-center gap-2 text-[var(--text-primary)]/50 hover:text-[var(--text-primary)]/70 transition-colors text-base break-all">
-                  <Mail className="w-4 h-4" /> {company.email}
-                </a>
-              ) : (
-                <p className="text-[var(--text-primary)]/20 text-base">Email не указан</p>
-              )}
-            </div>
-          </div>
-
-          {company.inn && (
-            <div className="bg-[var(--hover-2)] rounded-2xl border border-[var(--border-color)] p-5">
-              <p className="text-xs uppercase tracking-widest text-[var(--text-primary)]/40 mb-4">Реквизиты</p>
-              <div className="space-y-2 text-sm">
-                <p className="text-[var(--text-primary)]/40">
-                  ИНН <span className="text-[var(--text-primary)] font-mono">{company.inn}</span>
-                </p>
-                {company.kpp && <p className="text-[var(--text-primary)]/40">КПП  <span className="text-[var(--text-primary)] font-mono">{company.kpp}</span></p>}
-                {company.okpo && <p className="text-[var(--text-primary)]/40">ОКПО <span className="text-[var(--text-primary)] font-mono">{company.okpo}</span></p>}
-              </div>
-            </div>
-          )}
-        </div>
+        <aside>
+          <section className="mc-card">
+            <h2><Phone size={19}/>Связь с компанией</h2>
+            {company.phone && <a href={`tel:${company.phone}`}><Phone size={16}/>{company.phone}</a>}
+            {company.email && <a href={`mailto:${company.email}`}><Mail size={16}/>{company.email}</a>}
+            {!company.email && !company.phone && <p>Телефон и почта не указаны</p>}
+            {activeTab !== 'contacts' && persons.length > 0 &&
+              <button onClick={() => setActiveTab('contacts')}>Контактные лица <ChevronRight size={16}/></button>}
+          </section>
+          {activeTab !== 'tickets' && tickets.length > 0 && ticketsPage === 1 &&
+            <section className="mc-card">
+              <h2><Ticket size={20}/>Последние заявки</h2>
+              {tickets.slice(0,3).map(item =>
+                <Link key={item.id} to={`/tickets/${item.number}`} className="mc-ticket">
+                  <small>#{item.number} · {getStatusLabel(item.status)}</small>
+                  {item.title}
+                </Link>)}
+              <button onClick={() => setActiveTab('tickets')}>Все заявки <ChevronRight size={16}/></button>
+            </section>}
+        </aside>
       </div>
     </div>
   );

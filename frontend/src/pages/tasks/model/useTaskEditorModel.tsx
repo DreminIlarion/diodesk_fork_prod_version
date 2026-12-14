@@ -220,6 +220,7 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
       setDeleteAttachmentIntent(null);
 
       toast({
+        variant: 'success',
         title: 'Файл откреплён',
         description:
           getAttachmentName(attachment),
@@ -503,6 +504,7 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
         }
 
         toast({
+          variant: 'success',
           title: 'Задача создана',
           description: `${created.number} — ${created.title}`,
         });
@@ -627,6 +629,7 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
         }
 
         toast({
+          variant: 'success',
           title: 'Задача обновлена',
           description: `${task.number} — ${title.trim()}`,
         });

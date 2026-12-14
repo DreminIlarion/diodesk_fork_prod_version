@@ -2,7 +2,7 @@ import type { ElementType } from 'react';
 
 interface StatCardProps {
   label: string;
-  value: number;
+  value: number | string;
   icon: ElementType;
   color?: string;
   bg?: string;

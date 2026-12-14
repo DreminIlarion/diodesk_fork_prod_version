@@ -1,8 +1,9 @@
+import './taskPriority.css';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
 import { Plus, Search, Filter, Loader2, X, Check, RefreshCw, Layers } from 'lucide-react';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import type { useTasksModel } from '../model/useTasksModel';
-import { PRI_LIST, PM, COL_ORDER, CM, ST_LABEL } from '../model/config';
+import { PRI_LIST, COL_ORDER, CM, ST_LABEL } from '../model/config';
 
 export function TasksToolbar({ model }: { model: ReturnType<typeof useTasksModel> }) {
   const {
@@ -71,7 +72,13 @@ export function TasksToolbar({ model }: { model: ReturnType<typeof useTasksModel
           Новая задача
         </ActionButton>
       </SectionHeader>
-      <div className="section-task-tools relative flex shrink-0 items-center gap-2 flex-wrap">
+      <div className="section-task-tools relative flex shrink-0 items-center gap-2 flex-wrap"
+        onKeyDown={event => {
+          if (event.key === 'Escape') {
+            setSf(false);
+            setShowStatusFilter(false);
+          }
+        }}>
         <div className="relative w-full sm:max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-primary)]/30" />
           <input
@@ -91,7 +98,7 @@ export function TasksToolbar({ model }: { model: ReturnType<typeof useTasksModel
         </div>
 
         <div className="relative">
-          <button
+          <button data-control aria-expanded={sf} data-active={hf}
             onClick={() => setSf((v) => !v)}
             className={`flex items-center gap-1.5 px-3 py-2 rounded-lg border text-sm font-medium transition-all ${
               hf
@@ -106,12 +113,11 @@ export function TasksToolbar({ model }: { model: ReturnType<typeof useTasksModel
           {sf && (
             <>
               <div className="fixed inset-0 z-10" onClick={() => setSf(false)} />
-              <div className="task-filter-menu absolute right-0 top-full mt-2 z-20 w-56 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg shadow-xl p-3 space-y-3">
+              <div data-menu="filters" className="task-filter-menu absolute right-0 top-full mt-2 z-20 w-56 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg shadow-xl p-3 space-y-3">
                 <div>
                   <p className="text-xs text-[var(--text-secondary)] mb-2 font-medium">Приоритет</p>
                   <div className="flex flex-wrap gap-1.5">
                     {PRI_LIST.map((p) => {
-                      const m = PM[p.value];
                       return (
                         <button
                           key={p.value}
@@ -120,15 +126,7 @@ export function TasksToolbar({ model }: { model: ReturnType<typeof useTasksModel
                               v.includes(p.value) ? v.filter((x) => x !== p.value) : [...v, p.value],
                             )
                           }
-                          className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-medium border transition-all ${
-                            fp.includes(p.value)
-                              ? `${m.bg} ${m.c} ${m.brd}`
-                              : 'bg-[var(--hover-1)] text-[var(--text-primary)]/50 border-[var(--border-color)] hover:bg-[var(--hover-2)]'
-                          }`}
-                        >
-                          <span className={`w-1.5 h-1.5 rounded-full ${m.dot}`} />
-                          {p.label}
-                        </button>
+                          className="task-priority" data-priority={p.value} aria-pressed={fp.includes(p.value)}>{p.label}</button>
                       );
                     })}
                   </div>
@@ -167,7 +165,7 @@ export function TasksToolbar({ model }: { model: ReturnType<typeof useTasksModel
           )}
         </div>
         <div className="relative">
-          <button
+          <button data-control data-active={visibleStatuses.length < COL_ORDER.length}
             type="button"
             aria-expanded={showStatusFilter}
             onClick={() => setShowStatusFilter((v) => !v)}
@@ -189,7 +187,7 @@ export function TasksToolbar({ model }: { model: ReturnType<typeof useTasksModel
           {showStatusFilter && (
             <>
               <div className="fixed inset-0 z-10" onClick={() => setShowStatusFilter(false)} />
-              <div className="task-filter-menu absolute right-0 top-full mt-2 z-20 w-72 max-h-[60vh] overflow-y-auto bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg shadow-xl p-3 space-y-2">
+              <div data-menu="filters" className="task-filter-menu absolute right-0 top-full mt-2 z-20 w-72 max-h-[60vh] overflow-y-auto bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg shadow-xl p-3 space-y-2">
                 <div className="flex items-center justify-between pb-2 border-b border-[var(--border-color)]">
                   <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                     Показать

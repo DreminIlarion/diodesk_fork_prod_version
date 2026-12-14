@@ -103,7 +103,7 @@ export function TicketSelect({
   const dropdown = open
     ? createPortal(
         <div
-          ref={dropdownRef}
+          data-menu="portal" ref={dropdownRef}
           style={dropdownStyle}
           className="overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-[var(--shadow-lg)]"
         >
@@ -144,7 +144,7 @@ export function TicketSelect({
               </p>
             ) : (
               options.map((option) => (
-                <button
+                <button data-selected={option.id === value}
                   key={option.id}
                   type="button"
                   onClick={() => {
@@ -182,7 +182,7 @@ export function TicketSelect({
 
   return (
     <>
-      <button
+      <button data-control aria-expanded={open}
         ref={triggerRef}
         type="button"
         disabled={disabled}

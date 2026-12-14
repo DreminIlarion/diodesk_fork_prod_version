@@ -1,3 +1,4 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { FileText, Plus, X, RefreshCcw } from 'lucide-react';
 import { useContractsTabModel } from '../model/useContractsTabModel';
 import { ContractForm } from './ContractForm';
@@ -48,19 +49,14 @@ export function ContractsTab(props: Parameters<typeof useContractsTabModel>[0]) 
             />
           </button>
 
-          <button
+          <ActionButton
             type="button"
             disabled={saving}
             onClick={() => (showForm ? resetForm() : startCreate())}
-            className={`flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
-              showForm
-                ? 'border border-[var(--border-color)] bg-[var(--hover-2)] text-[var(--text-primary)]/75 hover:bg-[var(--hover-3)]'
-                : 'bg-[var(--accent)] text-white shadow-sm hover:brightness-110'
-            }`}
           >
             {showForm ? <X size={16} /> : <Plus size={16} />}
             {showForm ? 'Закрыть форму' : 'Добавить договор'}
-          </button>
+          </ActionButton>
         </div>
       </div>
 

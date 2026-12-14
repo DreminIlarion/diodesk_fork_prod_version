@@ -8,6 +8,9 @@ from .vo import NotificationType
 
 class NotificationRepository(Repository[Notification]):
 
+    async def mark_all_as_read(self, user_id: UUID) -> None:
+        """Отметить все уведомления пользователя прочитанными."""
+
     async def get_unread_count(self, user_id: UUID) -> int:
         """Количество непрочитанных уведомлений пользователя"""
 

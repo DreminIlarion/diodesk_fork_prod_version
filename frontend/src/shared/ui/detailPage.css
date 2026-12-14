@@ -26,8 +26,8 @@
 }
 .pd-page
   :is(
-    .pd-shortcuts > *,
-    .pd-actions > *,
+    .pd-shortcuts > :not(.btn-action),
+    .pd-actions > :not(.btn-action),
     .pd-tabs > *,
     .pd-status > button,
     .pd-status > span,
@@ -82,7 +82,7 @@
   overflow-wrap: anywhere;
 }
 .pd-created { display: flex; align-items: center; gap: 8px; color: var(--text-secondary); }
-.pd-actions button, .pd-shortcuts > * {
+.pd-actions button:not(.btn-action), .pd-shortcuts > :not(.btn-action) {
   min-height: 40px;
   padding: 0 15px;
   border: 1px solid var(--border-color);
@@ -90,18 +90,11 @@
   font-size: 15px;
 }
 .pd-actions button:last-child { padding: 0 11px; color: var(--text-secondary); }
-.pd-actions button:first-child { background: var(--success); color: white; }
-.pd-actions button:first-child:hover { filter: brightness(1.12); }
 .pd-page .pd-shortcuts { margin: 23px 0; flex-wrap: wrap; color: var(--text-primary); }
-.pd-shortcuts > * { background: var(--hover-1); }
-.pd-shortcuts > *:hover { background: var(--hover-3); }
-.pd-shortcuts a.pd-create {
-  margin-left: auto;
-  background: var(--accent);
-  color: white;
-}
-.pd-shortcuts a.pd-create:hover { background: var(--accent-light); }
-.pd-actions button:hover,
+.pd-shortcuts > :not(.btn-action) { background: var(--hover-1); }
+.pd-shortcuts > :not(.btn-action):hover { background: var(--hover-3); }
+.pd-shortcuts .pd-create { margin-left: auto; }
+.pd-actions button:not(.btn-action):hover,
 .pd-tabs > *:hover,
 .pd-menu button:hover,
 .pd-status > button:hover,
@@ -397,7 +390,7 @@
   .pd-content { grid-template-columns: minmax(0, 1fr); gap: 20px; }
 }
 @container (max-width: 660px) {
-  .pd-actions button span { display: none; }
+  .pd-actions .btn-action__content > span { display: none; }
   .pd-actions button:first-child { padding: 0 11px; }
   .pd-page .pd-actions, .pd-page .pd-title { gap: 7px; }
   .pd-tabs > * { font-size: 15px; }
@@ -422,7 +415,7 @@
   .pd-title code, .pd-created { font-size: 14px; }
   .pd-page .pd-shortcuts { gap: 6px; margin: 16px 0; }
   .pd-shortcuts > * { flex: auto; justify-content: center; padding: 0 9px; font-size: 14px; }
-  .pd-shortcuts a:not(.pd-create) svg:last-child { display: none; }
+  .pd-shortcuts a:not(.btn-action) svg:last-child { display: none; }
   .pd-phases li { grid-template-columns: 28px 1fr; }
   .pd-phases li > small { grid-column: 2; margin-top: 8px; }
   .pd-ticket, .pd-between { flex-wrap: wrap; }

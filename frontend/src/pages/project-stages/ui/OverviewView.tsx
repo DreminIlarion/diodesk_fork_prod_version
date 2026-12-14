@@ -45,7 +45,7 @@ export function OverviewView({ stages, users, onOpen, onCreate }: {
       <SectionCard title="Сводка проекта" description="Текущее состояние выполнения этапов" icon={Activity}>
         <EmptyState icon={Milestone} title="Пока нечего показывать"
           description="Создайте первый этап, чтобы начать отслеживать ход проекта."
-          action={<ActionButton onClick={onCreate} className="px-5 py-3 text-sm"><Plus className="w-4 h-4" /> Создать этап</ActionButton>}
+          action={<ActionButton onClick={onCreate}><Plus className="w-4 h-4" /> Создать этап</ActionButton>}
         />
       </SectionCard>
     );

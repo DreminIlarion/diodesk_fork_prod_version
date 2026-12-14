@@ -1,3 +1,4 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { useState, useEffect } from 'react';
 import { Users, UserPlus, Loader2, X, Crown, Shield, User, Eye, Building2, Search } from 'lucide-react';
 import { projectsApi, counterpartiesApi } from '@/entities/api/client';
@@ -101,7 +102,7 @@ export default function ProjectMembers({ project, onUpdate }: ProjectMembersProp
       });
 
       onUpdate(updatedProject);
-      toast({ title: 'Участник добавлен', description: 'Пользователь успешно добавлен в проект' });
+      toast({ variant: 'success', title: 'Участник добавлен', description: 'Пользователь успешно добавлен в проект' });
 
       // Сброс формы
       setSelectedUserId(null);
@@ -264,13 +265,13 @@ export default function ProjectMembers({ project, onUpdate }: ProjectMembersProp
                 >
                   Назад
                 </button>
-                <button
+                <ActionButton
                   onClick={handleAddMember}
                   disabled={loading}
-                  className="flex-1 btn-primary"
+                  className="flex-1"
                 >
                   {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Добавить'}
-                </button>
+                </ActionButton>
               </div>
             </div>
           )}

@@ -42,7 +42,7 @@ export function DeleteFeedbackModal({
     try {
       await feedbacksApi.delete(feedback.id);
 
-      toast({ title: 'Отзыв удалён' });
+      toast({ variant: 'success', title: 'Отзыв удалён' });
       onDeleted();
     } catch (error: any) {
       toast({

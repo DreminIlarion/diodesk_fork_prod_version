@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { tasksApi, usersApi } from '@/entities/api/client';
+import { tasksApi, usersApi, ticketsApi } from '@/entities/api/client';
 import type { SimpleUser, CounterpartyCustomer } from '@/entities/types';
 import { useToast } from '@/shared/ui/use-toast';
 import { parentIdOf } from '../lib/taskHierarchy';
@@ -25,9 +25,20 @@ export function useTaskPage(id: string | undefined, loadUsers = true) {
       if (signal.aborted) return;
       setTask({
         ...result,
+        project_id: result.project_id ?? result.project?.id ?? null,
+        ticket_id: result.ticket_id ?? result.source_ticket?.id ?? null,
         ticket_number: result.source_ticket?.number,
+        ticket_title: result.source_ticket?.title,
         project_name: result.project?.name,
       });
+      if (result.ticket_id && !result.source_ticket?.number) {
+        ticketsApi.getById(result.ticket_id).then(ticket => {
+          if (!signal.aborted) setTask(current => current && {
+            ...current, ticket_number: ticket.number, ticket_title: ticket.title,
+            project_id: current.project_id ?? ticket.project_id ?? null,
+          });
+        }).catch(() => { /* Keep the task accessible without ticket permissions. */ });
+      }
       const parentId = parentIdOf(result);
       if (parentId) {
         tasksApi.getById(parentId, signal).then(parent => {

@@ -33,11 +33,11 @@ export function StarRating({
   };
 
   const px = sizes[size];
-  const label = RATING_LABELS[display] || '';
+  const label = RATING_LABELS[display] || 'Выберите оценку';
 
   return (
-    <div className="inline-flex flex-col items-center">
-      <div
+    <span className="inline-flex flex-col items-center">
+      <span
         className="inline-flex items-center gap-1"
         onMouseLeave={() => setHovered(0)}
       >
@@ -68,12 +68,13 @@ export function StarRating({
             <button
               key={star}
               type="button"
+              aria-pressed={value === star}
               aria-label={`Оценка ${star}`}
               onClick={() => onChange?.(star)}
               onMouseEnter={() => setHovered(star)}
               className="flex items-center justify-center transition-transform hover:scale-110 active:scale-95"
               style={{
-                width: px + 5,
+                width: size === "xl" ? "min(11vw, 41px)" : px + 5,
                 height: px + 5,
               }}
             >
@@ -89,26 +90,27 @@ export function StarRating({
             </button>
           );
         })}
-      </div>
+      </span>
 
       {showLabel && (
-        <div className="mt-3 h-6">
+        <span className="mt-2 h-6" aria-live="polite">
           <AnimatePresence mode="wait">
             {label && (
               <motion.span
                 key={label}
+                style={{ color: display ? 'var(--color-emerald-500, #10b981)' : 'var(--text-muted)' }}
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.15 }}
-                className="text-base font-medium text-emerald-500"
+                className="text-base font-medium"
               >
                 {label}
               </motion.span>
             )}
           </AnimatePresence>
-        </div>
+        </span>
       )}
-    </div>
+    </span>
   );
 }

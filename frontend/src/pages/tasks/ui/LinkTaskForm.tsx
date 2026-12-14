@@ -1,3 +1,4 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { useCallback, useState } from 'react';
 import { Link2, Loader2 } from 'lucide-react';
 import { tasksApi } from '@/entities/api/client';
@@ -47,10 +48,9 @@ export function LinkTaskForm({ taskId, onLinked }: { taskId: string; onLinked: (
         <div className="min-w-0 flex-1">
           <AsyncDD value={linkId} onChange={setLinkId} loadFn={loadTasks} disabled={saving} placeholder="Номер или название задачи" />
         </div>
-        <button type="button" disabled={!linkId || saving} onClick={link}
-          className="flex items-center gap-2 rounded-lg bg-[var(--accent)] px-3 py-2 text-sm font-medium text-white hover:bg-[var(--accent-dark)] disabled:opacity-50">
+        <ActionButton type="button" disabled={!linkId || saving} onClick={link}>
           {saving ? <Loader2 className="size-4 animate-spin" /> : <Link2 className="size-4" />} Связать
-        </button>
+        </ActionButton>
       </div>
       {error && <p role="alert" className="text-sm text-[var(--text-primary)]">{error}</p>}
     </div>

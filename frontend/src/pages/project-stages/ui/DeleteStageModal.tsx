@@ -19,7 +19,7 @@ export function DeleteStageModal({ stage, loading, onConfirm, onClose }: {
   return createPortal(
     <div className="fixed inset-0 z-[350] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/65 backdrop-blur-sm" onClick={() => !loading && onClose()} />
-      <div className="relative w-full max-w-[440px] rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] overflow-hidden" style={{ boxShadow: 'var(--shadow-lg)' }}>
+      <div role="dialog" aria-modal="true" aria-label="Удаление этапа" className="relative w-full max-w-[440px] rounded-2xl border border-[var(--border-color)] bg-[var(--bg-primary)] overflow-hidden" style={{ boxShadow: 'var(--shadow-lg)' }}>
         <div className="px-7 pt-8 text-center">
           <div className="mx-auto w-16 h-16 rounded-2xl bg-[var(--accent-soft)] flex items-center justify-center">
             <Trash2 className="w-7 h-7 text-[var(--accent)]" />

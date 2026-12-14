@@ -1,3 +1,5 @@
+import { DateField } from '@/shared/ui/DateField';
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { Edit, Trash2, Plus, Loader2, CheckCircle2, X, AlertTriangle } from 'lucide-react';
 import type { useContractsTabModel } from '../model/useContractsTabModel';
 import { ContractSelect } from './ContractSelect';
@@ -133,34 +135,22 @@ export function ContractForm({ model }: { model: ReturnType<typeof useContractsT
                   Дата начала
                   <span className="ml-1 text-[var(--accent)]">*</span>
                 </span>
-                <input
-                  type="date"
-                  value={form.date_start}
-                  onChange={event =>
-                    setForm(current => ({
+                <DateField label="Начало договора" value={form.date_start}
+                  onChange={date => setForm(current => ({
                       ...current,
-                      date_start: event.target.value,
-                    }))
-                  }
-                  className={fieldCls}
-                />
+                      date_start: date,
+                    }))} />
               </label>
 
               <label className="block min-w-0">
                 <span className="text-sm text-[var(--text-primary)]/55">
                   Дата окончания
                 </span>
-                <input
-                  type="date"
-                  value={form.date_end}
-                  onChange={event =>
-                    setForm(current => ({
+                <DateField label="Окончание договора" value={form.date_end}
+                  onChange={date => setForm(current => ({
                       ...current,
-                      date_end: event.target.value,
-                    }))
-                  }
-                  className={fieldCls}
-                />
+                      date_end: date,
+                    }))} />
               </label>
 
               <ContractSelect
@@ -421,10 +411,9 @@ export function ContractForm({ model }: { model: ReturnType<typeof useContractsT
               Отмена
             </button>
 
-            <button
+            <ActionButton variant={editingId ? 'save' : 'default'}
               type="submit"
-              disabled={saving}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
+              disabled={saving} className="flex-1 sm:flex-none"
             >
               {saving ? (
                 <Loader2 size={16} className="animate-spin" />
@@ -436,7 +425,7 @@ export function ContractForm({ model }: { model: ReturnType<typeof useContractsT
                 : editingId
                   ? 'Сохранить изменения'
                   : 'Создать договор'}
-            </button>
+            </ActionButton>
           </div>
         </div>
       </form>

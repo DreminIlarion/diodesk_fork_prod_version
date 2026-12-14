@@ -1,3 +1,4 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { Loader2, X, Plus } from 'lucide-react';
 import { TicketEditor } from '@/features/ticket-editor/TicketEditor';
 import type { useTicketDetailModel } from '../model/useTicketDetailModel';
@@ -154,14 +155,13 @@ export function EditTicketModal({ model }: { model: ReturnType<typeof useTicketD
           >
             Отмена
           </button>
-          <button
+          <ActionButton variant="save"
             onClick={handleSaveEdit}
             disabled={savingEdit || !editTitle.trim()}
-            className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent)] text-white text-base font-medium disabled:opacity-40 shadow-[var(--shadow-md)]"
           >
             {savingEdit && <Loader2 size={16} className="animate-spin" />}
             {savingEdit ? 'Сохранение...' : 'Сохранить'}
-          </button>
+          </ActionButton>
         </div>
       </div>
     </div>

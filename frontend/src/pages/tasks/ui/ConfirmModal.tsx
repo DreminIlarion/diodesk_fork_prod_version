@@ -1,274 +1,91 @@
-import { useEffect } from 'react';
-import { Loader2, ArrowRight, ArrowDown } from 'lucide-react';
-import type { TaskStatus } from '@/entities/types';
-import { type TaskViewItem } from '../model/types';
+import { useEffect, useState } from 'react';
+import { ArrowDown, Check, Loader2, UserCheck, X } from 'lucide-react';
+import { ActionButton } from '@/shared/ui/ActionButton';
+import type { useTasksModel } from '../model/useTasksModel';
+import type { MoveIntent } from '../model/useTaskTransitions';
+import { needsAssignee } from '../model/moveRoute';
 import { CM, ST_LABEL } from '../model/config';
+import { SelectDD } from './SelectDD';
 
-export function ConfirmModal({
-  task,
-  from,
-  to,
-  loading,
-  onClose,
-  onOk,
-}: {
-  task: TaskViewItem;
-  from: TaskStatus;
-  to: TaskStatus;
-  loading: boolean;
-  onClose: () => void;
-  onOk: () => Promise<void>;
-}) {
+export function ConfirmModal({ intent, model }: { intent: MoveIntent; model: ReturnType<typeof useTasksModel> }) {
+  const { task, steps, undo } = intent;
+  const { umap, step, submitMove, cancelMove, visibleStatuses } = model;
+  const [aid, setAid] = useState(task.assignee_id ?? '');
+  const [rid, setRid] = useState('');
+  const [hours, setHours] = useState(String(task.actual_hours ?? task.estimated_hours ?? ''));
+  const to = steps[steps.length - 1];
+  const assign = (!task.assignee_id || task.status === 'cancelled') && needsAssignee(task.status, steps);
+  const review = to === 'to_review';
+  const complete = to === 'done';
+  const options = Array.from(umap.values()).map(u => ({
+    value:u.id, label:u.full_name || u.username || u.email, sublabel:u.email,
+  }));
+  const valid = (!assign || aid) && (!review || (rid && rid !== aid)) &&
+    (!complete || (hours !== '' && Number.isFinite(Number(hours)) && Number(hours) >= 0));
+  const pending = step ? steps.indexOf(step) : -1;
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !loading) {
-        onClose();
-      }
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[data-menu="portal"]')) cancelMove();
     };
-
-    document.addEventListener('keydown', handleKeyDown);
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = '';
-    };
-  }, [onClose, loading]);
-
-  const fromMeta = CM[from];
-  const toMeta = CM[to];
-
-  const FromIcon = fromMeta.icon;
-  const ToIcon = toMeta.icon;
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, [cancelMove]);
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
-      {/* Overlay */}
-      <div
-        className="absolute inset-0 bg-black/55 backdrop-blur-[2px]"
-        onClick={() => !loading && onClose()}
-      />
-
-      {/* Modal */}
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="confirm-modal-title"
-        className="
-          relative
-          w-full max-w-[500px]
-          overflow-hidden
-          rounded-2xl
-          border border-[var(--border-color)]
-          bg-[var(--bg-card)]
-          shadow-2xl
-        "
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="px-6 pt-6">
-          <h2
-            id="confirm-modal-title"
-            className="
-              text-xl
-              font-semibold
-              tracking-tight
-              text-[var(--text-primary)]
-            "
-          >
-            Переместить задачу?
-          </h2>
-
-          <p className="mt-1.5 text-base text-[var(--text-primary)]/55">
-            Статус задачи будет изменён.
-          </p>
+    <div className="fixed inset-0 z-[110] grid place-items-center bg-black/50 p-3 backdrop-blur-sm"
+      onClick={e => { if (e.target === e.currentTarget) cancelMove(); }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="move-title" data-filter-panel
+        style={{ backgroundColor: 'var(--bg-primary)' }} className="w-full max-w-[470px] max-h-[92dvh] overflow-y-auto rounded-2xl border border-[var(--border-color)] bg-[var(--bg-primary)] p-5 text-[var(--text-primary)] shadow-xl">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="move-title" className="text-xl font-semibold">{undo ? 'Вернуть статус?' : 'Переместить задачу?'}</h2>
+          <button autoFocus disabled={!!step} aria-label="Закрыть" onClick={cancelMove} className="p-2 rounded-lg hover:bg-[var(--hover-2)]"><X size={18}/></button>
         </div>
-
-        {/* Content */}
-        <div className="px-6 pb-6 pt-5">
-          {/* Task */}
-          <div className="mb-5">
-            <div className="text-sm font-mono text-[var(--text-primary)]/45">
-              #{task.number}
-            </div>
-
-            <div className="mt-1.5 text-base font-medium leading-6 text-[var(--text-primary)]">
-              {task.title}
-            </div>
-          </div>
-
-          {/* Status transition */}
-          <div
-            className="
-              rounded-2xl
-              border border-[var(--border-color)]
-              bg-[var(--hover-1)]
-              p-4
-            "
-          >
-            {/* From */}
-            <div className="flex items-center gap-3">
-              <span
-                className={`
-                  flex h-11 w-11
-                  shrink-0
-                  items-center justify-center
-                  rounded-xl
-                  border
-                  bg-[var(--bg-card)]
-                  ${fromMeta.brd}
-                `}
-              >
-                <FromIcon
-                  className={`h-5 w-5 ${fromMeta.tc}`}
-                />
-              </span>
-
-              <div className="min-w-0">
-                <div className="mb-0.5 text-sm text-[var(--text-primary)]/40">
-                  Текущий статус
-                </div>
-
-                <div
-                  className="
-                    text-base
-                    font-medium
-                    leading-6
-                    break-words
-                    text-[var(--text-primary)]/70
-                  "
-                >
-                  {ST_LABEL[from]}
-                </div>
+        <p className="mt-2 text-sm text-[var(--text-secondary)]">#{task.number}</p>
+        <p className="mt-1 font-medium break-words line-clamp-3" title={task.title}>{task.title}</p>
+        <ol className="my-4 rounded-xl bg-[var(--hover-2)] px-4 py-3" aria-live="polite">
+          {[task.status, ...steps].map((status,i) => (
+            <li key={status}>
+              {i > 0 && <ArrowDown className="my-1 text-[var(--text-muted)]" size={14}/>}
+              <div className="flex items-center gap-2 text-sm">
+                <span className={'mx-0.5 size-2.5 shrink-0 rounded-full '+CM[status].dot}/>
+                <span className={status === to ? 'font-bold' : ''}>{ST_LABEL[status]}</span>
+                <span className="ml-auto text-xs text-[var(--text-secondary)]">
+                  {step && i <= pending ? <Check size={16}/> : status === step ? <Loader2 className="animate-spin" size={16}/> :
+                    i === 0 ? 'Сейчас' : !visibleStatuses.includes(status) ? 'Скрыт' : status === to ? 'Цель' : 'Этап'}
+                </span>
               </div>
-            </div>
-
-            {/* Transition line */}
-            <div className="ml-[21px] my-2 flex h-7 items-center">
-              <div className="h-full w-px bg-[var(--border-color)]" />
-
-              <div
-                className="
-                  -ml-[14px]
-                  flex h-7 w-7
-                  items-center justify-center
-                  rounded-full
-                  border border-[var(--border-color)]
-                  bg-[var(--bg-card)]
-                "
-              >
-                <ArrowDown
-                  className="
-                    h-3.5 w-3.5
-                    text-[var(--text-primary)]/40
-                  "
-                />
-              </div>
-            </div>
-
-            {/* To */}
-            <div className="flex items-center gap-3">
-              <span
-                className={`
-                  flex h-11 w-11
-                  shrink-0
-                  items-center justify-center
-                  rounded-xl
-                  border
-                  bg-[var(--bg-card)]
-                  ${toMeta.brd}
-                `}
-              >
-                <ToIcon
-                  className={`h-5 w-5 ${toMeta.tc}`}
-                />
-              </span>
-
-              <div className="min-w-0">
-                <div className="mb-0.5 text-sm text-[var(--text-primary)]/40">
-                  Новый статус
-                </div>
-
-                <div
-                  className="
-                    text-base
-                    font-semibold
-                    leading-6
-                    break-words
-                    text-[var(--text-primary)]
-                  "
-                >
-                  {ST_LABEL[to]}
-                </div>
-              </div>
-            </div>
-          </div>
+            </li>
+          ))}
+        </ol>
+        <div className="space-y-3 text-sm text-[var(--text-secondary)]">
+          {steps.length > 1 && <p>Каждый переход запишется в историю. При ошибке задача останется на последнем пройденном шаге.</p>}
+          {!visibleStatuses.includes(to) && <p>Целевая колонка скрыта фильтром. Задача исчезнет с доски.</p>}
+          {(to === 'cancelled' || (task.status === 'todo' && to === 'backlog')) && <p>Исполнитель и проверяющий будут сняты.</p>}
+          {undo && <p>Возврат меняет статус. История переходов и учтённое время сохранятся.</p>}
+          {assign && <div>
+            <p className="mb-1.5">Исполнитель</p>
+            <SelectDD value={aid} onChange={v => {setAid(v); setRid('');}} options={options}
+              placeholder="Выберите исполнителя" icon={UserCheck} searchable disabled={!!step}/>
+          </div>}
+          {review && <div>
+            <p className="mb-1.5">Проверяющий</p>
+            <SelectDD value={rid} onChange={setRid} options={options.filter(u => u.value !== aid)}
+              placeholder="Выберите проверяющего" icon={UserCheck} searchable disabled={!!step}/>
+          </div>}
+          {complete && <label className="block">Фактические часы
+            <input type="number" min="0" step="any" value={hours} disabled={!!step}
+              onChange={e => setHours(e.target.value)} className="mt-1.5 w-full px-3" placeholder="Например, 2,5"/>
+          </label>}
         </div>
-
-        {/* Footer */}
-        <div
-          className="
-            grid grid-cols-2 gap-3
-            border-t border-[var(--border-color)]
-            bg-[var(--hover-1)]
-            px-6 py-4
-          "
-        >
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={loading}
-            className="
-              flex h-11
-              items-center justify-center
-              rounded-xl
-              border border-[var(--border-color)]
-              bg-[var(--hover-2)]
-              px-5
-              text-base font-medium
-              text-[var(--text-primary)]/75
-              transition-colors
-              hover:bg-[var(--hover-3)]
-              hover:text-[var(--text-primary)]
-              disabled:pointer-events-none
-              disabled:opacity-50
-            "
-          >
-            Отмена
-          </button>
-
-          <button
-            type="button"
-            onClick={onOk}
-            disabled={loading}
-            className="
-              flex h-11
-              items-center justify-center gap-2
-              rounded-xl
-              bg-[var(--accent)]
-              px-5
-              text-base font-medium
-              text-white
-              transition-colors
-              hover:bg-[var(--accent)]/90
-              disabled:pointer-events-none
-              disabled:opacity-50
-            "
-          >
-            {loading ? (
-              <>
-                <Loader2 className="h-5 w-5 animate-spin" />
-                Перемещение...
-              </>
-            ) : (
-              <>
-                <ArrowRight className="h-5 w-5" />
-                Переместить
-              </>
-            )}
-          </button>
+        <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
+          <button onClick={cancelMove} disabled={!!step} className="px-3 py-2 rounded-xl hover:bg-[var(--hover-2)]">Отмена</button>
+          <ActionButton type="button" disabled={!valid || !!step}
+            onClick={() => submitMove({assignee:aid, reviewer:rid, hours:complete ? Number(hours) : null})}>
+            {step ? 'Шаг ' + (pending+1) + ' из ' + steps.length : undo ? 'Вернуть статус' :
+              complete ? 'Завершить' : steps.length > 1 ? 'Пройти все шаги' : 'Переместить'}
+          </ActionButton>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

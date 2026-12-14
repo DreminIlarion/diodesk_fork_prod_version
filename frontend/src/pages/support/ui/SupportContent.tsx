@@ -1,3 +1,4 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { FileText, AlertCircle, Paperclip, Send, Loader2, X, Building2, ChevronDown, Search } from 'lucide-react';
 import type { useSupportModel } from '../model/useSupportModel';
 import { CATEGORIES } from '../model/config';
@@ -52,7 +53,7 @@ export function SupportContent({ model }: { model: ReturnType<typeof useSupportM
 
               return (
                 <button
-                  key={item.value}
+                  key={item.value} aria-pressed={selected}
                   type="button"
                   onClick={() => setCategory(item.value)}
                   className={`
@@ -60,7 +61,7 @@ export function SupportContent({ model }: { model: ReturnType<typeof useSupportM
                     transition-colors
                     ${
                       selected
-                        ? 'border-blue-500/40 bg-blue-500/10'
+                        ? 'border-[var(--accent)] bg-[var(--hover-2)]'
                         : 'border-[var(--border-color)] bg-[var(--hover-1)]/40 hover:bg-[var(--hover-1)]'
                     }
                   `}
@@ -68,7 +69,7 @@ export function SupportContent({ model }: { model: ReturnType<typeof useSupportM
                   <Icon
                     className={`mb-2 h-5 w-5 ${
                       selected
-                        ? 'text-blue-400'
+                        ? 'text-amber-500'
                         : 'text-[var(--text-primary)]/50'
                     }`}
                   />
@@ -105,7 +106,7 @@ export function SupportContent({ model }: { model: ReturnType<typeof useSupportM
                 px-4
               "
             >
-              <Building2 className="h-5 w-5 shrink-0 text-blue-400" />
+              <Building2 className="h-5 w-5 shrink-0 text-amber-500" />
 
               <span className="min-w-0 truncate text-base text-[var(--text-primary)]">
                 {loadingCustomerCompany
@@ -120,7 +121,7 @@ export function SupportContent({ model }: { model: ReturnType<typeof useSupportM
 
             <div ref={companyDropdownRef} className="relative">
 
-              <div
+              <div data-control
                 className="
                   flex h-[52px] items-center gap-3
                   rounded-xl border border-[var(--border-color)]
@@ -131,7 +132,7 @@ export function SupportContent({ model }: { model: ReturnType<typeof useSupportM
               >
                 <Search className="h-5 w-5 shrink-0 text-[var(--text-primary)]/45" />
 
-                <input
+                <input data-embedded
                   type="text"
                   value={companySearch}
                   onChange={(event) => {
@@ -158,7 +159,7 @@ export function SupportContent({ model }: { model: ReturnType<typeof useSupportM
               </div>
 
               {showCompanyDropdown && (
-                <div
+                <div data-menu
                   className="
                     absolute left-0 right-0 top-full z-50 mt-2
                     max-h-72 overflow-y-auto
@@ -193,7 +194,7 @@ export function SupportContent({ model }: { model: ReturnType<typeof useSupportM
                           hover:bg-[var(--hover-2)]
                         "
                       >
-                        <Building2 className="h-5 w-5 shrink-0 text-blue-400" />
+                        <Building2 className="h-5 w-5 shrink-0 text-amber-500" />
 
                         <div className="min-w-0 flex-1">
 
@@ -331,7 +332,7 @@ export function SupportContent({ model }: { model: ReturnType<typeof useSupportM
               px-4 py-6
               text-sm text-[var(--text-primary)]/65
               transition-colors
-              hover:border-blue-500/30
+              hover:border-[var(--accent)]
               hover:bg-[var(--hover-1)]
             "
           >
@@ -409,7 +410,7 @@ export function SupportContent({ model }: { model: ReturnType<typeof useSupportM
 
       <div className="flex justify-end border-t border-[var(--border-color)] px-6 py-4">
 
-        <button
+        <ActionButton
           type="submit"
           disabled={
             submitting ||
@@ -417,15 +418,6 @@ export function SupportContent({ model }: { model: ReturnType<typeof useSupportM
             !description.trim() ||
             !selectedCounterpartyId
           }
-          className="
-            inline-flex items-center gap-2
-            rounded-xl bg-[var(--accent)]
-            px-6 py-3
-            text-sm font-semibold text-white
-            transition hover:brightness-110
-            disabled:cursor-not-allowed
-            disabled:opacity-40
-          "
         >
           {submitting ? (
             <>
@@ -438,7 +430,7 @@ export function SupportContent({ model }: { model: ReturnType<typeof useSupportM
               Отправить обращение
             </>
           )}
-        </button>
+        </ActionButton>
 
       </div>
     </form>

@@ -1,3 +1,4 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { Plus, FileText } from 'lucide-react';
 
 /* ═══ EMPTY STATE ═══ */
@@ -18,9 +19,9 @@ export function EmptyState({ hasFilters, hasSearch, onCreateClick }: {
             : 'Создайте первую заявку, чтобы начать работу'}
       </p>
       {!hasFilters && !hasSearch && (
-        <button onClick={onCreateClick} className="btn-primary py-4 px-8 text-base">
+        <ActionButton onClick={onCreateClick}>
           <Plus size={18} /> Создать заявку
-        </button>
+        </ActionButton>
       )}
     </div>
   );

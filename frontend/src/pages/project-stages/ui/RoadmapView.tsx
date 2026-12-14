@@ -78,7 +78,7 @@ export function RoadmapView({
   if (!stages.length) {
     return (
       <SectionCard
-        title="Карта проекта"
+        title="Карта этапов"
         description="Визуальная последовательность этапов"
         icon={MapIcon}
       >
@@ -95,29 +95,20 @@ export function RoadmapView({
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      className="overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)]"
+      className="st-panel overflow-hidden"
     >
-      <div className="flex flex-wrap items-center gap-3 border-b border-[var(--border-color)] bg-[var(--hover-1)] px-6 py-5">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--hover-2)]">
-          <MapIcon className="h-5 w-5 text-[var(--text-secondary)]" />
+      <header>
+        <div>
+          <h2><MapIcon size={20}/>Карта этапов</h2>
+          <p>Последовательность выполнения этапов</p>
         </div>
-
-        <div className="min-w-0 flex-1">
-          <h3 className="text-lg font-bold text-[var(--text-primary)]">
-            Карта проекта
-          </h3>
-          <p className="mt-1 text-sm text-[var(--text-muted)]">
-            Последовательность выполнения этапов
-          </p>
-        </div>
-
         {columns.some(c => c.length > 1) && (
           <span className="inline-flex items-center gap-2 rounded-lg bg-blue-500/10 px-3 py-2 text-xs font-medium text-blue-400">
             <Layers className="h-4 w-4" />
             Параллельные этапы
           </span>
         )}
-      </div>
+      </header>
 
       <div className="overflow-auto p-6" style={{ maxHeight: 780 }}>
         <div
@@ -201,7 +192,7 @@ export function RoadmapView({
               : null;
             const overdue = isOverPlan(stage);
             const overdueDays = overrunDays(stage);
-            const assigneeIds = stage.assignee_ids ?? [];
+
 
             return (
               <motion.div
@@ -231,7 +222,7 @@ export function RoadmapView({
                 <button
                   type="button"
                   onClick={() => onOpen(stage)}
-                  className={`relative z-10 flex items-center justify-center rounded-full text-sm font-bold text-white transition-transform hover:scale-110 ${config.bar} ${active ? `ring-4 ${config.ring}` : ''
+                  className={`relative z-10 flex items-center justify-center rounded-full text-sm font-bold text-white transition-transform hover:scale-110 ${config.bar} ${active ? `ring-4 ring-blue-500/25` : ''
                     }`}
                   style={{
                     width: NODE_D,
@@ -241,7 +232,7 @@ export function RoadmapView({
                 >
                   {String(stage.execution_order).padStart(2, '0')}
 
-                  <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--bg-card)]">
+                  <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full border border-[var(--border-color)] bg-[var(--bg-primary)]">
                     <Icon className={`h-3.5 w-3.5 ${config.text}`} />
                   </span>
                 </button>
@@ -249,7 +240,7 @@ export function RoadmapView({
                 <button
                   type="button"
                   onClick={() => onOpen(stage)}
-                  className={`absolute rounded-xl border bg-[var(--bg-card)] p-3.5 text-left transition-colors hover:bg-[var(--hover-2)] ${overdue
+                  className={`absolute rounded-xl border bg-[var(--bg-primary)] p-3.5 text-left transition-colors hover:bg-[var(--hover-2)] ${overdue
                     ? 'border-[var(--accent)]/30'
                     : 'border-[var(--border-color)]'
                     }`}

@@ -2,6 +2,7 @@ import { Loader2, FileText, BarChart3 } from 'lucide-react';
 import TaskAnalytics from '@/widgets/task-analytics/TaskAnalytics';
 import type { useTasksModel } from '../model/useTasksModel';
 import { ListView } from './ListView';
+import { moveRoute } from '../model/moveRoute';
 import { KCol } from './KanbanColumn';
 import { TaskConnections } from './TaskConnections';
 
@@ -13,7 +14,7 @@ export function TaskBoardContent({ model }: { model: ReturnType<typeof useTasksM
   } = model;
 
   return (
-    <div ref={surface} className="flex-1 min-h-0 overflow-hidden flex flex-col">
+    <div ref={surface} className="flex flex-col">
       {viewMode === 'analytics' ? (
         (mode === 'project' && !selP) || (mode === 'assignee' && !selA) || (mode === 'ticket' && !selT) ? (
           <div className="flex flex-col items-center justify-center h-full text-[var(--text-primary)]/30">
@@ -57,19 +58,22 @@ export function TaskBoardContent({ model }: { model: ReturnType<typeof useTasksM
           </p>
         </div>
       ) : (
-        <div className="relative flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div className="relative flex flex-col">
           {!drag && <TaskConnections board={boardScrollRef} />}
           <div
             ref={boardScrollRef}
             onScroll={handleBoardScroll}
-            className="flex-1 overflow-x-auto overflow-y-hidden pb-6 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="overflow-x-auto overflow-y-hidden pb-6 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            <div ref={boardInnerRef} className="flex gap-3 h-full w-max min-w-full">
+            <div ref={boardInnerRef} className="flex gap-3 w-max min-w-full">
               {disp.map((c) => (
                 <KCol
                   key={c.status}
                   col={c}
                   umap={umap}
+                  visible={model.visibleStatuses}
+                  allowed={drag ? !!moveRoute(drag.from, c.status, model.visibleStatuses) : undefined}
+                  onMove={model.moveTo}
                   isDO={dragO === c.status}
                   dragId={drag?.id ?? null}
                   highlightTaskId={highlightTaskId}

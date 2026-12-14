@@ -24,20 +24,20 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
   return (
     <>
       {/* ═══ Вид заявки ═══ */}
-      <section>
+      <section data-field="kind">
         <div className="mb-4">
           <h2 className="text-xl font-semibold text-[var(--text-primary)]">
             Вид заявки
           </h2>
           <p className="mt-1 text-base text-[var(--text-primary)]/50">
-            Кому относится заявка?
+            От кого поступило обращение?
           </p>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 ">
           {/* Заявка контрагента */}
           <button
-            type="button"
+            type="button" aria-pressed={ticketViewType === 'counterparty'}
             onClick={() => {
               if(ticketViewType==='counterparty')return;
               setTicketViewType('counterparty');
@@ -78,7 +78,7 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
 
           {/* Заявка компании */}
           <button
-            type="button"
+            type="button" aria-pressed={ticketViewType === 'company'}
             onClick={() => {
               if(ticketViewType==='company')return;
               setTicketViewType('company');
@@ -121,7 +121,7 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
 
       {/* ═══ Контрагент (сразу после выбора "Заявка контрагента") ═══ */}
       {ticketViewType === 'counterparty' && (
-        <section>
+        <section data-field="company">
           <label className="mb-2 block text-base font-medium text-[var(--text-primary)]">
             Контрагент <span className="ml-1 text-red-400">*</span>
           </label>
@@ -209,7 +209,7 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
 
       {/* ═══ Компания (с кнопкой «Перейти») ═══ */}
       {ticketViewType === 'company' && (
-        <section>
+        <section data-field="internal">
           <div className="flex items-center gap-2">
             <div className="flex flex-1 items-center gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] px-5 py-4">
               <Building2 className="h-5 w-5 shrink-0 text-emerald-400" />
@@ -240,7 +240,7 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
 
       {/* ═══ Привязка заявки ═══ */}
       {ticketViewType !== null && (
-        <section>
+        <section data-field="binding">
           <div className="mb-4">
             <h2 className="text-xl font-semibold text-[var(--text-primary)]">
               Привязка заявки
@@ -252,7 +252,7 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
             </p>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 ">
             <button
               type="button"
               onClick={() => {
@@ -327,7 +327,7 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
 
           {/* Проект — если выбрали «по проекту» */}
           {selectionType === 'project' && (
-            <div className="mt-5">
+            <div data-field="project" className="mt-5">
               <label className="mb-2 block text-base font-medium text-[var(--text-primary)]">
                 {ticketViewType === 'company' ? 'Проект компании' : 'Проект контрагента'}
                 <span className="ml-1 text-red-400">*</span>
@@ -420,7 +420,7 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
               </label>
 
               <div ref={stageDropdownRef} className="relative">
-                <button
+                <button data-control aria-expanded={showStageDropdown}
                   type="button"
                   onClick={() => setShowStageDropdown((v) => !v)}
                   className="
@@ -527,7 +527,7 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
 
       {/* ═══ Инициатор — всегда, если canSelectReporter ═══ */}
       {canSelectReporter && ticketViewType !== null && (
-        <section>
+        <section data-field="reporter">
           <label className="mb-2 block text-base font-medium text-[var(--text-primary)]">
             Инициатор <span className="ml-1 text-red-400">*</span>
           </label>

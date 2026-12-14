@@ -54,7 +54,7 @@ export function TaskConnections({ board }: { board: RefObject<HTMLDivElement | n
     }
 
     function enter(event: Event) {
-      const card = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-task-id]') : null;
+      const card = event.target instanceof Element ? event.target.closest('.kc-links')?.closest<HTMLElement>('[data-task-id]') ?? null : null;
       if (card === active) return;
       clear();
       active = card;

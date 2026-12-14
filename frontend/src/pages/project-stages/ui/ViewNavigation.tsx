@@ -1,3 +1,5 @@
+import * as Menu from '@radix-ui/react-dropdown-menu';
+import { ChevronDown } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { type ViewType } from '../model/types';
 import { VIEWS } from '../model/config';
@@ -8,23 +10,30 @@ import { VIEWS } from '../model/config';
 export function ViewNavigation({ view, onChange }: {
   view: ViewType; onChange: (view: ViewType) => void;
 }) {
+  const main = ['table','board','timeline'].map(key => VIEWS.find(item => item.id === key)!);
+  const more = VIEWS.filter(item => !main.includes(item));
+  const selected = more.find(item => item.id === view);
   return (
-    <div className="flex items-center gap-1 p-1 rounded-xl border border-[var(--border-color)] bg-[var(--hover-1)] overflow-x-auto">
-      {VIEWS.map(item => {
-        const active = view === item.id;
-        const Icon = item.icon;
-        return (
-          <button
-            key={item.id} onClick={() => onChange(item.id)}
-            className={`relative flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${active ? 'text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-2)]'
-              }`}
-          >
-            {active && <motion.div layoutId="stages-active-tab" className="absolute inset-0 rounded-lg bg-[var(--accent)]" transition={{ type: 'spring', stiffness: 350, damping: 30 }} />}
-            <Icon className="relative w-4 h-4" />
-            <span className="relative">{item.label}</span>
-          </button>
-        );
-      })}
-    </div>
+    <nav className="st-views st-switch" aria-label="Вид этапов">
+      {main.map(({id,label,icon:Icon}) => (
+        <button type="button" key={id} onClick={() => onChange(id)} aria-pressed={view === id}>
+          {view === id && <motion.span layoutId="st-underline" transition={{ duration:0.18 }}/>}
+          <Icon size={17}/>{label}
+        </button>
+      ))}
+      <Menu.Root>
+        <Menu.Trigger aria-pressed={!!selected}>
+          {selected?.label ?? 'Ещё'}<ChevronDown size={16}/>
+        </Menu.Trigger>
+        <Menu.Portal>
+          <Menu.Content className="st-view-menu" align="end" sideOffset={6} collisionPadding={10}>
+            {more.map(({id,label,icon:Icon}) =>
+              <Menu.Item key={id} onSelect={() => onChange(id)} data-active={id === view}>
+                <Icon size={17}/>{label}
+              </Menu.Item>)}
+          </Menu.Content>
+        </Menu.Portal>
+      </Menu.Root>
+    </nav>
   );
 }

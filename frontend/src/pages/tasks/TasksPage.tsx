@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Loader2, X, CheckCircle2, RotateCcw, User, Mail } from 'lucide-react';
@@ -5,12 +6,10 @@ import { useTasksModel } from './model/useTasksModel';
 import { TasksToolbar } from './ui/TasksToolbar';
 import { TaskBoardFilters } from './ui/TaskBoardFilters';
 import { TaskBoardContent } from './ui/TaskBoardContent';
+import { returnRoute } from './model/moveRoute';
 import { ST_LABEL } from './model/config';
 import { DragPanel } from './ui/DragPanel';
 import { Navigate, useSearchParams } from 'react-router-dom';
-import { AssignModal } from './ui/AssignModal';
-import { CompleteModal } from './ui/CompleteModal';
-import { ReviewModal } from './ui/ReviewModal';
 import { ConfirmModal } from './ui/ConfirmModal';
 export { TCard } from './ui/TaskCard';
 
@@ -27,26 +26,36 @@ export default function TasksPage() {
 
 function TasksBoard() {
   const model = useTasksModel();
+  const page = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const header = document.querySelector<HTMLElement>('.app-content-shift > header');
+    if (!header) return;
+    const update = () => page.current?.style.setProperty('--tasks-top', header.offsetHeight + 'px');
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
   const {
-    onDE, loading, umap, setProfileUser,
+    onDE, loading, setProfileUser,
     viewMode, cols, drag, onDrop, boardScrollWidth,
     boardViewportWidth, fixedBoardScrollbarStyle, bottomTrackRef,
     handleScrollbarTrackClick, handleScrollbarPointerDown, handleScrollbarPointerMove,
     handleScrollbarPointerUp, scrollbarThumbPercentRef, lastMove, pauseUndoTimer,
     resumeUndoTimer, undoLastMove, undoingMove, setLastMove, dragInfo,
-    setAssignIntent, setCompleteIntent,
-    assignIntent, assignLd, handleAssignAndMove, completeIntent, completeLd,
-    handleComplete, reviewIntent, reviewLd, setReviewIntent, handleReviewAndMove,
-    confirmIntent, confirmLd, setConfirmIntent, handleConfirmMove, profileUser
+    intent, profileUser, visibleStatuses, setVisibleStatuses,
   } = model;
 
   return (
-    <div className="desk-section desk-board flex flex-col h-full" onDragEnd={onDE}>
+    <div ref={page} data-view={viewMode} className="desk-section desk-board flex flex-col" onDragEnd={onDE}>
       <TasksToolbar model={model} />
 
       <TaskBoardFilters model={model} />
 
-      <TaskBoardContent model={model} />
+      <div className="kc-surface relative flex min-h-0 flex-1 flex-col">
+        {dragInfo && <div className="kc-drag-anchor"><DragPanel visible={visibleStatuses} task={dragInfo} onDrop={onDrop} /></div>}
+        <TaskBoardContent model={model} />
+      </div>
 
       {viewMode === 'kanban' &&
         !loading &&
@@ -77,7 +86,7 @@ function TasksBoard() {
         )}
 
       <AnimatePresence>
-        {lastMove && !drag && (
+        {lastMove && !intent && !drag && (
           <motion.div
             initial={{ y: 16, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
@@ -86,36 +95,46 @@ function TasksBoard() {
             className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[120] w-[min(520px,calc(100vw-24px))]"
           >
             <div
+              role="status" onFocus={pauseUndoTimer} onBlur={resumeUndoTimer}
               onMouseEnter={pauseUndoTimer}
               onMouseLeave={resumeUndoTimer}
-              className="flex items-center gap-3 px-3.5 py-3 rounded-xl bg-[var(--bg-card)] border border-emerald-500/50 shadow-lg"
+              className="desk-notice flex-wrap" data-tone="success"
             >
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/15 flex items-center justify-center shrink-0">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+              <div className="notice-mark">
+                <CheckCircle2 size={20} />
               </div>
 
-              <div className="flex-1 min-w-0">
-                <div className="text-xs font-semibold text-[var(--text-primary)]">Задача перенесена</div>
-                <div className="mt-0.5 text-xs text-[var(--text-primary)]/50 truncate">
-                  #{lastMove.number} · {ST_LABEL[lastMove.to]}
+              <div className="flex-1 min-w-[165px]">
+                <div className="notice-title truncate" title={lastMove.title}>{lastMove.title}</div>
+                <div className="notice-text">
+                  {ST_LABEL[lastMove.from]} → {ST_LABEL[lastMove.to]}
                 </div>
               </div>
 
+              {!visibleStatuses.includes(lastMove.to) && (
+                <button className="text-sm underline" onClick={() => {
+                  setVisibleStatuses([...visibleStatuses, lastMove.to]);
+                  model.revealTask(lastMove.taskId);
+                }}>Показать колонку</button>
+              )}
+              {returnRoute(lastMove.to, lastMove.from) ? (
               <button
                 type="button"
+                title={'Вернуть статус «' + ST_LABEL[lastMove.from] + '»'}
                 onClick={undoLastMove}
                 disabled={undoingMove}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-500 text-white text-xs font-semibold hover:bg-emerald-600 transition-colors disabled:opacity-50 shrink-0"
+                className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[var(--hover-2)] text-[var(--text-primary)] text-sm font-semibold hover:bg-[var(--hover-3)] transition-colors disabled:opacity-50 shrink-0"
               >
                 {undoingMove ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RotateCcw className="w-3.5 h-3.5" />}
-                {undoingMove ? 'Возвращаем...' : 'Вернуть'}
+                {undoingMove ? 'Возвращаем...' : 'Вернуть статус'}
               </button>
+              ) : <span className="text-sm text-[var(--text-secondary)]">Возврат недоступен</span>}
 
               <button
                 type="button"
                 onClick={() => setLastMove(null)}
                 title="Скрыть"
-                className="p-1.5 rounded-lg text-[var(--text-primary)]/30 hover:text-[var(--text-primary)] hover:bg-[var(--hover-2)] transition-colors shrink-0"
+                className="notice-close" aria-label="Закрыть уведомление"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -124,52 +143,9 @@ function TasksBoard() {
         )}
       </AnimatePresence>
 
-      <AnimatePresence>{dragInfo && <DragPanel task={dragInfo} onDrop={onDrop} />}</AnimatePresence>
 
-      {assignIntent && (
-        <AssignModal
-          task={assignIntent.task}
-          targetStatus={assignIntent.targetStatus}
-          umap={umap}
-          loading={assignLd}
-          onClose={() => {
-            if (!assignLd) setAssignIntent(null);
-          }}
-          onOk={handleAssignAndMove}
-        />
-      )}
 
-      {completeIntent && (
-        <CompleteModal
-          task={completeIntent.task}
-          loading={completeLd}
-          onClose={() => {
-            if (!completeLd) setCompleteIntent(null);
-          }}
-          onOk={handleComplete}
-        />
-      )}
-
-      {reviewIntent && (
-        <ReviewModal
-          task={reviewIntent.task}
-          umap={umap}
-          loading={reviewLd}
-          onClose={() => { if (!reviewLd) setReviewIntent(null); }}
-          onOk={handleReviewAndMove}
-        />
-      )}
-
-      {confirmIntent && (
-        <ConfirmModal
-          task={confirmIntent.task}
-          from={confirmIntent.from}
-          to={confirmIntent.to}
-          loading={confirmLd}
-          onClose={() => { if (!confirmLd) setConfirmIntent(null); }}
-          onOk={handleConfirmMove}
-        />
-      )}
+      {intent && <ConfirmModal intent={intent} model={model} />}
 
       {profileUser && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">

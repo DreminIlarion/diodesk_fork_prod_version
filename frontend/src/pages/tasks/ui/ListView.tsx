@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useEntryState } from '@/shared/hooks/useEntryState';
 import { ChevronRight, Layers } from 'lucide-react';
 import type { SimpleUser, CounterpartyCustomer, TaskStatus } from '@/entities/types';
 import type { TaskViewColumn, TaskViewItem } from '../model/types';
@@ -7,6 +8,8 @@ import { parentIdOf } from '../lib/taskHierarchy';
 import { completedLate, fmtHours, getDueTimestamp, overdue } from '../lib/taskUtils';
 import { PriBadge, Ava } from './TaskBadges';
 import { TaskRelations } from './TaskRelations';
+import { TaskOrigin } from './TaskOrigin';
+import { TicketDescriptionContent } from '@/entities/ticket/ui/TicketDescriptionContent';
 import './taskList.css';
 
 type RowProps = {
@@ -48,7 +51,11 @@ function TaskRow({ task, umap, onView }: RowProps & { task: TaskViewItem }) {
                 {task.title}
               </button>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-secondary)]">
-                <span className="font-mono break-all">#{task.number}</span>
+                <span className="break-all">#{task.number}</span>
+                <button className="task-expand" aria-expanded={expanded}
+                  onClick={e => { e.stopPropagation(); setExpanded(!expanded); }}>
+                  {expanded ? 'Свернуть' : task.description ? 'Описание' : 'Подробнее'}
+                </button>
                 {parent ? (
                   <button type="button" title={parent.title} className="max-w-full truncate hover:underline"
                     onClick={event => { event.stopPropagation(); onView(parent); }}>
@@ -65,10 +72,7 @@ function TaskRow({ task, umap, onView }: RowProps & { task: TaskViewItem }) {
             </div>
           </div>
         </td>
-        <td><span className="inline-flex items-center gap-2 text-xs font-medium">
-          <span className={`size-2 shrink-0 rounded-full ${CM[task.status].dot}`} />{ST_LABEL[task.status]}
-        </span></td>
-        <td><PriBadge p={task.priority} /></td>
+        <td className="task-source"><TaskOrigin task={task}/></td>
         <td className="task-owner">
           {name ? <span className="flex min-w-0 items-center gap-2" title={name}>
             <Ava name={name} url={assignee?.avatar_url} sz="xs" />
@@ -76,6 +80,7 @@ function TaskRow({ task, umap, onView }: RowProps & { task: TaskViewItem }) {
           </span> : <span className="text-[var(--text-secondary)]">{task.assignee_id ? 'Исполнитель неизвестен' : 'Не назначен'}</span>}
         </td>
         <td className="task-date">
+          <PriBadge p={task.priority} />
           <span className={late ? 'font-semibold text-red-500' : ''}>
             {today ? 'Сегодня' : label || 'Без срока'}
             {late && <small className="block">Просрочено</small>}
@@ -83,9 +88,12 @@ function TaskRow({ task, umap, onView }: RowProps & { task: TaskViewItem }) {
           </span>
         </td>
       </tr>
-      {expanded && <tr className="task-extra"><td colSpan={5}>
+      {expanded && <tr className="task-extra"><td colSpan={4}>
         <div className="space-y-3 px-4 py-4">
-          {task.description && <p className="whitespace-pre-line break-words">{task.description}</p>}
+          <h4 className="font-semibold">Описание задачи</h4>
+          {task.description ? <TicketDescriptionContent text={task.description}
+            className="task-rendered text-base text-[var(--text-primary)] leading-7"/>
+            : <p>Описание не заполнено</p>}
           <div className="flex flex-wrap gap-x-6 gap-y-2 text-[var(--text-secondary)]">
             <span>План · {fmtHours(task.estimated_hours)}</span>
             <span>Факт · {fmtHours(task.actual_hours)}</span>
@@ -104,6 +112,7 @@ export function ListView({ columns, more, moreCol, ...rowProps }: RowProps & {
   more: (status: TaskStatus) => void;
   moreCol: TaskStatus | null;
 }) {
+  const [collapsed,setCollapsed] = useEntryState<TaskStatus[]>('collapsed-task-statuses', []);
   const tasks = columns.flatMap(column => column.tasks.items);
   const remaining = columns.filter(column => column.tasks.has_next);
   if (!tasks.length && !remaining.length) return (
@@ -114,29 +123,37 @@ export function ListView({ columns, more, moreCol, ...rowProps }: RowProps & {
   );
 
   return (
-    <div data-scroll-area="list" className="task-list h-full overflow-auto rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] text-sm text-[var(--text-primary)]">
+    <div data-scroll-area="list" className="task-list rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] text-sm text-[var(--text-primary)]">
       <table className="w-full table-fixed text-left">
-        <thead className="sticky top-0 z-10 bg-[var(--bg-card)] text-xs text-[var(--text-secondary)]">
+        <thead className="bg-[var(--bg-card)] text-xs text-[var(--text-secondary)]">
           <tr>
             <th>Задача · {tasks.length}</th>
-            <th>Статус</th>
-            <th>Приоритет</th>
+            <th>Проект, этап и заявка</th>
             <th>Исполнитель</th>
-            <th>Срок</th>
+            <th>Приоритет и срок</th>
           </tr>
         </thead>
-        <tbody>
-          {tasks.map(task => <TaskRow key={task.id} task={task} {...rowProps} />)}
-        </tbody>
+        {columns.map(({status,tasks:group}) => {
+          if (!group.items.length && !group.has_next) return null;
+          const open = !collapsed.includes(status);
+          return <tbody key={status}>
+            <tr className="task-group"><td colSpan={4}>
+              <button type="button" aria-expanded={open} onClick={() => setCollapsed(current =>
+                open ? [...current,status] : current.filter(item => item !== status))}>
+                <ChevronRight className={open ? 'rotate-90' : ''} size={16}/>
+                <span className={`size-2 rounded-full ${CM[status].dot}`}/>
+                {ST_LABEL[status]} <b>{group.items.length}{group.has_next && ' из ' + group.total_items}</b>
+              </button>
+            </td></tr>
+            {open && group.items.map(task => <TaskRow key={task.id} task={task} {...rowProps} />)}
+            {open && group.has_next && <tr className="task-more"><td colSpan={4}>
+              <button type="button" disabled={!!moreCol} onClick={() => more(status)}>
+                {moreCol === status ? 'Загрузка…' : `Показать ещё · ${ST_LABEL[status]}`}
+              </button>
+            </td></tr>}
+          </tbody>;
+        })}
       </table>
-      {remaining.length > 0 && <div className="flex flex-wrap gap-3 p-4">
-        {remaining.map(({ status }) => (
-          <button type="button" key={status} disabled={!!moreCol} onClick={() => more(status)}
-            className="rounded-md border border-[var(--border-color)] px-3 py-2 hover:bg-[var(--hover-2)]">
-            {moreCol === status ? 'Загрузка…' : `Показать ещё · ${ST_LABEL[status]}`}
-          </button>
-        ))}
-      </div>}
     </div>
   );
 }

@@ -1,120 +1,32 @@
-﻿import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Loader2, ImageOff } from 'lucide-react';
 import { attachmentsApi } from '@/entities/api/attachments';
 
-// ─── Inline formatting 
+import { formattedRuns, parseContent } from '../description';
 
 export function renderInlineFormatting(text: string): React.ReactNode[] {
-  const result: React.ReactNode[] = [];
-  // Убираем \s-ограничения — пусть маркеры работают везде
-  const regex = /(\*\*\*([^*]+?)\*\*\*|\*\*([^*]+?)\*\*|\*([^*]+?)\*)/g;
-
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
-  let key = 0;
-
-  while ((match = regex.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      result.push(<span key={key++}>{text.slice(lastIndex, match.index)}</span>);
-    }
-
-    const token = match[0];
-
-    if (token.startsWith('***') && token.endsWith('***')) {
-      result.push(
-        <strong key={key++} className="font-bold italic text-[var(--text-primary)]">
-          {token.slice(3, -3)}
-        </strong>
-      );
-    } else if (token.startsWith('**') && token.endsWith('**')) {
-      result.push(
-        <strong key={key++} className="font-semibold text-[var(--text-primary)]">
-          {token.slice(2, -2)}
-        </strong>
-      );
-    } else if (token.startsWith('*') && token.endsWith('*')) {
-      result.push(
-        <em key={key++} className="italic text-[var(--text-primary)]">
-          {token.slice(1, -1)}
-        </em>
-      );
-    }
-
-    lastIndex = regex.lastIndex;
-  }
-
-  if (lastIndex < text.length) {
-    result.push(<span key={key++}>{text.slice(lastIndex)}</span>);
-  }
-
-  return result;
+  return formattedRuns(text).map(({text, bold, italic}, i) => {
+    const content = italic ? <em>{text}</em> : text;
+    return bold ? <strong key={i}>{content}</strong> : <span key={i}>{content}</span>;
+  });
 }
 
-// ─── Сегменты ────
-
-type Segment =
-  | { type: 'text'; value: string }
-  | { type: 'image'; attachmentId: string }
-  | { type: 'local-image'; localId: string };
-
-// Новый markdown-формат: ![image](attachment:UUID) и ![image](local:blockId)
-// Legacy формат: [[image:UUID]] и [[local-image:blockId]] (для обратной совместимости)
-const LEGACY_IMAGE_RE = /\[\[(image|local-image):([^[\]]+)\]\]/g;
-
-const MD_IMAGE_RE = /!\[image\]\((media):\/\/([^)]+)|!\[image\]\((attachment|local):([^)]+)\)/g;
-
-function parseContent(text: string): Segment[] {
-  const segments: Segment[] = [];
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
-
-  const mdRegex = new RegExp(MD_IMAGE_RE.source, 'g');
-
-  while ((match = mdRegex.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      segments.push({ type: 'text', value: text.slice(lastIndex, match.index) });
-    }
-
-    if (match[1] === 'media') {
-      // ![image](media://UUID) — группы: [1]='media', [2]=UUID
-      segments.push({ type: 'image', attachmentId: match[2] });
-    } else if (match[3] === 'attachment') {
-      // ![image](attachment:UUID) — группы: [3]='attachment', [4]=UUID
-      segments.push({ type: 'image', attachmentId: match[4] });
-    } else if (match[3] === 'local') {
-      // ![image](local:blockId) — группы: [3]='local', [4]=blockId
-      segments.push({ type: 'local-image', localId: match[4] });
-    }
-
-    lastIndex = mdRegex.lastIndex;
-  }
-
-  // Legacy формат [[image:UUID]]
-  if (segments.length === 0 && lastIndex === 0) {
-    const legacyRegex = new RegExp(LEGACY_IMAGE_RE.source, 'g');
-    while ((match = legacyRegex.exec(text)) !== null) {
-      if (match.index > lastIndex) {
-        segments.push({ type: 'text', value: text.slice(lastIndex, match.index) });
-      }
-      if (match[1] === 'image') {
-        segments.push({ type: 'image', attachmentId: match[2] });
-      } else {
-        segments.push({ type: 'local-image', localId: match[2] });
-      }
-      lastIndex = legacyRegex.lastIndex;
-    }
-  }
-
-  if (lastIndex < text.length) {
-    segments.push({ type: 'text', value: text.slice(lastIndex) });
-  }
-
-  return segments;
+export function LocalImage({file}: {file: File}) {
+  const [url, setUrl] = useState('');
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    setFailed(false);
+    const src = URL.createObjectURL(file);
+    setUrl(src);
+    return () => URL.revokeObjectURL(src);
+  }, [file]);
+  if (failed) return <span className="block p-3 pr-12 text-sm">Не удалось открыть изображение</span>;
+  return url ? <img onError={() => setFailed(true)} src={url} alt={file.name} className="max-w-full max-h-[420px] rounded-xl border border-[var(--field-edge)] object-contain"/> : null;
 }
 
 // ─── Remote Image 
 
-function RemoteImage({ attachmentId }: { attachmentId: string }) {
+export function RemoteImage({ attachmentId }: { attachmentId: string }) {
   const [src, setSrc] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -133,6 +45,7 @@ function RemoteImage({ attachmentId }: { attachmentId: string }) {
         const res = await fetch(finalUrl);
         if (!res.ok) throw new Error('Failed');
         const blob = await res.blob();
+        if (!active) return;
         objectUrl = URL.createObjectURL(blob);
         if (active) { setSrc(objectUrl); setLoading(false); }
       } catch (err) {
@@ -145,7 +58,7 @@ function RemoteImage({ attachmentId }: { attachmentId: string }) {
   }, [attachmentId]);
 
   if (loading) return (
-    <div className="my-4 flex items-center gap-2 px-4 py-3 rounded-xl bg-white/[0.04] border border-white/[0.08]">
+    <div className="my-4 flex items-center gap-2 px-4 py-3 rounded-xl bg-[var(--hover-1)] border border-[var(--field-edge)]">
       <Loader2 className="w-4 h-4 animate-spin text-[var(--text-primary)]/40" />
       <span className="text-sm text-[var(--text-primary)]/40">Загрузка изображения...</span>
     </div>
@@ -158,8 +71,8 @@ function RemoteImage({ attachmentId }: { attachmentId: string }) {
     </div>
   );
 
-  return <img src={src} alt="attachment"
-    className="my-4 max-w-full max-h-[400px] rounded-2xl border border-white/[0.08] object-contain" />;
+  return <img src={src} alt="Изображение в описании"
+    className="my-4 max-w-full max-h-[400px] rounded-2xl border border-[var(--field-edge)] object-contain" />;
 }
 
 // ─── Основной компонент ──────────────────────────────────────────────────────
@@ -181,12 +94,12 @@ export function TicketDescriptionContent({ text, className, localImageBlocks }: 
             ? <div key={i} className="whitespace-pre-wrap break-words">{renderInlineFormatting(seg.value)}</div>
             : null;
         }
-        if (seg.type === 'image') return <RemoteImage key={i} attachmentId={seg.attachmentId} />;
+        if (seg.type === 'image') return <RemoteImage key={seg.attachmentId + i} attachmentId={seg.attachmentId} />;
         if (seg.type === 'local-image') {
           const lb = localImageBlocks?.find(b => b.id === seg.localId);
           return lb?.localPreview
             ? <img key={i} src={lb.localPreview} alt="preview"
-              className="my-4 max-w-full max-h-[280px] rounded-2xl border border-white/[0.08] object-contain" />
+              className="my-4 max-w-full max-h-[280px] rounded-2xl border border-[var(--field-edge)] object-contain" />
             : null;
         }
         return null;

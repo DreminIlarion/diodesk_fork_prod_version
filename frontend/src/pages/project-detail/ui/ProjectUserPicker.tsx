@@ -78,7 +78,7 @@ export function ProjectUserPicker({
         {label}
       </label>
 
-      <button
+      <button data-control
         type="button"
         disabled={disabled}
         aria-label={label}
@@ -95,7 +95,7 @@ export function ProjectUserPicker({
       </button>
 
       {open && (
-        <div className="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-xl">
+        <div data-menu className="absolute left-0 right-0 top-full z-30 mt-2 overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-xl">
           <div className="border-b border-[var(--border-color)] p-3">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-[var(--text-muted)]" />

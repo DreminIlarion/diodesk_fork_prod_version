@@ -1,3 +1,4 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, X, Save, ArrowRight, Zap, Shield, Unlink } from 'lucide-react';
@@ -146,9 +147,9 @@ export function TransitionDetailPanel({ transition, fromNode, toNode, onClose, o
             </div>
 
             <div className="px-5 py-4 border-t border-[var(--border-color)] shrink-0">
-                <button onClick={handleSave} className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-light)] text-white text-[14px] font-medium transition-colors shadow-[var(--shadow-md)]">
+                <ActionButton variant="save" onClick={handleSave} className="w-full">
                     <Save className="w-4.5 h-4.5" /> Сохранить
-                </button>
+                </ActionButton>
             </div>
         </motion.div>
     );

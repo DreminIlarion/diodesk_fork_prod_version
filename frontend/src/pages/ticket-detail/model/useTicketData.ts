@@ -42,7 +42,7 @@ export function useTicketData() {
 
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'chat' | 'details' | 'history' | 'manage'>('chat');
+  const [activeTab, setActiveTab] = useState<'chat' | 'details' | 'history' | 'manage'>('details');
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
@@ -57,6 +57,7 @@ export function useTicketData() {
   const [searchUser, setSearchUser] = useState('');
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deletedReply,setDeletedReply] = useState<{id:string} | null>(null);
   const [commentToDelete, setCommentToDelete] = useState<string | null>(null);
 
   const [archiving, setArchiving] = useState(false);
@@ -79,14 +80,14 @@ export function useTicketData() {
   const canChangeStatus = hasRole(userRoles, 'admin') ||
     (ticket?.status && STATUS_PERMISSIONS[ticket.status]?.some(role => hasRole(userRoles, role))) || false;
   const canShowManage = isStaff;
+  const canViewCustomers = isStaff || hasRole(userRoles, 'customer_admin');
 
   const [searchParams] = useSearchParams();
 
   useEffect(() => {
     const tabParam = searchParams.get('tab');
-    if (tabParam === 'manage' && canShowManage) {
-      setActiveTab('manage');
-    }
+    setActiveTab(tabParam === 'manage' && canShowManage ? 'manage' :
+      tabParam === 'chat' || tabParam === 'history' ? tabParam : 'details');
   }, [searchParams, canShowManage]);
 
   const canArchive = useCallback(() => {
@@ -103,11 +104,12 @@ export function useTicketData() {
   const [supportUsers, setSupportUsers] = useState<SimpleUser[]>([]);
   const [loadingSupports, setLoadingSupports] = useState(false);
 
-  const [commentSortOrder, setCommentSortOrder] = useState<'newest' | 'oldest'>('newest');
+  const [commentSortOrder, setCommentSortOrder] = useState<'newest' | 'oldest'>('oldest');
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [replyText, setReplyText] = useState('');
 
-  const canAssign = isStaff;
+  const canAssign = isStaff && !ticket?.is_archived &&
+    ['open', 'in_progress', 'waiting', 'reopened', 'resolved'].includes(ticket?.status || '');
 
   const [counterparty, setCounterparty] = useState<any | null>(null);
   const [actorNames, setActorNames] = useState<Map<string, string>>(new Map());
@@ -168,9 +170,9 @@ export function useTicketData() {
   const canWriteInternal = isStaff;
 
   const tabs = useMemo(() => {
-    const t = [
-      { id: 'details' as const, label: 'Детали', icon: FileText },
-      { id: 'chat' as const, label: 'Обсуждение', icon: MessageCircle, count: commentsTotalItems },
+    const t: { id: typeof activeTab; label:string; icon:typeof FileText; count?:number }[] = [
+      { id: 'details' as const, label: 'Описание', icon: FileText },
+      { id: 'chat' as const, label: 'Чат', icon: MessageCircle, count: commentsTotalItems },
       { id: 'history' as const, label: 'История', icon: History, count: ticket?.history?.length },
     ];
     if (canShowManage) {
@@ -202,7 +204,7 @@ export function useTicketData() {
     }
   }, [toast]);
 
-  useEffect(() => { if (canAssign) loadSupportUsers(); }, [canAssign, loadSupportUsers]);
+  useEffect(() => { if (isStaff) loadSupportUsers(); }, [isStaff, loadSupportUsers]);
 
   const getAssigneeName = useCallback(() => {
     if (!ticket?.assignee_id) return null;
@@ -263,12 +265,6 @@ export function useTicketData() {
     return new Date(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
   }, []);
 
-  const getAvatarColor = useCallback((roles: string[] | undefined) => {
-    if (hasAnyRole(roles, ['admin', 'support_agent', 'support_manager'])) return 'from-red-800 to-red-700';
-    if (hasRole(roles, 'executor')) return 'from-green-600 to-green-700';
-    return 'from-gray-600 to-gray-700';
-  }, []);
-
   const getAuthorName = useCallback((c: Comment) => {
     const nameFromCache = userNamesCache?.get(c.author_id);
     if (nameFromCache && nameFromCache !== 'None') return nameFromCache;
@@ -305,7 +301,7 @@ export function useTicketData() {
     }
     if (user?.id) names.set(user.id, user.full_name || user.username || 'Вы');
 
-    if (counterpartyId && actorIds.some(id => !names.has(id))) {
+    if (canViewCustomers && counterpartyId && actorIds.some(id => !names.has(id))) {
       try {
         const r = await collectPages((page, size) => usersApi.getCustomers(counterpartyId, page, size));
         r.items.forEach((u: any) => names.set(u.id, u.full_name || u.username || u.email));
@@ -322,12 +318,17 @@ export function useTicketData() {
       } catch { }
     }
     setActorNames(names);
-  }, [user]);
+  }, [user, canViewCustomers]);
 
-  const loadComments = useCallback(async (tid: string, page = 1, append = false) => {
+  const [commentsFailed,setCommentsFailed] = useState(false);
+  const request = useRef(0);
+  const loadComments = useCallback(async (tid: string, page = 1, append = false, refreshLatest = false) => {
+    const version = ++request.current;
+    setCommentsFailed(false);
     append ? setLoadingMoreComments(true) : setLoadingComments(true);
     try {
       const r = await ticketsApi.getComments(tid, { include_internal: canWriteInternal, page, size: 15 });
+      if (request.current !== version) return;
       const byId = new Map<string, Comment>();
       const byParent = new Map<string, string[]>();
       const rootIds: string[] = [];
@@ -336,23 +337,26 @@ export function useTicketData() {
         if (c.parent_comment_id) { byParent.set(c.parent_comment_id, [...(byParent.get(c.parent_comment_id) || []), c.id]); }
         else rootIds.push(c.id);
       });
-      if (append) {
+      if (append || refreshLatest) {
         setNormalizedComments(prev => {
           const nb = new Map(prev.byId); const np = new Map(prev.byParent); const nr = [...prev.rootIds];
-          byId.forEach((c, id) => { if (!nb.has(id)) nb.set(id, c); });
-          byParent.forEach((ch, pid) => { np.set(pid, [...(np.get(pid) || []), ...ch]); });
+          byId.forEach((c, id) => { if (refreshLatest || !nb.has(id)) nb.set(id, c); });
+          byParent.forEach((ch, pid) => { np.set(pid, Array.from(new Set([...(np.get(pid) || []), ...ch]))); });
           rootIds.forEach(id => { if (!nr.includes(id)) nr.push(id); });
           return { byId: nb, byParent: np, rootIds: nr };
         });
       } else { setNormalizedComments({ byId, byParent, rootIds }); }
       setCommentsTotalItems(r.total_items);
-      setCommentsPage(r.page);
-      setHasMoreComments(r.page < r.total_pages);
+      if (!refreshLatest) {
+        setCommentsPage(r.page);
+        setHasMoreComments(r.page < r.total_pages);
+      }
     } catch {
+      if (request.current !== version) return;
+      setCommentsFailed(true);
       toast({ title: 'Ошибка', description: 'Не удалось загрузить комментарии', variant: 'destructive' });
     } finally {
-      setLoadingComments(false);
-      setLoadingMoreComments(false);
+      if (request.current === version) { setLoadingComments(false); setLoadingMoreComments(false); }
     }
   }, [canWriteInternal, toast]);
 
@@ -361,10 +365,6 @@ export function useTicketData() {
     await loadComments(ticket.id, commentsPage + 1, true);
   }, [ticket?.id, commentsPage, hasMoreComments, loadingMoreComments, loadComments]);
 
-  const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
-    const t = e.target as HTMLDivElement;
-    if (t.scrollTop + t.clientHeight >= t.scrollHeight - 100 && hasMoreComments && !loadingMoreComments) loadMoreComments();
-  }, [hasMoreComments, loadingMoreComments, loadMoreComments]);
 
   const loadTicketByNumber = useCallback(async (number: string) => {
     setLoading(true);
@@ -394,7 +394,7 @@ export function useTicketData() {
           try { setCounterparty(await counterpartiesApi.getById(data.counterparty_id)); }
           catch { setCounterparty(null); }
         } else setCounterparty(null);
-        await loadComments(tid, 1, false);
+        void loadComments(tid, 1, false);
       } else {
         toast({ title: 'Ошибка', description: 'Заявка не найдена', variant: 'destructive' });
         navigate('/tickets');
@@ -410,7 +410,7 @@ export function useTicketData() {
   useEffect(() => {
     let cancelled = false;
 
-    const projectId = (ticket as any)?.project_id;
+    const projectId = ticket?.project_id;
 
     if (!projectId) {
       setProject(null);
@@ -474,8 +474,7 @@ export function useTicketData() {
         setFeedbackBannerState('hidden'); // уже есть отзыв — не показываем
       } else {
         setFeedbackBannerState('show');
-        // ✅ АВТОМАТИЧЕСКИ ОТКРЫВАЕМ МОДАЛКУ
-        setShowFeedbackForm(true);
+
       }
     }).catch(() => {
       setFeedbackBannerState('hidden');
@@ -535,23 +534,25 @@ export function useTicketData() {
         }
         return { ...prev, byId: nb, rootIds: nr };
       });
-      setCommentsTotalItems(p => p - 1);
+      if (!del.parent_comment_id) setCommentsTotalItems(p => Math.max(0,p - 1));
     }
-    try { await ticketsApi.deleteComment(ticket.id, cid); }
+    try {
+      await ticketsApi.deleteComment(ticket.id, cid);
+      setDeletedReply({id:cid});
+    }
     catch { toast({ title: 'Ошибка', variant: 'destructive' }); await loadComments(ticket.id, 1, false); }
   }, [ticket?.id, normalizedComments, toast, loadComments]);
 
-  const handleSendReply = useCallback(async (pid: string, text: string): Promise<Comment | null> => {
+  const handleSendReply = useCallback(async (pid: string, text: string, internal: boolean): Promise<Comment | null> => {
     const n = normalizeText(text);
     if (!n || !ticket?.id) return null;
     try {
-      const nr = await ticketsApi.replyToComment(ticket.id, pid, n, messageType);
+      const nr = await ticketsApi.replyToComment(ticket.id, pid, n, internal ? 'internal' : 'public');
       setNormalizedComments(prev => {
         const nb = new Map(prev.byId); nb.set(nr.id, nr);
         const np = new Map(prev.byParent); np.set(pid, [...(prev.byParent.get(pid) || []), nr.id]);
         return { ...prev, byId: nb, byParent: np };
       });
-      setCommentsTotalItems(p => p + 1);
       setReplyText('');
       setReplyingTo(null);
       return nr;
@@ -575,10 +576,10 @@ export function useTicketData() {
     setFeedbackComment, setFeedbackHovered, feedbackHovered, savingFeedback,
     setFeedbackBannerState, tabs, setActiveTab, commentsTotalItems, setCommentSortOrder,
     commentSortOrder, canWriteInternal, message, setMessage, handleSendMessage, sending,
-    messageType, setMessageType, loadComments, chatContainerRef, handleScroll,
+    messageType, setMessageType, loadComments, chatContainerRef, loadMoreComments, commentsFailed,
     loadingComments, sortedRootComments, loadingMoreComments, replyingTo,
     handleSendReply, handleEditComment, setCommentToDelete, setShowDeleteConfirm,
-    replyText, getAuthorName, formatRelativeTime, getAvatarColor, hasMoreComments,
+    replyText, deletedReply, getAuthorName, formatRelativeTime, hasMoreComments,
     imagePreviews, sortedHistory, expandedHistory, actorNames, setExpandedHistory,
     canShowManage, availableStatuses, updatingStatus, canAssign, loadSupportUsers,
     getAssigneeName, canArchive, archiving, loadingProject, counterparty, previewFile,

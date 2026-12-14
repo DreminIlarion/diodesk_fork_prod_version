@@ -25,12 +25,9 @@ const getMultiParam = useCallback(
   [searchParams],
 );
 
-  const [stats, setStats] = useState({
-    total: 0,
-    new: 0,
-    in_progress: 0,
-    critical: 0,
-  });
+  const [stats, setStats] = useState<{
+    total: number; new: number; in_progress: number; critical: number;
+  } | null>(null);
 
 
 

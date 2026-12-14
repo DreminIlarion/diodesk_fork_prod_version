@@ -1,3 +1,4 @@
+import { ActionButton, ActionLink } from '@/shared/ui/ActionButton';
 import { ProjectOverview } from './ProjectOverview';
 import { Link } from 'react-router-dom';
 import { Users, Loader2, Plus, Ticket, UserPlus, ChevronRight, X } from 'lucide-react';
@@ -50,14 +51,13 @@ export function ProjectTabs({
             </div>
 
             {canEdit && (
-              <button
+              <ActionButton
                 type="button"
                 onClick={() => setShowAddModal(true)}
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-white"
               >
                 <UserPlus className="h-4 w-4" />
                 Добавить
-              </button>
+              </ActionButton>
             )}
           </div>
 
@@ -152,13 +152,12 @@ export function ProjectTabs({
             </div>
 
             {canEdit && (
-              <Link
+              <ActionLink
                 state={{ ticketOrigin: true }} to={`/tickets/new?project_id=${project.id}`}
-                className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-semibold text-white"
               >
                 <Plus className="h-4 w-4" />
                 Создать
-              </Link>
+              </ActionLink>
             )}
           </div>
 

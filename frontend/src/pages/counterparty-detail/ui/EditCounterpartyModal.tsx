@@ -1,3 +1,4 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { useState, useEffect } from 'react';
 import { Phone, Mail, Edit, Loader2, CheckCircle2, MapPinned, X, AlertTriangle } from 'lucide-react';
 import { counterpartiesApi } from '@/entities/api/client';
@@ -261,10 +262,9 @@ export function EditCounterpartyModal({
             Отмена
           </button>
 
-          <button
+          <ActionButton variant="save"
             onClick={handleSave}
-            disabled={saving || !form.name.trim()}
-            className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[var(--accent)] text-white text-base font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
+            disabled={saving || !form.name.trim()} className="flex-1"
           >
             {saving ? (
               <Loader2
@@ -276,7 +276,7 @@ export function EditCounterpartyModal({
             )}
 
             {saving ? 'Сохранение...' : 'Сохранить'}
-          </button>
+          </ActionButton>
         </div>
       </div>
     </div>

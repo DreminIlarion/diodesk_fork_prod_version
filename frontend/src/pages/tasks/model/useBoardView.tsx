@@ -29,11 +29,12 @@ export function useBoardView({
       tasks: {
         ...c.tasks,
         items: c.tasks.items.filter((t) => {
-          const ticketNo = getTaskTicketNumber(t) ?? '';
+          const ticketNo = t.source_ticket?.number ?? getTaskTicketNumber(t) ?? '';
           return (
             t.title.toLowerCase().includes(ql) ||
             t.number.toLowerCase().includes(ql) ||
             String(t.description ?? '').toLowerCase().includes(ql) ||
+            [t.project?.name,t.project?.key,t.stage_name,t.source_ticket?.title].some(v => v?.toLowerCase().includes(ql)) ||
             ticketNo.toLowerCase().includes(ql)
           );
         }),

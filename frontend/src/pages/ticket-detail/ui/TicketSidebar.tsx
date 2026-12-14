@@ -1,33 +1,24 @@
 import { Link } from 'react-router-dom';
 import { User, FileText, Loader2, UserPlus, UserCheck, Building2, Phone, Mail, ChevronRight,
-  FolderOpen, Archive, Milestone } from 'lucide-react';
+  FolderOpen, Milestone } from 'lucide-react';
 import type { useTicketDetailModel } from '../model/useTicketDetailModel';
-import { STATUS_LABELS, PRIORITY_LABELS } from '../model/config';
+import { PRIORITY_LABELS, ROLE_LABELS } from '../model/config';
 
 export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDetailModel> & { ticket: NonNullable<ReturnType<typeof useTicketDetailModel>['ticket']> } }) {
   const {
     ticket, getAssigneeName, canAssign, loadSupportUsers, setShowAssigneeModal,
-    getTypeColor, getStatusColor, getPriorityColor, formatDate, loadingProject, project,
+    getTypeColor, getPriorityColor, formatDate, loadingProject, project,
     ticketStage, STAGE_STATUS_DOT, STAGE_STATUS_LABELS, counterparty, actorNames, user
   } = model;
 
   return (
-    <aside
-      className="
-      space-y-6 animate-in fade-in duration-500
-      lg:sticky lg:top-6 lg:self-start
-      lg:max-h-[calc(100vh-24px)]
-      overflow-y-auto overscroll-contain
-      pr-1
-      scrollbar-thin scrollbar-thumb-[var(--hover-3)] scrollbar-track-transparent
-    "
-    >
-      <div className="bg-[var(--hover-1)] backdrop-blur-sm rounded-xl border border-[var(--border-color)] p-6">
+    <aside className="td-sidebar">
+      {model.activeTab !== 'manage' && <div className="bg-[var(--hover-1)] backdrop-blur-sm rounded-xl border border-[var(--border-color)] p-6">
         <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-5 flex items-center gap-3">
           <UserCheck className="w-5 h-5 text-[var(--info)]" /> Исполнитель
         </h3>
         {ticket.assignee_id ? (
-          <div className="flex items-center justify-between">
+          <div className="td-assignee">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-full bg-gradient-to-br from-red-700 to-red-800 flex items-center justify-center shadow-sm">
                 <User className="w-6 h-6 text-white" />
@@ -54,7 +45,7 @@ export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDet
             )}
           </div>
         ) : (
-          <div className="flex items-center justify-between">
+          <div className="td-assignee">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-[var(--hover-2)] border border-dashed border-[var(--border-color)] flex items-center justify-center">
                 <User className="w-6 h-6 text-[var(--text-primary)]/40" />
@@ -69,14 +60,14 @@ export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDet
                   loadSupportUsers();
                   setShowAssigneeModal(true);
                 }}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-[var(--accent)]/40 hover:bg-[var(--accent)]/60 text-[var(--text-primary)]/80 hover:text-[var(--text-primary)] border border-[var(--accent)]/20 transition-all"
+                className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-[var(--hover-1)] hover:bg-[var(--hover-2)] text-[var(--text-primary)] border border-[var(--border-color)] transition-all"
               >
                 <UserPlus className="w-4 h-4" /> Назначить
               </button>
             )}
           </div>
         )}
-      </div>
+      </div>}
 
       <div className="bg-[var(--hover-1)] backdrop-blur-sm rounded-xl border border-[var(--border-color)] p-6">
         <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-5 flex items-center gap-3">
@@ -84,14 +75,6 @@ export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDet
         </h3>
        <div className="space-y-4">
   {[
-    {
-      label: 'Номер',
-      value: (
-    <span className="font-mono">
-      {ticket.number || '—'}
-    </span>
-      ),
-    },
     {
       label: 'Тип',
       value: (
@@ -117,18 +100,6 @@ export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDet
     ]
       : []),
     {
-      label: 'Статус',
-      value: (
-    <span
-      className={`px-3 py-1 rounded-lg text-base font-medium border ${getStatusColor(
-        ticket.status || '',
-      )}`}
-    >
-      {STATUS_LABELS[ticket.status || ''] || ticket.status}
-    </span>
-      ),
-    },
-    {
       label: 'Приоритет',
       value: (
     <span
@@ -152,36 +123,10 @@ export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDet
     </div>
   ))}
 
-  {ticket.is_archived && (
-    <div className="flex justify-between items-center py-2 border-b border-[var(--border-color)]">
-      <span className="text-[var(--text-primary)]/50 text-base">
-    Архив
-      </span>
-      <span className="flex items-center gap-1.5 px-3 py-1 rounded-lg text-base font-medium bg-amber-500/15 text-amber-400 border border-amber-500/30">
-    <Archive className="w-3.5 h-3.5" /> Да
-      </span>
-    </div>
-  )}
-
-  <div className="pt-3 space-y-3">
-    {[
-      { label: 'Создана', value: formatDate(ticket.created_at) },
-      ...(ticket.closed_at
-    ? [{ label: 'Закрыта', value: formatDate(ticket.closed_at) }]
-    : []),
-      { label: 'Обновлена', value: formatDate(ticket.updated_at) },
-    ].map((r) => (
-      <div key={r.label}>
-    <span className="text-[var(--text-primary)]/50 text-base block mb-1">
-      {r.label}
-    </span>
-    <span className="text-[var(--text-primary)] text-base">
-      {r.value}
-    </span>
-      </div>
-    ))}
-  </div>
-</div>
+          <div className="flex items-center justify-between gap-3 text-[var(--text-secondary)]">
+            Обновлена <span>{formatDate(ticket.updated_at)}</span>
+          </div>
+        </div>
       </div>
 
       {/* Проект */}
@@ -427,7 +372,8 @@ export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDet
 
           return (
             <p className="text-[var(--text-primary)]/40 text-base">
-              Автор не указан
+              {fallbackId ? (!reporterId || reporterId === createdById) && ROLE_LABELS[ticket.created_by_role]
+                ? ROLE_LABELS[ticket.created_by_role] : 'Имя автора недоступно' : 'Автор не указан'}
             </p>
           );
         })()}

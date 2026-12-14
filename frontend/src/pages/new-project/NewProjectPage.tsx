@@ -1,3 +1,4 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { collectPages } from '@/shared/lib/pagination';
 // pages/NewProjectPage.tsx
 import { useState, useEffect, useRef } from 'react';
@@ -309,7 +310,7 @@ export default function NewProjectPage() {
         owner_id: selectedOwner.id,
       });
 
-      toast({ title: 'Успешно', description: 'Проект создан' });
+      toast({ variant: 'success', title: 'Успешно', description: 'Проект создан' });
       navigate('/projects');
     } catch (error: any) {
       console.error('Failed to create project:', error);
@@ -402,7 +403,7 @@ export default function NewProjectPage() {
               <div className="relative flex-1" ref={counterpartyDropdownRef}>
                 <div className="relative">
                   <Building2 className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[var(--text-primary)]/40 pointer-events-none" />
-                  <input
+                  <input aria-expanded={showDropdown} aria-controls="new-project-customers" role="combobox"
                     type="text"
                     value={search}
                     onChange={(e) => {
@@ -417,7 +418,7 @@ export default function NewProjectPage() {
                 </div>
 
                 {showDropdown && (
-                  <div className="absolute z-50 mt-2 w-full bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl shadow-2xl max-h-80 overflow-y-auto">
+                  <div data-menu id="new-project-customers" className="absolute z-50 mt-2 w-full bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl shadow-2xl max-h-80 overflow-y-auto">
                     {loading ? (
                       <div className="p-6 text-center">
                         <Loader2 className="w-6 h-6 animate-spin mx-auto text-[var(--text-primary)]/40" />
@@ -645,7 +646,7 @@ export default function NewProjectPage() {
 
             {showOwnerDropdown && (
               <div className="relative" ref={ownerDropdownRef}>
-                <div className="absolute z-50 mt-1 w-full bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl shadow-2xl max-h-80 overflow-y-auto">
+                <div data-menu className="absolute z-50 mt-1 w-full bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl shadow-2xl max-h-80 overflow-y-auto">
                   {loadingUsers ? (
                     <div className="p-6 text-center">
                       <Loader2 className="w-6 h-6 animate-spin mx-auto text-[var(--text-primary)]/40" />
@@ -742,10 +743,9 @@ export default function NewProjectPage() {
           >
             Отмена
           </button>
-          <button
+          <ActionButton
             type="submit"
             disabled={submitting || !name || !key || !counterpartyId || !selectedOwner || !isValidKey(key) || (keyAvailability && !keyAvailability.available)}
-            className="btn-primary px-6 py-3 text-sm font-semibold flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {submitting ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -753,7 +753,7 @@ export default function NewProjectPage() {
               <CheckCircle2 className="w-4 h-4" />
             )}
             Создать проект
-          </button>
+          </ActionButton>
         </div>
       </form>
     </div>

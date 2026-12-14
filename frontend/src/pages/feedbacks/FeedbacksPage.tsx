@@ -1,10 +1,10 @@
 import { collectPages } from '@/shared/lib/pagination';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useMemo, useRef, useCallback, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
-import { Star, Filter, Plus, Loader2, Check, ChevronDown, ChevronLeft, ChevronRight,
-  RefreshCw, MessageSquare, BarChart3 } from 'lucide-react';
+import { Plus, Loader2, ChevronLeft, ChevronRight,
+  RefreshCw, MessageSquare } from 'lucide-react';
 import { feedbacksApi, ticketsApi, usersApi } from '@/entities/api/client';
 import type { Feedback } from '@/entities/api/client';
 import { useAuthStore } from '@/entities/session/model/authStore';
@@ -37,9 +37,7 @@ export default function FeedbacksPage() {
       ['admin', 'support_manager', 'support_agent', 'executor'].includes(role),
     ) ?? false;
 
-  const [feedbacks, setFeedbacks] = useState<Feedback[]>([]);
-  const [totalItems, setTotalItems] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
+  const [reviews, setReviews] = useState<Feedback[]>([]);
   const [page, setPage] = useState(1);
 
   const [loading, setLoading] = useState(true);
@@ -51,7 +49,7 @@ export default function FeedbacksPage() {
   const [filterAuthorId, setFilterAuthorId] = useState('');
   const [filterAuthorLabel, setFilterAuthorLabel] = useState('');
 
-  const [showRatingFilter, setShowRatingFilter] = useState(false);
+
   const [showCreate, setShowCreate] = useState(false);
 
   const [editFeedback, setEditFeedback] = useState<Feedback | null>(null);
@@ -62,17 +60,29 @@ export default function FeedbacksPage() {
     Map<string, { number: string; title: string }>
   >(new Map());
 
-  const [stats, setStats] = useState({
-    avg: 0,
-    total: 0,
-    distribution: [0, 0, 0, 0, 0] as [
-      number,
-      number,
-      number,
-      number,
-      number,
-    ],
-  });
+  // The ticket endpoint returns the ticket's reviews regardless of the author filter.
+  const scoped = useMemo(() => filterAuthorId
+    ? reviews.filter(item => item.author_id === filterAuthorId) : reviews,
+    [reviews, filterAuthorId]);
+  const stats = useMemo(() => {
+    const distribution = [0, 0, 0, 0, 0];
+    let sum = 0;
+    for (const { rating } of scoped) {
+      distribution[rating - 1]++;
+      sum += rating;
+    }
+    return { distribution, total: scoped.length, avg: scoped.length ? sum / scoped.length : 0 };
+  }, [scoped]);
+
+  const matching = useMemo(() => filterRating
+    ? scoped.filter(item => item.rating === filterRating) : scoped,
+    [scoped, filterRating]);
+  const totalItems = matching.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / 12));
+  const feedbacks = matching.slice((page - 1) * 12, page * 12);
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
 
   /* LOAD USERS */
 
@@ -149,35 +159,12 @@ export default function FeedbacksPage() {
     }
   }, [filterTicketId, ticketMap]);
 
-  /* STATS */
-
-  const loadAllFeedbacksForStats = useCallback(
-    async (filters: { ticketId?: string; author_id?: string }) => {
-      let currentPage = 1;
-      const all: Feedback[] = [];
-      let hasNext = true;
-
-      while (hasNext) {
-        const response = await feedbacksApi.getAll(
-          currentPage,
-          100,
-          filters,
-        );
-
-        all.push(...response.items);
-        hasNext = response.has_next;
-        currentPage += 1;
-      }
-
-      return all;
-    },
-    [],
-  );
-
   /* FETCH */
 
+  const latest = useRef(0);
   const fetchFeedbacks = useCallback(
     async (silent = false) => {
+      const request = ++latest.current;
       if (silent) {
         setRefreshing(true);
       } else {
@@ -185,63 +172,30 @@ export default function FeedbacksPage() {
       }
 
       try {
-        const filters: any = {};
-
-        if (filterRating) filters.rating = filterRating;
-        if (filterTicketId) filters.ticketId = filterTicketId;
-        if (filterAuthorId) filters.author_id = filterAuthorId;
-
-        const response = await feedbacksApi.getAll(page, 12, filters);
-
-        setFeedbacks(response.items);
-        setTotalItems(response.total_items);
-        setTotalPages(response.total_pages);
-
-        const statsItems = await loadAllFeedbacksForStats({
-          ...(filterTicketId ? { ticketId: filterTicketId } : {}),
-          ...(filterAuthorId ? { author_id: filterAuthorId } : {}),
-        });
-
-        const distribution: [
-          number,
-          number,
-          number,
-          number,
-          number,
-        ] = [0, 0, 0, 0, 0];
-
-        let sum = 0;
-
-        statsItems.forEach((feedback) => {
-          if (feedback.rating >= 1 && feedback.rating <= 5) {
-            distribution[feedback.rating - 1] += 1;
-            sum += feedback.rating;
-          }
-        });
-
-        setStats({
-          avg: statsItems.length > 0 ? sum / statsItems.length : 0,
-          total: statsItems.length,
-          distribution,
-        });
+        const result = await collectPages((number, size) => feedbacksApi.getAll(number, size, {
+          ticketId: filterTicketId || undefined,
+          author_id: filterAuthorId || undefined,
+        }));
+        if (request === latest.current) setReviews(result.items);
       } catch (error: any) {
+        if (request !== latest.current) return;
+        if (!silent) setReviews([]);
         toast({
           title: 'Ошибка загрузки',
           description: apiErr(error),
           variant: 'destructive',
         });
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (request === latest.current) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     },
     [
-      page,
-      filterRating,
       filterTicketId,
       filterAuthorId,
       toast,
-      loadAllFeedbacksForStats,
     ],
   );
 
@@ -298,10 +252,29 @@ export default function FeedbacksPage() {
         <ActionButton type="button" onClick={() => setShowCreate(true)}><Plus size={18}/>Оставить отзыв</ActionButton>
       </SectionHeader>
 
-      {/* FILTERS */}
-      <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="w-full sm:w-[280px]">
+      <section aria-label="Фильтры отзывов" className="grid items-center gap-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 text-[var(--text-primary)] sm:grid-cols-[auto_1fr] lg:grid-cols-[auto_1fr_minmax(250px,32%)] sm:p-5">
+        <div className="flex items-center justify-between gap-3 sm:flex-col sm:px-5">
+          <div className="text-center">
+            <p className="text-sm text-[var(--text-muted)]">Средняя оценка</p>
+            <strong className="my-1 block text-4xl tabular-nums">
+              {stats.total ? stats.avg.toLocaleString('ru', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '—'}
+            </strong>
+            <StarRating value={Math.round(stats.avg)} readonly size="sm" />
+          </div>
+          <button type="button" aria-pressed={!filterRating} onClick={() => { setFilterRating(null); setPage(1); }}
+            className="rounded-xl px-3 py-2 text-sm transition-colors hover:bg-[var(--hover-2)] aria-pressed:bg-[var(--hover-2)]">
+            Все оценки · {stats.total}
+          </button>
+        </div>
+        <div role="group" aria-label="Отбор по оценке" className="min-w-0">
+          {[5, 4, 3, 2, 1].map(star => (
+            <RatingBar key={star} star={star} count={stats.distribution[star-1]} total={stats.total}
+              selected={filterRating === star}
+              onSelect={() => { setFilterRating(filterRating === star ? null : star); setPage(1); }} />
+          ))}
+        </div>
+        <div className="flex min-w-0 flex-col gap-3 sm:col-span-2 lg:col-span-1 lg:border-l lg:border-[var(--border-color)] lg:pl-5">
+          <div className="min-w-0">
             <TicketSelect
               value={filterTicketId}
               label={filterTicketLabel}
@@ -315,7 +288,7 @@ export default function FeedbacksPage() {
           </div>
 
           {isStaff && (
-            <div className="w-full sm:w-[240px]">
+            <div className="min-w-0">
               <AuthorSelect
                 value={filterAuthorId}
                 label={filterAuthorLabel}
@@ -328,93 +301,12 @@ export default function FeedbacksPage() {
             </div>
           )}
 
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setShowRatingFilter((prev) => !prev)}
-              className={`
-                flex h-[50px] items-center gap-2 rounded-xl border px-4
-                text-sm font-medium transition-colors
-                ${
-                  filterRating
-                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500'
-                    : 'border-[var(--border-color)] bg-[var(--hover-2)] text-[var(--text-primary)]/65 hover:bg-[var(--hover-3)]'
-                }
-              `}
-            >
-              <Filter className="h-4 w-4" />
-
-              {filterRating ? `${filterRating} звёзд` : 'Все оценки'}
-
-              <ChevronDown className="h-4 w-4" />
-            </button>
-
-            {showRatingFilter && (
-              <>
-                <div
-                  className="fixed inset-0 z-10"
-                  onClick={() => setShowRatingFilter(false)}
-                />
-
-                <div className="absolute right-0 top-full z-20 mt-2 w-60 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-2 shadow-xl">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFilterRating(null);
-                      setPage(1);
-                      setShowRatingFilter(false);
-                    }}
-                    className="flex w-full items-center justify-between rounded-lg px-3 py-3 text-sm text-[var(--text-primary)]/70 hover:bg-[var(--hover-2)]"
-                  >
-                    Все оценки
-                    {!filterRating && (
-                      <Check className="h-4 w-4 text-emerald-500" />
-                    )}
-                  </button>
-
-                  {[5, 4, 3, 2, 1].map((rating) => (
-                    <button
-                      key={rating}
-                      type="button"
-                      onClick={() => {
-                        setFilterRating(rating);
-                        setPage(1);
-                        setShowRatingFilter(false);
-                      }}
-                      className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left hover:bg-[var(--hover-2)]"
-                    >
-                      <span className="flex gap-0.5">
-                        {Array.from({ length: 5 }, (_, index) => (
-                          <Star
-                            key={index}
-                            className={`h-3.5 w-3.5 ${
-                              index < rating
-                                ? 'fill-emerald-500 text-emerald-500'
-                                : 'text-[var(--text-primary)]/15'
-                            }`}
-                          />
-                        ))}
-                      </span>
-
-                      <span className="flex-1 text-xs text-[var(--text-primary)]/65">
-                        {RATING_LABELS[rating]}
-                      </span>
-
-                      {filterRating === rating && (
-                        <Check className="h-4 w-4 text-emerald-500" />
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-
+          <div className="flex gap-2">
           <button
             type="button"
             onClick={resetFilters}
             disabled={!hasActiveFilters}
-            className="h-[50px] rounded-xl border border-[var(--border-color)] px-4 text-sm text-[var(--text-primary)]/55 hover:bg-[var(--hover-2)] disabled:cursor-not-allowed disabled:opacity-30"
+            className="h-[44px] flex-1 rounded-xl border border-[var(--border-color)] px-4 text-sm text-[var(--text-primary)]/55 hover:bg-[var(--hover-2)] disabled:cursor-not-allowed disabled:opacity-30"
           >
             Сбросить
           </button>
@@ -424,31 +316,20 @@ export default function FeedbacksPage() {
             onClick={refresh}
             disabled={loading || refreshing}
             title="Обновить"
-            className="flex h-[50px] w-[50px] items-center justify-center rounded-xl border border-[var(--border-color)] text-[var(--text-primary)]/55 hover:bg-[var(--hover-2)] disabled:opacity-30"
+            className="flex h-[44px] w-[44px] items-center justify-center rounded-xl border border-[var(--border-color)] text-[var(--text-primary)]/55 hover:bg-[var(--hover-2)] disabled:opacity-30"
           >
             <RefreshCw
               className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`}
             />
           </button>
         </div>
-      </div>
+        </div>
+      </section>
 
-      {/* MAIN CONTENT */}
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-        {/* FEEDBACKS */}
-        <section className="min-w-0">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-semibold text-[var(--text-primary)]">
-                Список отзывов
-              </h2>
-
-              <p className="mt-1 text-sm text-[var(--text-primary)]/40">
-                {totalItems} отзывов
-              </p>
-            </div>
-          </div>
-
+      <section className="min-w-0">
+          <h2 className="mb-4 text-lg font-semibold text-[var(--text-primary)]" aria-live="polite">
+            {filterRating ? RATING_LABELS[filterRating] + ' · ' + filterRating + ' из 5' : 'Последние отзывы'}
+          </h2>
           {loading ? (
             <div className="flex items-center justify-center rounded-2xl border border-[var(--border-color)] py-24">
               <Loader2 className="h-8 w-8 animate-spin text-[var(--accent)]" />
@@ -458,7 +339,7 @@ export default function FeedbacksPage() {
               <MessageSquare className="mx-auto h-12 w-12 text-[var(--text-primary)]/20" />
 
               <h3 className="mt-4 text-lg font-semibold text-[var(--text-primary)]">
-                Отзывов пока нет
+                {hasActiveFilters ? 'Ничего не найдено' : 'Отзывов пока нет'}
               </h3>
 
               <p className="mt-2 text-sm text-[var(--text-primary)]/45">
@@ -479,7 +360,7 @@ export default function FeedbacksPage() {
             </div>
           ) : (
             <>
-              <div className="grid grid-cols-1 gap-4 2xl:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
                 <AnimatePresence mode="popLayout">
                   {feedbacks.map((feedback) => (
                     <FeedbackCard
@@ -538,77 +419,12 @@ export default function FeedbacksPage() {
           )}
         </section>
 
-        {/* STATISTICS */}
-        <aside className="xl:sticky xl:top-5">
-          <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6">
-            <div className="flex items-center gap-2.5">
-              <BarChart3 className="h-5 w-5 text-[var(--text-primary)]/45" />
-
-              <h2 className="text-lg font-semibold text-[var(--text-primary)]">
-                Статистика оценок
-              </h2>
-            </div>
-
-            {stats.total > 0 ? (
-              <>
-                <div className="mt-7 border-b border-[var(--border-color)] pb-6">
-                  <p className="text-sm text-[var(--text-primary)]/45">
-                    Средняя оценка
-                  </p>
-
-                  <div className="mt-3 flex items-end gap-2">
-                    <span className="text-5xl font-bold leading-none text-[var(--text-primary)] tabular-nums">
-                      {stats.avg.toFixed(1)}
-                    </span>
-
-                    <span className="mb-1 text-base text-[var(--text-primary)]/40">
-                      / 5
-                    </span>
-                  </div>
-
-                  <div className="mt-4">
-                    <StarRating
-                      value={Math.round(stats.avg)}
-                      readonly
-                      size="md"
-                    />
-                  </div>
-
-                  <p className="mt-3 text-sm text-[var(--text-primary)]/40">
-                    На основе {stats.total} отзывов
-                  </p>
-                </div>
-
-                <div className="mt-6 space-y-4">
-                  <p className="text-sm font-medium text-[var(--text-primary)]/65">
-                    Распределение оценок
-                  </p>
-
-                  {[5, 4, 3, 2, 1].map((star) => (
-                    <RatingBar
-                      key={star}
-                      star={star}
-                      count={stats.distribution[star - 1]}
-                      total={stats.total}
-                    />
-                  ))}
-                </div>
-              </>
-            ) : (
-              <p className="mt-6 text-sm text-[var(--text-primary)]/40">
-                Пока нет данных для статистики
-              </p>
-            )}
-          </div>
-        </aside>
-      </div>
-
       {/* MODALS */}
       <AnimatePresence>
         {showCreate && (
           <CreateFeedbackModal
-            presetTicketId={presetTicketId || undefined}
-            presetTicketLabel={presetTicketId ? filterTicketLabel : undefined}
+            presetTicketId={filterTicketId || undefined}
+            presetTicketLabel={filterTicketId ? filterTicketLabel : undefined}
             onClose={() => setShowCreate(false)}
             onCreated={() => {
               setShowCreate(false);

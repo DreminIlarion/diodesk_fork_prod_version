@@ -1,5 +1,5 @@
 import { Building2, File, FolderOpen, User, Milestone } from 'lucide-react';
-import { renderInlineFormatting } from '@/entities/ticket/ui/TicketDescriptionContent';
+import { LocalImage, RemoteImage, renderInlineFormatting } from '@/entities/ticket/ui/TicketDescriptionContent';
 import type { useNewTicketModel } from '../model/useNewTicketModel';
 
 export function ReviewStep({ model }: { model: ReturnType<typeof useNewTicketModel> }) {
@@ -159,24 +159,8 @@ export function ReviewStep({ model }: { model: ReturnType<typeof useNewTicketMod
                   );
                 }
 
-                if (
-                  block.type === 'image' &&
-                  block.localPreview
-                ) {
-                  return (
-                    <img
-                      key={block.id}
-                      src={block.localPreview}
-                      alt="Вложение"
-                      className="
-                        max-h-[420px] max-w-full
-                        rounded-xl border border-[var(--border-color)]
-                        object-contain
-                      "
-                    />
-                  );
-                }
-
+                if (block.localFile) return <LocalImage key={block.id} file={block.localFile} />;
+                if (block.attachmentId) return <RemoteImage key={block.id} attachmentId={block.attachmentId} />;
                 return null;
               })}
             </div>

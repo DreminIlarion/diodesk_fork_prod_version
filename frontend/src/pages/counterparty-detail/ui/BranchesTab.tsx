@@ -1,3 +1,4 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, Phone, Mail, Plus, Loader2, MapPinned, X, RefreshCcw, AlertTriangle,
@@ -158,16 +159,12 @@ export function BranchesTab({
             <RefreshCcw size={16} />
           </button>
 
-          <button
+          <ActionButton
             onClick={() =>
               showForm
                 ? resetForm()
                 : setShowForm(true)
             }
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-base font-medium transition-all ${showForm
-              ? 'bg-[var(--hover-2)] text-[var(--text-primary)]/70'
-              : 'bg-[var(--accent)] text-white shadow-md'
-              }`}
           >
             {showForm ? (
               <X size={16} />
@@ -176,7 +173,7 @@ export function BranchesTab({
             )}
 
             {showForm ? 'Отмена' : 'Добавить'}
-          </button>
+          </ActionButton>
         </div>
       </div>
 
@@ -351,12 +348,11 @@ export function BranchesTab({
               Отмена
             </button>
 
-            <button
+            <ActionButton
               onClick={handleCreate}
               disabled={
                 saving || !form.name.trim()
-              }
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[var(--accent)] text-white text-base font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-md"
+              } className="flex-1"
             >
               {saving ? (
                 <Loader2
@@ -368,7 +364,7 @@ export function BranchesTab({
               )}
 
               {saving ? 'Создание...' : 'Создать'}
-            </button>
+            </ActionButton>
           </div>
         </div>
       )}
@@ -400,13 +396,12 @@ export function BranchesTab({
               Добавьте обособленное подразделение
             </p>
 
-            <button
+            <ActionButton
               onClick={() => setShowForm(true)}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--accent)]/20 hover:bg-[var(--accent)]/30 border border-[var(--accent)]/15 text-[var(--accent)] text-base font-medium transition-colors"
             >
               <Plus size={16} />
               Добавить подразделение
-            </button>
+            </ActionButton>
           </div>
         ) : (
           branches.map(branch => (

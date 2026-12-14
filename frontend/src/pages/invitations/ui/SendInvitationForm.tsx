@@ -421,12 +421,7 @@ export function SendInvitationForm({ model }: { model: ReturnType<typeof useInvi
           <ActionButton
             type="button"
             onClick={handleSend}
-            disabled={sending || !isFormValid}
-            className="
-    w-full
-    py-4 px-6
-    text-base font-semibold
-          "
+            disabled={sending || !isFormValid} className="w-full"
           >
             {sending ? (
               <>

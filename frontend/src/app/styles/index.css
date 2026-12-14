@@ -1315,6 +1315,14 @@ a {
 .btn-action {
   position: relative;
   isolation: isolate;
+  min-height: 42px;
+  min-width: 42px;
+  padding: 9px 16px;
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 600;
+  text-decoration: none;
+  --action-trace: var(--text-primary);
 
   display: inline-flex;
   align-items: center;
@@ -1335,11 +1343,20 @@ a {
     transform 120ms ease;
 }
 
-.btn-action:hover {
+.btn-action:is([data-action="edit"], [data-action="save"]) {
+  --action-trace: var(--status-resolved-text);
+  border-color: var(--status-resolved-border);
+}
+
+.btn-action:is([data-action="edit"], [data-action="save"]) .btn-action__content > svg:not(.animate-spin) {
+  color: var(--action-trace);
+}
+
+.btn-action:hover:not(:disabled) {
   background: var(--hover-2);
 }
 
-.btn-action:active {
+.btn-action:active:not(:disabled) {
   transform: translateY(1px);
   background: var(--hover-3);
 }
@@ -1376,7 +1393,8 @@ a {
 .btn-action__trace rect {
   fill: none;
 
-  stroke: rgba(255, 255, 255, 0.85);
+  stroke: var(--action-trace);
+  stroke-opacity: .85;
   stroke-width: 1.5;
 
   stroke-dasharray: 100;
@@ -1388,7 +1406,7 @@ a {
   transition: stroke-dashoffset 300ms ease;
 }
 
-.btn-action:hover .btn-action__trace rect {
+.btn-action:is(:hover, :focus-visible):not(:disabled) .btn-action__trace rect {
   stroke-dashoffset: 0;
 
   /* медленно появляется */
@@ -1407,8 +1425,31 @@ a {
   gap: 0.5rem;
 }
 
+@media (max-width: 639px) {
+  .ticket-edit.btn-action { padding-inline: 10px; }
+}
 
+.btn-action__content > svg {
+  flex: none;
+}
 
+.btn-action__content > .lucide-plus {
+  transition: transform 320ms ease;
+}
+
+.btn-action:hover:not(:disabled) .btn-action__content > .lucide-plus {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-action, .btn-action__trace rect, .btn-action__content > .lucide-plus,
+  .btn-action:is(:hover, :focus-visible):not(:disabled) .btn-action__trace rect {
+    transition: none;
+  }
+  .btn-action:hover:not(:disabled) .btn-action__content > .lucide-plus {
+    transform: none;
+  }
+}
 
 /* ═══════════════════════════════════════════════════════════════
    DIOS AI PANEL — СДВИГ ОСНОВНОГО КОНТЕНТА

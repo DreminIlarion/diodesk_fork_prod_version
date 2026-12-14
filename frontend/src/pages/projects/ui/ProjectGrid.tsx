@@ -14,17 +14,27 @@ const statuses = {
 };
 
 type Props = {
+  view: "list" | "grid";
   projects: (Project & { stages?: ProjectStageResponse[] })[];
   companies: { id: string; name: string }[];
   showTasks: boolean;
   customerId?: string;
 };
 
-export function ProjectGrid({ projects, companies, showTasks, customerId }: Props) {
+export function ProjectGrid({ view, projects, companies, showTasks, customerId }: Props) {
   const counts = useProjectProgress(projects, showTasks);
   const names = new Map(companies.map((c) => [c.id, c.name]));
   return (
-    <div className="project-grid">
+    <div className={view === 'grid' ? 'project-grid' : 'project-list'}>
+      {view === 'list' && (
+        <div className="project-columns" aria-hidden="true">
+          <span>Проект</span>
+          <span>{customerId ? 'Моя роль' : 'Контрагент'}</span>
+          <span>Статус</span>
+          <span>Прогресс</span>
+          <span>Создан</span>
+        </div>
+      )}
       {projects.map((project) => {
         const { id, key, name, status, counterparty_id, description } = project;
         const color =
@@ -90,6 +100,7 @@ export function ProjectGrid({ projects, companies, showTasks, customerId }: Prop
                 </>
               )}
             </div>
+            {view === 'list' && <time dateTime={project.created_at}>{date}</time>}
           </article>
         );
       })}

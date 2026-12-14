@@ -1,0 +1,146 @@
+.task-controls, .task-edit, .task-link-header, .task-link-header h3, .task-link-label,
+.task-context > * > span, .task-relation-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.task-controls, .task-link-header { flex-wrap: wrap; }
+.task-controls { position: relative; }
+.task-context {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 12px;
+}
+.task-context > *, .task-relation {
+  padding: 15px;
+  background: var(--hover-1);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+  transition: background .16s, border-color .16s;
+}
+.task-context > * > span {
+  color: var(--text-secondary);
+  margin-bottom: 7px;
+  font-size: 14px;
+}
+.task-context code {
+  display: block;
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.task-context svg { flex: none; }
+.task-relation-title code { display: inline-block; max-width: 100%; }
+.task-detail .pd-panel .lucide-info { color: var(--status-new-text); }
+.task-context svg:last-child { margin-left: auto; }
+.task-context .lucide-folder-open { color: var(--status-progress-text); }
+.task-context .lucide-milestone { color: var(--status-resolved-text); }
+.task-context .lucide-ticket, .task-link-header h3 svg { color: var(--status-new-text); }
+.task-context a:hover, .task-relation:hover {
+  background: var(--hover-3);
+  border-color: var(--border-hover);
+}
+.task-links {
+  container-type: inline-size;
+  background: var(--hover-1);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  color: var(--text-primary);
+  padding: clamp(14px, 3cqw, 23px);
+}
+.task-link-header h3 { margin-right: auto; font-size: 20px; font-weight: 700; }
+.task-link-header .btn-action {
+  min-height: 38px;
+  padding: 7px 11px;
+  font-size: 14px;
+}
+.task-relation {
+  padding: 15px;
+  background: var(--hover-1);
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+  transition: background .16s, border-color .16s;
+}
+.task-context > * > span {
+  color: var(--text-secondary);
+  margin-bottom: 7px;
+  font-size: 14px;
+}
+.task-context code {
+  display: block;
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.task-context svg { flex: none; }
+.task-relation-title code { display: inline-block; max-width: 100%; }
+.task-detail .pd-panel .lucide-info { color: var(--status-new-text); }
+.task-context svg:last-child { margin-left: auto; }
+.task-context .lucide-folder-open { color: var(--status-progress-text); }
+.task-context .lucide-milestone { color: var(--status-resolved-text); }
+.task-context .lucide-ticket, .task-link-header h3 svg { color: var(--status-new-text); }
+.task-context a:hover, .task-relation:hover {
+  background: var(--hover-3);
+  border-color: var(--border-hover);
+}
+.task-links {
+  container-type: inline-size;
+  background: var(--hover-1);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  color: var(--text-primary);
+  padding: clamp(14px, 3cqw, 23px);
+}
+.task-link-header h3 { margin-right: auto; font-size: 20px; font-weight: 700; }
+.task-link-header button {
+  background: var(--hover-2);
+  border-radius: 999px;
+  padding: 8px 13px;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+.task-link-header button:last-child { background: var(--accent); color: white; }
+.task-link-header button:hover { filter: brightness(1.14); }
+.task-relation {
+  --relation-color: var(--status-new-text);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  margin-top: 9px;
+  border-left: 3px solid var(--relation-color);
+}
+.task-relation--parent {
+  --relation-color: var(--status-progress-text);
+  background: var(--status-progress-bg);
+  margin-top: 18px;
+}
+.task-relation--child { --relation-color: var(--status-resolved-text); }
+.task-relation > svg:first-child { color: var(--relation-color); }
+.task-relation-title small { display: block; color: var(--text-secondary); font-size: 14px; margin-bottom: 3px; }
+.task-relation--parent small { font-weight: 600; color: var(--relation-color); }
+.task-relation-title strong { font-size: 16px; }
+.task-relation-status {
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  padding: 4px 10px;
+  font-size: 14px;
+}
+.task-link-label { margin-top: 20px; font-weight: 650; }
+.task-link-label span { background: var(--hover-3); padding: 1px 8px; border-radius: 99px; font-size: 14px; }
+@container (max-width: 640px) {
+  .task-edit .btn-action__content > span { display: none; }
+  .task-edit { padding: 10px; }
+  .task-detail .pd-head { flex-wrap: wrap; }
+  .task-detail .task-controls > div { position: static; }
+  .task-detail .task-controls > div > div.absolute { left: 0; right: auto; max-width: calc(100cqw - 40px); }
+  .task-detail .task-controls { width: 100%; }
+  .task-link-header h3 { width: 100%; }
+  .task-relation { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; padding: 12px; }
+  .task-relation-status { grid-column: 2; justify-self: start; }
+  .task-relation > svg:last-child { grid-column: 3; grid-row: 1; }
+}

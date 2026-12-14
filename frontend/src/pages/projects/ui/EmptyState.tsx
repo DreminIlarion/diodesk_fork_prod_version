@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { ActionLink } from '@/shared/ui/ActionButton';
 import { Plus, FolderOpen } from 'lucide-react';
 
 /* ═══ EMPTY STATE ═══ */
@@ -19,9 +19,9 @@ export function EmptyState({ hasFilters, search, isCustomer, canCreate }: {
             : 'Создайте первый проект, чтобы начать работу'}
       </p>
       {canCreate && !hasFilters && (
-        <Link to="/projects/new" className="btn-primary inline-flex items-center gap-2 py-4 px-8 text-base font-semibold">
+        <ActionLink to="/projects/new">
           <Plus size={18} /> Создать проект
-        </Link>
+        </ActionLink>
       )}
     </div>
   );

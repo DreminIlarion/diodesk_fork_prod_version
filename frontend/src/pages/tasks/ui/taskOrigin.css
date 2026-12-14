@@ -1,0 +1,9 @@
+.task-origin { min-width:0; display:grid; gap:4px; font-size:14px; line-height:1.4; }
+.task-origin > div { display:grid; grid-template-columns:58px minmax(0,1fr); align-items:baseline; gap:6px; }
+.task-origin dt,.task-no-origin { font-size:13px; color:var(--text-secondary); }
+.task-origin dd { color:var(--text-primary); overflow-wrap:anywhere; }
+.task-origin > div:first-child dd { font-weight:550; }
+.kanban-task .task-origin dd {
+  overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+}
+.kanban-task .task-origin > div:has(+div) dd { -webkit-line-clamp:1; }

@@ -1,4 +1,5 @@
-import { ArrowLeft, ArrowRight, CheckCircle2, CircleHelp, Mail, MessageSquare, Lightbulb,
+import { SectionHeader } from '@/shared/ui/SectionHeader';
+import { ArrowRight, CheckCircle2, Mail, MessageSquare, Lightbulb,
   ExternalLink } from 'lucide-react';
 import { useSupportModel } from './model/useSupportModel';
 import { SupportContent } from './ui/SupportContent';
@@ -18,58 +19,8 @@ export default function SupportPage() {
   // ===========================================================================
 
   return (
-    <div className="mx-auto px-4 pb-14 sm:px-6">
-
-      {/* Back */}
-
-      <button
-        type="button"
-        onClick={() => navigate(-1)}
-        className="
-          mb-6 inline-flex items-center gap-2
-          text-sm font-medium
-          text-[var(--text-primary)]/55
-          transition-colors
-          hover:text-[var(--text-primary)]
-        "
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Назад
-      </button>
-
-      {/* Page header */}
-
-      <div className="mb-8">
-        <div className="mb-4 flex items-center gap-3">
-
-          <div
-            className="
-              flex h-12 w-12 items-center justify-center
-              rounded-xl border border-blue-500/20
-              bg-blue-500/10
-            "
-          >
-            <CircleHelp className="h-6 w-6 text-blue-400" />
-          </div>
-
-          <div>
-            <h1 className="text-3xl font-bold text-[var(--text-primary)]">
-              Поддержка DIO Desk
-            </h1>
-
-            <p className="mt-1 text-base text-[var(--text-primary)]/50">
-              Помощь по работе с системой
-            </p>
-          </div>
-
-        </div>
-
-        <p className=" text-base leading-7 text-[var(--text-primary)]/65">
-          Возникли вопросы при работе с DIO Desk?
-          Столкнулись с ошибкой или хотите предложить улучшение?
-          Опишите ситуацию, и мы поможем разобраться.
-        </p>
-      </div>
+    <div className="desk-section">
+      <SectionHeader title="Поддержка" subtitle="Задайте вопрос, сообщите об ошибке или предложите улучшение DIO Desk" />
 
       {/* Success */}
 
@@ -171,7 +122,7 @@ export default function SupportPage() {
             <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-5">
 
               <div className="mb-3 flex items-center gap-2.5">
-                <MessageSquare className="h-5 w-5 text-blue-400" />
+                <MessageSquare className="h-5 w-5 text-amber-500" />
 
                 <h3 className="text-base font-semibold text-[var(--text-primary)]">
                   Как это работает
@@ -191,7 +142,7 @@ export default function SupportPage() {
             <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-5">
 
               <div className="mb-3 flex items-center gap-2.5">
-                <Mail className="h-5 w-5 text-blue-400" />
+                <Mail className="h-5 w-5 text-amber-500" />
 
                 <h3 className="text-base font-semibold text-[var(--text-primary)]">
                   Электронная почта
@@ -221,11 +172,11 @@ export default function SupportPage() {
 
             {/* Tip */}
 
-            <div className="rounded-xl border border-blue-500/15 bg-blue-500/5 p-4">
+            <div className="rounded-xl border border-[var(--border-color)] bg-[var(--hover-1)] p-4">
 
               <div className="flex items-start gap-3">
 
-                <Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-blue-400" />
+                <Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
 
                 <p className="text-sm leading-6 text-[var(--text-primary)]/65">
                   Если вы сообщаете об ошибке, приложите скриншот.

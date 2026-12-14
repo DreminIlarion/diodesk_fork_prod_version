@@ -312,9 +312,14 @@ class InMemoryPreferenceRepository(InMemoryRepository[UserPreference]):
 
 
 class InMemoryNotificationRepository(InMemoryRepository[Notification]):
+    async def mark_all_as_read(self, user_id: UUID) -> None:
+        for notification in self.data.values():
+            if notification.user_id == user_id:
+                notification.mark_as_read(user_id)
+
     async def get_unread_count(self, user_id: UUID) -> int:
         return sum(
-            notification
+            1
             for notification in self.data.values()
             if notification.user_id == user_id and not notification.read
         )

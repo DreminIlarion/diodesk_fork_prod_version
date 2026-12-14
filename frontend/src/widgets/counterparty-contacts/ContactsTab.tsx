@@ -1,3 +1,4 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { User, Phone, Mail, Plus, Pencil, Trash2, Loader2, X, Building2 } from 'lucide-react'
@@ -64,7 +65,7 @@ function ContactPersonModal({ counterpartyId, person, onClose, onSaved }: {
           messengers: mess
         })
       }
-      toast({ title: isEdit ? 'Контакт обновлен' : 'Контакт добавлен' })
+      toast({ variant: 'success', title: isEdit ? 'Контакт обновлен' : 'Контакт добавлен' })
       onSaved()
     } catch (e: any) {
       toast({ title: 'Ошибка', description: e?.response?.data?.detail || 'Не удалось сохранить', variant: 'destructive' })
@@ -105,7 +106,7 @@ function ContactPersonModal({ counterpartyId, person, onClose, onSaved }: {
         </div>
         <div className="flex justify-end gap-3 mt-6">
           <button onClick={onClose} disabled={saving} className="px-5 py-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--hover-2)]">Отмена</button>
-          <button onClick={submit} disabled={saving} className="px-5 py-2.5 rounded-xl bg-[var(--accent)] text-white flex items-center gap-2 disabled:opacity-50">{saving && <Loader2 className="w-4 h-4 animate-spin"/>} Сохранить</button>
+          <ActionButton variant="save" onClick={submit} disabled={saving}>{saving && <Loader2 className="w-4 h-4 animate-spin"/>} Сохранить</ActionButton>
         </div>
       </div>
     </div>, document.body
@@ -126,7 +127,7 @@ export function ContactsTab({ counterpartyId, persons, customers, onRefresh }: {
     if (!confirm(`Удалить "${p.full_name}"?`)) return
     try {
       await counterpartiesApi.deleteContactPerson(counterpartyId, p.id)
-      toast({ title: 'Контакт удален' })
+      toast({ variant: 'success', title: 'Контакт удален' })
       onRefresh()
     } catch (e: any) {
       toast({ title: 'Ошибка', description: e?.response?.data?.detail || 'Не удалось удалить', variant: 'destructive' })
@@ -137,7 +138,7 @@ export function ContactsTab({ counterpartyId, persons, customers, onRefresh }: {
     <div className="bg-[var(--hover-2)] rounded-2xl border border-[var(--border-color)] overflow-hidden">
       <div className="px-6 py-5 border-b border-[var(--border-color)] bg-[var(--hover-1)] flex items-center justify-between">
         <h2 className="text-lg font-bold text-[var(--text-primary)] flex items-center gap-2.5"><User size={18} className="text-[var(--text-primary)]/40"/> Контактные лица {persons.length>0 && <span className="px-2 py-0.5 rounded-full bg-[var(--hover-3)] text-sm">{persons.length}</span>}</h2>
-        <button onClick={()=>setShowCreate(true)} className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[var(--accent)] text-white text-sm font-medium"><Plus size={16}/> Добавить</button>
+        <ActionButton onClick={()=>setShowCreate(true)}><Plus size={16}/> Добавить</ActionButton>
       </div>
       <div className="p-6">
         {persons.length===0 ? (

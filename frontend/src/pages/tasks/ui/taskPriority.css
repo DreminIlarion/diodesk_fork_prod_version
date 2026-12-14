@@ -1,0 +1,16 @@
+:is(.task-priority,.kanban-task)[data-priority=low] { --tone:#22aa7d; }
+:is(.task-priority,.kanban-task)[data-priority=medium] { --tone:#9475df; }
+:is(.task-priority,.kanban-task)[data-priority=high] { --tone:#e59521; }
+:is(.task-priority,.kanban-task)[data-priority=critical] { --tone:#ee5058; }
+.task-priority {
+  display:inline-flex; align-items:center; gap:7px; padding:4px 8px; border-radius:8px;
+  font-size:13px; font-weight:600; line-height:1.4; white-space:nowrap;
+  background:color-mix(in srgb,var(--tone) 14%,transparent);
+  color:color-mix(in srgb,var(--tone) 60%,var(--text-primary));
+}
+.task-priority::before { content:''; width:7px; height:7px; border-radius:50%; background:var(--tone); }
+button.task-priority {
+  font-size:14px; padding:8px 11px; border:1px solid var(--tone); transition:background .16s,border-color .16s;
+  &[aria-pressed=false] { color:var(--text-secondary); background:var(--hover-1); border-color:var(--border-color); }
+  &:hover { border-color:var(--tone); }
+}

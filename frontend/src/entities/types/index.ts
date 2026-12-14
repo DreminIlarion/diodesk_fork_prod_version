@@ -304,6 +304,9 @@ export interface TicketComment {
 
 // История изменений
 export interface TicketHistoryItem {
+  occurred_on: string;
+  changes: Record<string, unknown>;
+  event_id?: string;
   created_at: string;
   actor_id: string;
   action: string;
@@ -315,6 +318,7 @@ export interface TicketHistoryItem {
 // Заявка (полная, из GET /tickets/{id})
 export interface Ticket {
   id: string;
+  project_id?: string | null;
   created_at: string;
   counterparty_id: string | null;
   created_by_role: UserRole;
@@ -326,6 +330,7 @@ export interface Ticket {
   priority: TicketPriority;
   type: TicketType;
   assigned_to: string | null;
+  assignee_id?: string | null;
   closed_at: string | null;
   tags: TicketTag[];
   attachments: TicketAttachment[];
@@ -496,6 +501,7 @@ export interface ProjectParticipant {
 }
 
 export interface Project {
+  stages?: import('./projectStage').ProjectStageResponse[];
   memberships: any;
   id: string;
   name: string;
@@ -705,7 +711,7 @@ interface TaskRelations {
 
 export interface TaskResponse extends TaskRelations {
   project?: { id: string; name: string; key: string } | null;
-  source_ticket?: { id: string; number: string } | null;
+  source_ticket?: { id: string; number: string; title?: string } | null;
   stage_id?: string | null;
   ticket_id: string | null;
   project_id: string | null;
@@ -732,6 +738,10 @@ export interface TaskResponse extends TaskRelations {
 }
 
 export interface TaskKanbanItem extends TaskRelations {
+  description?: string | null;
+  project?: TaskResponse['project'];
+  stage_name?: string | null;
+  source_ticket?: TaskResponse['source_ticket'];
   stage_id?: string | null;
   id: string;
   created_at: string;

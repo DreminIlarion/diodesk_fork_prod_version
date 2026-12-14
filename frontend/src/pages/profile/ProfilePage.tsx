@@ -8,7 +8,7 @@ import {
 } from 'react';
 
 import {
-  User,
+  User, ArrowRight,
   Camera,
   Loader2,
   Mail,
@@ -266,6 +266,7 @@ export default function ProfilePage() {
       setUser(newProfile);
 
       toast({
+        variant: 'success',
         title: 'Фотография обновлена',
       });
     } catch {

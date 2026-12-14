@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from ...shared.infra.repos import ModelMapper, SqlAlchemyRepository
 from ...shared.schemas import Page, Pagination
@@ -45,6 +45,13 @@ class SqlNotificationRepository(SqlAlchemyRepository[Notification, NotificationO
     model = NotificationOrm
     model_mapper = NotificationMapper
 
+    async def mark_all_as_read(self, user_id: UUID) -> None:
+        await self.session.execute(
+            update(self.model)
+            .where(self.model.user_id == user_id, self.model.read.is_(False))
+            .values(read=True, updated_at=func.now())
+        )
+
     async def get_unread_count(self, user_id: UUID) -> int:
         # Формирование запроса
         stmt = select(self.model).where(
@@ -62,7 +69,7 @@ class SqlNotificationRepository(SqlAlchemyRepository[Notification, NotificationO
         if unread_only:
             stmt = stmt.where(self.model.read.is_(False))
 
-        return await self._paginate(stmt, pagination)
+        return await self._paginate(stmt.order_by(self.model.created_at.desc(), self.model.id.desc()), pagination)
 
 
 class UserPreferenceMapper(ModelMapper[UserPreference, UserPreferenceOrm]):

@@ -59,7 +59,7 @@ export function CounterpartyDropdown({
 
   return (
     <div ref={ref} className="relative">
-      <button
+      <button data-control type="button" aria-expanded={open}
         ref={buttonRef}
         onClick={() => { setOpen(!open); setQuery(''); }}
         className={`
@@ -96,7 +96,7 @@ export function CounterpartyDropdown({
       </button>
 
       {open && (
-        <div
+        <div data-menu
           className={`
             absolute z-50 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl 
             shadow-[var(--shadow-lg)] overflow-hidden
@@ -131,7 +131,7 @@ export function CounterpartyDropdown({
               filtered.map(cp => {
                 const isSelected = cp.id === value;
                 return (
-                  <button
+                  <button data-selected={isSelected}
                     key={cp.id}
                     onClick={() => { onChange(cp.id); setOpen(false); setQuery(''); }}
                     className={`

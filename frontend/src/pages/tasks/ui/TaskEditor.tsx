@@ -1,3 +1,4 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { Plus, Loader2, X, Check, File as FileIcon, Trash2 } from 'lucide-react';
 import { TaskEditorSettings } from './TaskEditorSettings';
 import { TicketEditor } from '@/features/ticket-editor/TicketEditor';
@@ -41,11 +42,10 @@ export function TaskEditor(props: Parameters<typeof useTaskEditorModel>[0] & {
             className="rounded-lg border border-[var(--border-color)] px-4 py-2.5 text-sm font-semibold hover:bg-[var(--hover-2)] disabled:opacity-50">
             Отмена
           </button>
-          <button type="button" onClick={submit} disabled={!title.trim() || saving}
-            className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-white hover:bg-[var(--accent-dark)] disabled:opacity-50">
+          <ActionButton variant={mode === 'edit' ? 'save' : 'default'} type="button" onClick={submit} disabled={!title.trim() || saving}>
             {saving ? <Loader2 className="size-4 animate-spin" /> : mode === 'create' ? <Plus className="size-4" /> : <Check className="size-4" />}
             {saving ? 'Сохранение…' : action}
-          </button>
+          </ActionButton>
         </div>
       </header>
 
@@ -71,9 +71,7 @@ export function TaskEditor(props: Parameters<typeof useTaskEditorModel>[0] & {
                 onChange={setDescriptionBlocks}
               />
 
-              <p className="mt-2 text-xs text-[var(--text-secondary)]">
-                Изображение можно вставить кнопкой, перетащить сюда или вставить из буфера обмена.
-              </p>
+
             </div>
           </section>
 

@@ -68,7 +68,7 @@ export function ProjectOverview({
                     )}
                   </span>
                   <div>
-                    <strong>{s.name}</strong>
+                    <strong><Link className="hover:underline underline-offset-4" to={`/projects/${project.id}/stages?stage_id=${s.id}`}>{s.name} <ArrowUpRight size={14} className="inline opacity-60"/></Link></strong>
                     <small>{dates(s)}</small>
                   </div>
                   <small className={s.is_overdue ? 'pd-late' : ''}>

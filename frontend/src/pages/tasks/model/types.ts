@@ -76,6 +76,7 @@ export interface DDOpt { value: string; label: string; sublabel?: string; icon?:
 
 /* ───────────────── task card ───────────────── */
 export interface TCardProps {
+  visible: TaskStatus[];
   task: TaskViewItem;
   umap: Map<string, SimpleUser | CounterpartyCustomer>;
   dragging: boolean;
@@ -83,5 +84,6 @@ export interface TCardProps {
   onDS: (id: string, f: TaskStatus) => void;
   onDE: () => void;
   onView: (t: TaskViewItem) => void;
-    onCreateSubtask: (parent: TaskViewItem) => void;
+  onMove: (id: string, from: TaskStatus, to: TaskStatus) => void;
+  onCreateSubtask: (parent: TaskViewItem) => void;
 }

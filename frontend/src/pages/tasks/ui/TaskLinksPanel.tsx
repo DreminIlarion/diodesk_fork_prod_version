@@ -1,3 +1,5 @@
+import { ActionButton } from '@/shared/ui/ActionButton';
+import './taskDetail.css';
 import { Link, useLocation } from 'react-router-dom';
 import { useState } from 'react';
 import { ArrowUpLeft, ChevronRight, CornerDownRight, Link2, Loader2, Plus } from 'lucide-react';
@@ -22,19 +24,19 @@ function LinkRow({ id, task, navigation, kind }: {
 }) {
   const Icon = kind === 'parent' ? ArrowUpLeft : kind === 'child' ? CornerDownRight : Link2;
   const { state } = useLocation();
-  const className = "group flex w-full items-center gap-3 rounded-lg px-2 py-3 text-left hover:bg-[var(--hover-2)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--text-secondary)]";
+  const className = `task-relation task-relation--${kind}`;
   const content = (
     <>
-      <Icon aria-hidden className="size-4 shrink-0 text-[var(--text-secondary)]" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs text-[var(--text-secondary)]">
-          {kind === 'parent' && 'Родительская задача'}{kind === 'parent' && task && ' · '}
-          {task && <span className="font-mono">#{task.number}</span>}
-        </span>
-        <span className="block break-words text-sm font-medium">{task?.title || 'Открыть задачу'}</span>
+      <Icon aria-hidden size={19} />
+      <span className="task-relation-title">
+        <small>
+          {kind === 'parent' && 'Родительская задача '}
+          {task && <code>#{task.number}</code>}
+        </small>
+        <strong>{task?.title || 'Открыть задачу'}</strong>
       </span>
       {task && (
-        <span className="inline-flex max-w-[38%] items-center gap-1.5 text-xs text-[var(--text-primary)]/80">
+        <span className={`task-relation-status ${CM[task.status]?.chip ?? ''}`}>
           <span className={`size-2 shrink-0 rounded-full ${CM[task.status]?.dot}`} />
           {ST_LABEL[task.status] ?? 'Статус не указан'}
         </span>
@@ -48,7 +50,7 @@ function LinkRow({ id, task, navigation, kind }: {
       {content}
     </button>
   ) : (
-    <Link className={className} to={`/tasks/${encodeURIComponent(id)}`} state={state}>{content}</Link>
+    <Link className={className} to={`/tasks/${encodeURIComponent(id)}`} state={{ ...state, fromTask: true }}>{content}</Link>
   );
 }
 
@@ -59,8 +61,8 @@ function LinkGroup({ links, kind, navigation }: {
 }) {
   if (!links.loading && !links.failed && !links.items.length) return null;
   return (
-    <div className="divide-y divide-[var(--border-color)]">
-      <div className="flex items-center gap-2 px-2 pt-4 pb-1.5 text-xs font-semibold text-[var(--text-secondary)]">
+    <div className="task-link-group">
+      <div className="task-link-label">
         {kind === 'child' ? 'Подзадачи' : 'Связанные задачи'}
         {links.loading ? <Loader2 className="size-3 animate-spin" /> : !links.failed && <span>{links.total}</span>}
       </div>
@@ -88,19 +90,17 @@ export function TaskLinksPanel({ task, navigation, onCreate, onRefresh }: {
   const [linking, setLinking] = useState(false);
 
   return (
-    <section className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] px-4 pb-3 text-[var(--text-primary)] md:px-6">
-      <div className="flex flex-wrap items-center gap-1 border-b border-[var(--border-color)] py-3">
-        <h3 className="mr-auto text-lg font-bold">
-          Связи
-        </h3>
+    <section className="task-links">
+      <div className="task-link-header">
+        <h3><Link2 size={20} />Связи</h3>
         {onCreate && (
-          <button type="button" className={action} onClick={() => onCreate(task)}>
+          <ActionButton type="button" onClick={() => onCreate(task)}>
             <Plus className="size-4" /> Создать подзадачу
-          </button>
+          </ActionButton>
         )}
-        <button type="button" className={action} aria-expanded={linking} onClick={() => setLinking(!linking)}>
+        <ActionButton type="button" aria-expanded={linking} onClick={() => setLinking(!linking)}>
           <Link2 className="size-4" /> {linking ? 'Отмена' : 'Связать'}
-        </button>
+        </ActionButton>
       </div>
       {linking && <LinkTaskForm taskId={task.id} onLinked={() => {
         setLinking(false);
@@ -112,7 +112,7 @@ export function TaskLinksPanel({ task, navigation, onCreate, onRefresh }: {
       <LinkGroup links={children} kind="child" navigation={navigation} />
       <LinkGroup links={related} kind="related" navigation={navigation} />
       {!parentId && !linking && [children, related].every(group => !group.loading && !group.failed && !group.total) && (
-        <p className="px-4 py-3 text-sm text-[var(--text-primary)]/60">У этой задачи пока нет связей.</p>
+        <p className="mt-4 text-[var(--text-secondary)]">У этой задачи пока нет связей.</p>
       )}
     </section>
   );

@@ -1,4 +1,6 @@
 import { collectPages } from '@/shared/lib/pagination';
+import { StatCard } from '@/shared/ui/StatCard';
+import { Archive, CircleCheck, CirclePause, CirclePlay, CircleX, Folders, LayoutGrid, List } from 'lucide-react';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -9,14 +11,21 @@ import { projectsApi, counterpartiesApi } from '@/entities/api/client';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { type ProjectRole, type ProjectStatus } from './model/types';
 import { RoleDropdown } from './ui/RoleDropdown';
-import { FilterDropdown } from './ui/FilterDropdown';
+import { FilterDropdown } from '@/shared/ui/FilterDropdown';
 import { STATUS_OPTIONS, ROLE_OPTIONS } from './model/config';
 import { CounterpartyFilter } from './ui/CounterpartyFilter';
-import { FilterTag } from './ui/FilterTag';
+import { FilterTag } from '@/shared/ui/FilterTag';
 import { EmptyState } from './ui/EmptyState';
 import { ProjectGrid } from './ui/ProjectGrid';
 
-/* ═══ MAIN ═══ */
+const statusIcons = {
+  active: CirclePlay, completed: CircleCheck, on_hold: CirclePause, archived: Archive, cancelled: CircleX,
+};
+const views = [
+  { id: 'grid', label: 'Карточки', icon: LayoutGrid },
+  { id: 'list', label: 'Список', icon: List },
+] as const;
+
 export default function ProjectsPage() {
   const { user } = useAuthStore();
   const navigate = useNavigate();
@@ -46,8 +55,8 @@ export default function ProjectsPage() {
   const [statusFilters, setStatusFilters] = useState<ProjectStatus[]>([]);
   const [counterpartyFilter, setCounterpartyFilter] = useState<string>('');
   const [counterparties, setCounterparties] = useState<{ id: string; name: string }[]>([]);
-  const [quickFilter, setQuickFilter] = useState<'all' | 'active' | 'archived' | 'on_hold' | 'completed'>(
-    'all',
+  const [view, setView] = useState<'grid' | 'list'>(() =>
+    localStorage.getItem('desk.projects.view') === 'list' ? 'list' : 'grid',
   );
 
   const [stats, setStats] = useState({
@@ -56,21 +65,20 @@ export default function ProjectsPage() {
     on_hold: 0,
     archived: 0,
     completed: 0,
+    cancelled: 0,
   });
 
   /* ── Производные ── */
   const hasActiveFiltersCount = [
     statusFilters.length > 0,
     !!counterpartyFilter,
-    quickFilter !== 'all',
   ].filter(Boolean).length;
 
   const hasFilters = !!(
     search ||
     (isCustomer && projectRole !== 'all') ||
     statusFilters.length ||
-    counterpartyFilter ||
-    quickFilter !== 'all'
+    counterpartyFilter
   );
 
   const isSearching = search !== debouncedSearch;
@@ -84,19 +92,20 @@ export default function ProjectsPage() {
   /* ── Сброс страницы ── */
   useEffect(() => {
     setPage(1);
-  }, [projectRole, debouncedSearch, statusFilters, counterpartyFilter, quickFilter]);
+  }, [projectRole, debouncedSearch, statusFilters, counterpartyFilter]);
 
   /* ── Загрузка статистики ── */
   const loadStats = useCallback(async () => {
     if (isCustomerOrAdmin) return;
 
     try {
-      const [all, active, onHold, archived, completed] = await Promise.all([
+      const [all, active, onHold, archived, completed, cancelled] = await Promise.all([
         projectsApi.getAll(1, 1, {}),
         projectsApi.getAll(1, 1, { statuses: ['active'] }),
         projectsApi.getAll(1, 1, { statuses: ['on_hold'] }),
         projectsApi.getAll(1, 1, { statuses: ['archived'] }),
         projectsApi.getAll(1, 1, { statuses: ['completed'] }),
+        projectsApi.getAll(1, 1, { statuses: ['cancelled'] }),
       ]);
 
       setStats({
@@ -105,6 +114,7 @@ export default function ProjectsPage() {
         on_hold: onHold.total_items,
         archived: archived.total_items,
         completed: completed.total_items,
+        cancelled: cancelled.total_items,
       });
     } catch (e) {
       console.error('loadStats error:', e);
@@ -153,11 +163,9 @@ export default function ProjectsPage() {
       setLoading(true);
       setFailed(false);
       try {
-        const effectiveStatuses = [...statusFilters, ...(quickFilter !== 'all' ? [quickFilter] : [])];
-
         const filters = {
           counterparty_id: counterpartyFilter || undefined,
-          statuses: effectiveStatuses.length ? effectiveStatuses : undefined,
+          statuses: statusFilters.length ? statusFilters : undefined,
           q: debouncedSearch || undefined,
         };
 
@@ -199,7 +207,6 @@ export default function ProjectsPage() {
     isCustomerOrAdmin,
     statusFilters,
     counterpartyFilter,
-    quickFilter,
     debouncedSearch,
     retry,
   ]);
@@ -209,7 +216,6 @@ export default function ProjectsPage() {
     setProjectRole('all');
     setStatusFilters([]);
     setCounterpartyFilter('');
-    setQuickFilter('all');
     setPage(1);
   };
 
@@ -222,28 +228,13 @@ export default function ProjectsPage() {
       </SectionHeader>
 
       {!isCustomerOrAdmin && (
-        <div className="project-tabs" aria-label="Статус проекта">
-          {(
-            [
-              ['all', 'Все'],
-              ['active', 'Активные'],
-              ['on_hold', 'На паузе'],
-              ['completed', 'Завершённые'],
-              ['archived', 'В архиве'],
-            ] as const
-          ).map(([key, label]) => (
-            <button
-              type="button"
-              key={key}
-              aria-pressed={quickFilter === key && !statusFilters.length}
-              onClick={() => {
-                setQuickFilter(key);
-                setStatusFilters([]);
-                setPage(1);
-              }}
-            >
-              {label} <span>{stats[key === 'all' ? 'total' : key]}</span>
-            </button>
+        <div className="section-stats project-stats" role="group" aria-label="Статус проекта">
+          <StatCard label="Все проекты" value={stats.total} icon={Folders}
+            active={!statusFilters.length} onClick={() => setStatusFilters([])} />
+          {STATUS_OPTIONS.map(({ value, label }) => (
+            <StatCard key={value} label={label} value={stats[value]} icon={statusIcons[value]}
+              active={statusFilters.includes(value)}
+              onClick={() => setStatusFilters(statusFilters.includes(value) ? [] : [value])} />
           ))}
         </div>
       )}
@@ -289,7 +280,7 @@ export default function ProjectsPage() {
           </div>
 
           {/* Кнопка «Фильтры» */}
-          <button
+          <button data-control data-active={hasActiveFiltersCount > 0}
             type="button"
             aria-expanded={showFilters}
             onClick={() => setShowFilters(!showFilters)}
@@ -330,11 +321,23 @@ export default function ProjectsPage() {
               }}
             />
           )}
+          <div className="project-views" role="group" aria-label="Вид проектов">
+            {views.map(({ id, label, icon: Icon }) => (
+              <button key={id} type="button" data-control data-active={view === id}
+                aria-pressed={view === id}
+                onClick={() => {
+                  setView(id);
+                  localStorage.setItem('desk.projects.view', id);
+                }}>
+                <Icon size={18} /> {label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Панель фильтров */}
         {showFilters && (
-          <div
+          <div data-filter-panel
             className="rounded-xl border border-[var(--border-color)] p-3.5 space-y-3
                        animate-in fade-in slide-in-from-top-1 duration-200"
           >
@@ -363,10 +366,9 @@ export default function ProjectsPage() {
                 label="Статус"
                 icon={<Filter size={16} />}
                 options={STATUS_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
-                value={statusFilters[0] || (quickFilter === 'all' ? '' : quickFilter)}
+                value={statusFilters[0] || ''}
                 onChange={(v) => {
                   const val = v as string;
-                  setQuickFilter('all');
                   setStatusFilters(val ? [val as ProjectStatus] : []);
                   setPage(1);
                 }}
@@ -376,9 +378,6 @@ export default function ProjectsPage() {
               {/* Контрагент — только для саппорта/админов */}
               {!isCustomerOrAdmin && (
                 <div className="sm:col-span-2 xl:col-span-2">
-                  <label className="text-sm font-medium text-[var(--text-primary)]/50 mb-1.5 block">
-                    Контрагент
-                  </label>
                   <CounterpartyFilter
                     value={counterpartyFilter}
                     options={counterparties}
@@ -461,6 +460,14 @@ export default function ProjectsPage() {
             Повторить
           </button>
         </div>
+      ) : loading && view === 'list' ? (
+        <div className="project-list" role="status" aria-label="Загрузка проектов">
+          {Array.from({ length: 6 }, (_, index) => (
+            <div key={index} className="h-20 border-b border-[var(--border-color)] p-5 motion-safe:animate-pulse">
+              <div className="project-skeleton w-2/3" />
+            </div>
+          ))}
+        </div>
       ) : loading ? (
         <div className="project-grid" role="status" aria-label="Загрузка проектов">
           {Array.from({ length: 6 }, (_, index) => (
@@ -482,6 +489,7 @@ export default function ProjectsPage() {
       ) : (
         <>
           <ProjectGrid
+            view={view}
             projects={projects}
             companies={counterparties}
             showTasks={!isCustomerOrAdmin && (canCreateProject || roles.includes('executor'))}

@@ -1,5 +1,5 @@
 import type { ProjectStageResponse } from '@/entities/types';
-import { type EffectiveStatus, type StageForm, type StagePayload, type RoadmapGroup,
+import { type EffectiveStatus, type StageForm, type StagePayload,
   type GraphCol } from '../model/types';
 
 /* ═══════════════════════════════════════════════════════════════
@@ -138,43 +138,6 @@ export const formToPayload = (form: StageForm): StagePayload => ({
   description: form.description.trim() || null,
   completion_criteria: form.completion_criteria.map(c => c.trim()).filter(Boolean),
 });
-
-function buildRoadmapGroups(stages: ProjectStageResponse[]): RoadmapGroup[] {
-  const ordered = sortStages(stages);
-  const groups: RoadmapGroup[] = [];
-
-  for (const stage of ordered) {
-    const start = parseDate(stage.planned_start);
-    const end = parseDate(stage.planned_end);
-
-    if (!start || !end) {
-      groups.push([stage]);
-      continue;
-    }
-
-    let added = false;
-
-    for (const group of groups) {
-      if (group.some(s => !s.planned_start || !s.planned_end)) continue;
-
-      const starts = group.map(s => parseDate(s.planned_start)!.getTime());
-      const ends = group.map(s => parseDate(s.planned_end)!.getTime());
-
-      const commonStart = Math.max(...starts);
-      const commonEnd = Math.min(...ends);
-
-      if (start.getTime() <= commonEnd && end.getTime() >= commonStart) {
-        group.push(stage);
-        added = true;
-        break;
-      }
-    }
-
-    if (!added) groups.push([stage]);
-  }
-
-  return groups;
-}
 
 export function buildGraphColumns(stages: ProjectStageResponse[]): GraphCol[] {
   const ordered = sortStages(stages);

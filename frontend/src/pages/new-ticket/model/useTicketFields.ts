@@ -145,47 +145,27 @@ export function useTicketFields({
   // Validation
   // =============================================================================
 
-  const validateStep1 = () => {
-    const errors: string[] = [];
-
-    if (!title.trim()) {
-      errors.push('Укажите тему заявки');
-    }
-
-    if (!hasDescription) {
-      errors.push('Добавьте описание заявки');
-    }
-
+  const missingFields: {field: string; message: string}[] = [];
+  if (step === 1) {
+    if (!title.trim()) missingFields.push({field:'title', message:'Укажите тему заявки'});
+    if (!hasDescription) missingFields.push({field:'description', message:'Добавьте описание заявки'});
     if (canSelectCounterparty) {
-      if (ticketViewType === null) {
-        errors.push('Выберите вид заявки');
-      }
-
-      if (ticketViewType === 'counterparty' && !selectedCounterparty) {
-        errors.push('Выберите контрагента');
-      }
-
-      if (ticketViewType !== null && selectionType === null) {
-        errors.push('Выберите привязку заявки');
-      }
-
-      if (selectionType === 'project' && !selectedProject) {
-        errors.push('Выберите проект');
-      }
+      if (!ticketViewType) missingFields.push({field:'kind', message:'Выберите вид заявки'});
+      if (ticketViewType === 'counterparty' && !selectedCounterparty)
+        missingFields.push({field:'company', message:'Выберите контрагента'});
+      if (ticketViewType && !selectionType)
+        missingFields.push({field:'binding', message:'Выберите привязку заявки'});
+      if (selectionType === 'project' && !selectedProject)
+        missingFields.push({field:'project', message:'Выберите проект'});
     }
-
-    if (!actualReporter?.id) {
-      errors.push('Укажите инициатора');
-    }
-
-    setValidationErrors(errors);
-
-    return errors.length === 0;
-  };
+    if (!actualReporter?.id) missingFields.push({field:'reporter', message:'Укажите инициатора'});
+  }
 
   const goToNextStep = () => {
-    if (step === 1 && !validateStep1()) return;
-
+    if (missingFields.length) {
+      setValidationErrors(missingFields.map(item => item.message));
+      return;
+    }
     setValidationErrors([]);
 
     setStep((current) => Math.min(3, current + 1));
@@ -286,6 +266,6 @@ export function useTicketFields({
   return {
     selectCounterparty, selectProject, handleGeneralFileSelect, openFilePicker,
     handleGeneralDrop, removeGeneralFile, removeTag, toggleTag, addCustomTag,
-    goToPreviousStep, goToNextStep,
+    goToPreviousStep, goToNextStep, missingFields,
   };
 }

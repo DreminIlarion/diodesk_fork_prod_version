@@ -41,12 +41,6 @@ export interface StageForm {
   completion_criteria: string[];
 }
 
-export interface Toast {
-  id: number;
-  message: string;
-  type: 'success' | 'error' | 'info';
-}
-
 export type UsersMap = Record<string, StageResponsible>;
 
 /* ═══════════════════════════════════════════════════════════════
@@ -65,7 +59,7 @@ export type UsersMap = Record<string, StageResponsible>;
  * а не только с первым этапом. Это предотвращает ложное
  * объединение цепочек пересечений.
  */
-export type RoadmapGroup = ProjectStageResponse[];
+
 
 /* ═══════════════════════════════════════════════════════════════
    ROADMAP VIEW (старая — колонки по порядку)

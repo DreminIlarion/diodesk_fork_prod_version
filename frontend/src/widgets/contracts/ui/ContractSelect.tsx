@@ -83,7 +83,7 @@ export function ContractSelect({
         {required && <span className="ml-1 text-[var(--accent)]">*</span>}
       </div>
 
-      <button
+      <button data-control
         ref={triggerRef}
         type="button"
         aria-label={`${label}: ${selectedLabel}`}
@@ -158,7 +158,7 @@ export function ContractSelect({
       </button>
 
       {open && (
-        <div
+        <div data-menu
           role="listbox"
           aria-label={label}
           className="absolute left-0 right-0 top-full z-[100] mt-2 overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-1.5"

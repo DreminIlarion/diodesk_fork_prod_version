@@ -5,8 +5,7 @@ import { projectsApi } from '@/entities/api/client';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { useToast } from '@/shared/ui/use-toast';
 import type { TaskStatus, TaskPriority, TaskKanbanContext, SimpleUser, CounterpartyCustomer } from '@/entities/types';
-import { type CtxMode, type TaskViewColumn, type LastMove, type TaskViewItem,
-  type AssignIntent, type CompleteIntent, type ViewMode } from './types';
+import { type CtxMode, type TaskViewColumn, type LastMove, type ViewMode } from './types';
 import { COL_ORDER } from './config';
 
 export function useTaskBoardState() {
@@ -92,7 +91,7 @@ export function useTaskBoardState() {
   const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [lastMove, setLastMove] = useState<LastMove | null>(null);
-  const [undoingMove, setUndoingMove] = useState(false);
+
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const highlightMovedTask = useCallback((id: string) => {
@@ -108,7 +107,7 @@ export function useTaskBoardState() {
     if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
     undoTimerRef.current = setTimeout(() => {
       setLastMove(null);
-    }, 15000);
+    }, 20000);
   }, []);
 
   const pauseUndoTimer = useCallback(() => {
@@ -123,7 +122,7 @@ export function useTaskBoardState() {
     if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
     undoTimerRef.current = setTimeout(() => {
       setLastMove(null);
-    }, 4000);
+    }, 10000);
   }, [lastMove]);
 
   const revealTask = useCallback((id: string) => {
@@ -187,17 +186,6 @@ export function useTaskBoardState() {
   }, [visibleStatuses]);
 
 
-  const [assignIntent, setAssignIntent] = useState<AssignIntent | null>(null);
-  const [assignLd, setAssignLd] = useState(false);
-
-  const [reviewIntent, setReviewIntent] = useState<{ task: TaskViewItem; from: TaskStatus } | null>(null);
-  const [reviewLd, setReviewLd] = useState(false);
-
-  const [confirmIntent, setConfirmIntent] = useState<{ task: TaskViewItem; from: TaskStatus; to: TaskStatus } | null>(null);
-  const [confirmLd, setConfirmLd] = useState(false);
-
-  const [completeIntent, setCompleteIntent] = useState<CompleteIntent | null>(null);
-  const [completeLd, setCompleteLd] = useState(false);
   const [profileUser, setProfileUser] = useState<SimpleUser | CounterpartyCustomer | null>(null);
 
     const viewMode = (searchParams.get('view') ?? 'kanban') as ViewMode;
@@ -244,10 +232,8 @@ export function useTaskBoardState() {
     setFixedBoardScrollbarStyle, scrollbarThumbPercentRef, setBoardScrollWidth,
     setBoardViewportWidth, viewMode, loading, cols, setUmap, mode, selP, selT, selA,
     setCols, setTotal, setLoading, setRefreshing, ctx, fpR, foR, selStage, toast, fpKey,
-    fo, setMoreCol, setAssignIntent, setReviewIntent, setCompleteIntent,
-    setConfirmIntent, assignIntent, setAssignLd, showUndoMove, highlightMovedTask,
-    revealTask, reviewIntent, setReviewLd, confirmIntent, setConfirmLd, completeIntent,
-    setCompleteLd, setDrag, setDragO, drag, lastMove, undoingMove, setUndoingMove,
+    fo, setMoreCol, showUndoMove, highlightMovedTask, revealTask,
+    setDrag, setDragO, drag, lastMove,
     setLastMove, q, visibleStatuses, fp, staff, ticketLabelsRef, ticketNumbersRef,
     scrollbarDragRef, total, refreshing, setQ, setSf, sf, setFp, setFo, setFilter,
     setShowStatusFilter, showStatusFilter, setVisibleStatuses, setMode,
@@ -255,6 +241,6 @@ export function useTaskBoardState() {
     setViewMode, dragO, highlightTaskId, moreCol,
     boardScrollWidth, boardViewportWidth, fixedBoardScrollbarStyle, pauseUndoTimer,
     resumeUndoTimer, selTLabel,
-    assignLd, completeLd, reviewLd, confirmLd, profileUser,
+    profileUser,
   };
 }

@@ -118,6 +118,7 @@ export function useTicketOptions({
   }, [canSelectCounterparty]);
 
   useEffect(() => {
+    if (isCustomer) return;
     if (ticketViewType === 'company') {
       // Все проекты компании Дио-Консалт
       loadProjects(DIO_COMPANY_ID);
@@ -131,7 +132,7 @@ export function useTicketOptions({
     }
 
     setProjects([]);
-  }, [ticketViewType, selectedCounterparty?.id, selectionType]);
+  }, [isCustomer, ticketViewType, selectedCounterparty?.id, selectionType]);
 
   useEffect(() => {
     let cancelled = false;
@@ -173,6 +174,7 @@ export function useTicketOptions({
   }, [selectedProject?.id]);
 
   useEffect(() => {
+    if (isCustomer) return;
     const cpId = selectedCounterparty?.id || selectedProject?.counterparty_id;
 
     if (cpId) {
@@ -183,7 +185,7 @@ export function useTicketOptions({
     setUsers([]);
     setSelectedReporter(null);
     setReporterSearch('');
-  }, [selectedCounterparty?.id, selectedProject?.counterparty_id]);
+  }, [isCustomer, selectedCounterparty?.id, selectedProject?.counterparty_id]);
 
   useEffect(() => {
     setWorkType('');

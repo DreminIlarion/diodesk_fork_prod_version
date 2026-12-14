@@ -42,7 +42,7 @@ function TaskScreen({ id }: { id: string }) {
   }
 
   return (
-    <TaskPageFrame boardSearch={board.search} boardKey={state?.boardKey} number={task?.number}
+    <TaskPageFrame detail boardSearch={board.search} boardKey={state?.boardKey} number={task?.number}
       error={error} loading={!task} onRetry={refresh}>
       {task && (
         <>

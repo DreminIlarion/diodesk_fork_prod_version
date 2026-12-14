@@ -1,6 +1,8 @@
-﻿// components/helpers/CommentForm.tsx
+import { sendOnEnter } from './chatInput';
+import { ActionButton } from '@/shared/ui/ActionButton';
+// components/helpers/CommentForm.tsx
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { User, Send, Loader2, Paperclip, X, File, CheckCircle2, WandSparkles } from 'lucide-react';
+import { LockKeyhole, MessageSquare, Send, Loader2, Paperclip, X, File, CheckCircle2, WandSparkles } from 'lucide-react';
 import { attachmentsApi } from '@/entities/api/attachments';
 import { proofreadingApi } from '@/entities/api/client';
 import { SpellCheckDiff } from '@/entities/proofreading/ui/SpellCheckDiff';
@@ -65,35 +67,42 @@ export const CommentForm = React.memo(({
     return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFiles = Array.from(e.target.files || []);
-    const newFiles: LocalFile[] = selectedFiles.map(file => ({
-      id: `${file.name}_${Date.now()}_${Math.random()}`,
-      file,
-      preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
-      status: 'pending',
-    }));
-    setLocalFiles(prev => [...prev, ...newFiles].slice(0, 5));
+  const [retryId,setRetryId] = useState<string | null>(null);
+  const previews = useRef(new Set<string>());
+  useEffect(() => {
+    const active = previews.current;
+    return () => { active.forEach(url => URL.revokeObjectURL(url)); active.clear(); };
+  }, []);
+  const addFiles = (files: File[]) => {
+    if (sending || uploadingFiles || retryId) return;
+    if (files.length + localFiles.length > 5) {
+      toast({title:'Можно прикрепить до пяти файлов', variant:'destructive'});
+      return;
+    }
+    const next = files.map(file => {
+      const preview = file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined;
+      if (preview) previews.current.add(preview);
+      return {id:crypto.randomUUID(), file, preview, status:'pending' as const};
+    });
+    setLocalFiles(prev => [...prev,...next]);
   };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    const droppedFiles = Array.from(e.dataTransfer.files);
-    const newFiles: LocalFile[] = droppedFiles.map(file => ({
-      id: `${file.name}_${Date.now()}_${Math.random()}`,
-      file,
-      preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
-      status: 'pending',
-    }));
-    setLocalFiles(prev => [...prev, ...newFiles].slice(0, 5));
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    addFiles(Array.from(event.target.files || []));
+    event.target.value = '';
   };
-
+  const handleDrop = (event: React.DragEvent) => {
+    event.preventDefault();
+    addFiles(Array.from(event.dataTransfer.files));
+  };
   const removeFile = (id: string) => {
+    const url = localFiles.find(file => file.id === id)?.preview;
+    if (url) { URL.revokeObjectURL(url); previews.current.delete(url); }
     setLocalFiles(prev => prev.filter(f => f.id !== id));
+    if (localFiles.length === 1) setRetryId(null);
   };
 
   const uploadFiles = async (commentId: string): Promise<boolean> => {
-    const filesToUpload = localFiles.filter(f => f.status === 'pending');
+    const filesToUpload = localFiles.filter(f => f.status === 'pending' || f.status === 'error');
 
     if (filesToUpload.length === 0) return true;
 
@@ -158,24 +167,30 @@ export const CommentForm = React.memo(({
 
   const handleSend = async () => {
     const trimmedMessage = message.trim();
-    const hasFiles = localFiles.filter(f => f.status === 'pending').length > 0;
+    const hasFiles = localFiles.filter(f => f.status === 'pending' || f.status === 'error').length > 0;
 
     if ((!trimmedMessage && !hasFiles) || sending || uploadingFiles) {
       return;
     }
 
     try {
-      const commentId = await onSend(localFiles);
+      const commentId = retryId ?? await onSend(localFiles);
 
       if (!commentId) {
         throw new Error('Не удалось создать комментарий - ID не получен');
       }
 
-      if (hasFiles) {
-        await uploadFiles(commentId);
+      if (hasFiles && !await uploadFiles(commentId)) {
+        setRetryId(commentId);
+        setLocalFiles(prev => prev.filter(f => f.status === 'error'));
+        toast({title:'Сообщение отправлено без части файлов', description:'Повторите загрузку или уберите файлы из списка.', variant:'destructive'});
+        onSuccess?.();
+        return;
       }
 
-      setMessage('');
+      setRetryId(null);
+      previews.current.forEach(url => URL.revokeObjectURL(url));
+      previews.current.clear();
       setLocalFiles([]);
       setSpellCheckResult(null);
 
@@ -185,13 +200,6 @@ export const CommentForm = React.memo(({
 
     } catch (error) {
       console.error('Failed to send comment:', error);
-    }
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && e.ctrlKey) {
-      e.preventDefault();
-      handleSend();
     }
   };
 
@@ -216,36 +224,49 @@ export const CommentForm = React.memo(({
     }
   };
 
-  const pendingFilesCount = localFiles.filter(f => f.status === 'pending').length;
+  const pendingFilesCount = localFiles.filter(f => f.status === 'pending' || f.status === 'error').length;
   const isSendDisabled = (!message.trim() && pendingFilesCount === 0) || sending || uploadingFiles;
 
   return (
-    <div className="flex gap-3">
-      <div className="flex-shrink-0">
-        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-white/50 to-white/30 flex items-center justify-center">
-          <User className="w-5 h-5 text-[var(--text-primary)]" />
-        </div>
-      </div>
-
-      <div className="flex-1">
+    <div className="tc-compose" data-private={messageType === 'internal'}>
+      {canWriteInternal && <div className="tc-audience" role="group" aria-label="Кто увидит сообщение">
+        <button type="button" disabled={sending || uploadingFiles || !!retryId} aria-pressed={messageType === 'public'} onClick={() => setMessageType('public')}>
+          <MessageSquare size={16}/>Публичный ответ
+        </button>
+        <button type="button" disabled={sending || uploadingFiles || !!retryId} aria-pressed={messageType === 'internal'} onClick={() => setMessageType('internal')}>
+          <LockKeyhole size={15}/>Внутренняя заметка
+        </button>
+      </div>}
+      {messageType === 'internal' && <p className="tc-hint">Заметку увидят только сотрудники.</p>}
+      <div className="tc-input">
         {/* ─── Textarea с кнопкой spell check ─── */}
         <div className="relative">
           <textarea
             ref={textareaRef}
             value={message}
             onChange={handleChange}
-            onKeyDown={handleKeyDown}
+            onKeyDown={event => sendOnEnter(event, handleSend)}
+            enterKeyHint="send"
+            onPaste={event => {
+              if (event.clipboardData.files.length) {
+                event.preventDefault();
+                addFiles(Array.from(event.clipboardData.files));
+              }
+            }}
             onDrop={handleDrop}
             onDragOver={(e) => e.preventDefault()}
-            placeholder="Написать комментарий..."
-            className="w-full px-4 py-3 pr-12 bg-[var(--hover-1)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] placeholder-white/40 focus:outline-none focus:border-red-500/50 focus:bg-[var(--hover-1)] transition-all text-l resize-none overflow-y-auto"
+            disabled={sending || uploadingFiles || !!retryId}
+            aria-label="Текст сообщения"
+            placeholder={messageType === 'internal' ? 'Заметка для коллег…' : 'Напишите сообщение…'}
+            className="w-full px-4 py-3 pr-12 bg-[var(--hover-1)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-red-500/50 focus:bg-[var(--hover-1)] transition-all text-l resize-none overflow-y-auto"
             rows={1}
-            style={{ minHeight: '56px', maxHeight: '200px' }}
+            style={{ minHeight: '46px', maxHeight: '200px' }}
           />
 
           {/* Кнопка волшебной палочки внутри textarea */}
           <div className="absolute right-2 top-3">
             <button
+              type="button" aria-label="Проверить текст"
               onClick={handleSpellCheck}
               disabled={!message.trim() || spellCheckLoading}
               className={`
@@ -272,7 +293,7 @@ export const CommentForm = React.memo(({
         </div>
 
         {/* ─── Результат проверки орфографии ─── */}
-        {spellCheckResult && (
+        {spellCheckResult && spellCheckResult.original_text === message && (
           <div className="mt-2">
             <SpellCheckDiff
               result={spellCheckResult}
@@ -318,29 +339,15 @@ export const CommentForm = React.memo(({
         )}
 
         {/* ─── Нижняя панель ─── */}
-        <div className="flex justify-between items-center mt-2">
-          <div className="flex gap-2">
-            {canWriteInternal && (
-              <button
-                type="button"
-                onClick={() => setMessageType(messageType === 'public' ? 'internal' : 'public')}
-                className={`px-3 py-1.5 rounded-lg text-l font-medium transition-colors ${messageType === 'internal'
-                    ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
-                    : 'bg-[var(--hover-1)] text-[var(--text-primary)]/60 border border-[var(--border-color)] hover:bg-[var(--hover-1)]'
-                  }`}
-              >
-                {messageType === 'internal' ? 'Внутренний' : 'Публичный'}
-              </button>
-            )}
-
+        <div className="tc-controls">
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => fileInputRef.current?.click()}
+              title="Прикрепить файлы" aria-label="Прикрепить файлы" onClick={() => fileInputRef.current?.click()}
               className="px-3 py-1.5 rounded-lg text-l font-medium bg-[var(--hover-1)] text-[var(--text-primary)]/60 border border-[var(--border-color)] hover:bg-[var(--hover-1)] transition-colors"
-              disabled={uploadingFiles}
+              disabled={sending || uploadingFiles || !!retryId}
             >
-              <Paperclip className="w-6 h-6 inline mr-1" />
-              Файлы {localFiles.length > 0 && `(${localFiles.length})`}
+              <Paperclip className="w-5 h-5" />
             </button>
             <input
               ref={fileInputRef}
@@ -348,22 +355,19 @@ export const CommentForm = React.memo(({
               multiple
               onChange={handleFileSelect}
               className="hidden"
-              accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt"
+              accept="image/*,audio/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv"
             />
 
-            <span className="text-l text-[var(--text-primary)]/40 self-center">
-              Ctrl+Enter для отправки
-            </span>
           </div>
 
-          <button
+          <ActionButton className="tc-submit" title="Enter — отправить · Shift+Enter — новая строка"
+            aria-label={retryId ? 'Повторить' : messageType === 'internal' ? 'Добавить заметку' : 'Отправить'}
             onClick={handleSend}
             disabled={isSendDisabled}
-            className="px-5 py-1.5 rounded-lg bg-red-800 hover:bg-red-700 text-white font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 text-l"
           >
             {(sending || uploadingFiles) ? <Loader2 className="w-6 h-6 animate-spin" /> : <Send className="w-5 h-5" />}
-            Отправить
-          </button>
+            {retryId && 'Повторить'}
+          </ActionButton>
         </div>
       </div>
     </div>

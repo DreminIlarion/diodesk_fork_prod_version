@@ -1,6 +1,6 @@
-import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { type WorkflowData, type ToastData, type WfStatusNode, type WfTransition } from '../model/types';
+import { type WorkflowData, type WfStatusNode, type WfTransition } from '../model/types';
 import { MOCK_WORKFLOWS } from '../model/config';
 import { uid } from '../lib/helpers';
 import { WfSidebar } from './WfSidebar';
@@ -9,7 +9,7 @@ import { WorkflowCanvas } from './WorkflowCanvas';
 import { NodeDetailPanel } from './NodeDetailPanel';
 import { TransitionDetailPanel } from './TransitionDetailPanel';
 import { CreateWorkflowModal } from './CreateWorkflowModal';
-import { ToastNotification } from './ToastNotification';
+import { toast } from '@/shared/ui/use-toast';
 
 /* ═══════════════════════════════════════════════════════════════════
    INNER CONTENT
@@ -25,15 +25,10 @@ export function WorkflowInner({ isFullscreen, onToggleFullscreen }: {
     const [tempConnectPos, setTempConnectPos] = useState<{ x: number; y: number } | null>(null);
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [saving, setSaving] = useState(false);
-    const [toast, setToast] = useState<ToastData | null>(null);
-    const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
     const activeWf = useMemo(() => workflows.find((w) => w.id === activeWfId) ?? workflows[0], [workflows, activeWfId]);
 
     const showToast = useCallback((title: string, description?: string) => {
-        if (toastTimer.current) clearTimeout(toastTimer.current);
-        setToast({ title, description });
-        toastTimer.current = setTimeout(() => setToast(null), 2500);
+        toast({title, description, variant:'success'});
     }, []);
 
     const updateActiveWf = useCallback((fn: (wf: WorkflowData) => WorkflowData) => {
@@ -77,7 +72,7 @@ export function WorkflowInner({ isFullscreen, onToggleFullscreen }: {
 
     const handleConnectComplete = useCallback((fromId: string, toId: string) => {
         if (fromId === toId) return;
-        if (activeWf.transitions.some((t) => t.fromId === fromId && t.toId === toId)) { showToast('Уже существует'); return; }
+        if (activeWf.transitions.some((t) => t.fromId === fromId && t.toId === toId)) { toast({title:'Переход уже существует'}); return; }
         const t: WfTransition = { id: uid(), fromId, toId, label: '', conditions: [], actions: [] };
         updateActiveWf((wf) => ({ ...wf, transitions: [...wf.transitions, t] }));
         setSelectedTransId(t.id); setSelectedNodeId(null); showToast('Переход создан');
@@ -154,9 +149,7 @@ export function WorkflowInner({ isFullscreen, onToggleFullscreen }: {
 
             {showCreateModal && <CreateWorkflowModal onClose={() => setShowCreateModal(false)} onCreate={handleCreate} />}
 
-            <AnimatePresence>
-                {toast && <ToastNotification key="t" data={toast} />}
-            </AnimatePresence>
+
         </>
     );
 }
