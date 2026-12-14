@@ -17,6 +17,17 @@ export function TicketChat({model}: { model: ReturnType<typeof useTicketDetailMo
   const oldest = commentSortOrder === 'oldest';
   const visible = activeTab === 'chat';
   const [expanded, setExpanded] = useState(false);
+  const replySlot = useRef<HTMLDivElement>(null);
+  const previousReply = useRef(replyingTo);
+  useLayoutEffect(() => {
+    if (visible && replyingTo) {
+      replySlot.current?.scrollIntoView({block:'nearest'});
+    }
+    if (visible && previousReply.current && !replyingTo) {
+      replySlot.current?.querySelector<HTMLTextAreaElement>('.tc-compose textarea')?.focus({preventScroll:true});
+    }
+    previousReply.current = replyingTo;
+  }, [replyingTo, visible]);
   const atEnd = useRef(true);
   useLayoutEffect(() => {
     if (!expanded || !visible) return;
@@ -90,6 +101,7 @@ export function TicketChat({model}: { model: ReturnType<typeof useTicketDetailMo
           </time>}
         <CommentItem
           comment={comment}
+          replySlot={replySlot}
           isReplying={replyingTo === comment.id}
           onReply={handleReply}
           onSendReply={handleSendReply}
@@ -114,8 +126,10 @@ export function TicketChat({model}: { model: ReturnType<typeof useTicketDetailMo
       ))}
       {!oldest && more}
     </div>
+    <div className="tc-dock" ref={replySlot}>
     <CommentForm message={message} setMessage={setMessage} sending={sending}
       messageType={messageType} setMessageType={setMessageType} canWriteInternal={canWriteInternal}
       onSend={handleSendMessage} onSuccess={() => loadComments(ticket.id, 1, false, true)}/>
+    </div>
   </section>;
 }

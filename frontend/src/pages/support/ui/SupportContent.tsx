@@ -92,7 +92,7 @@ export function SupportContent({ model }: { model: ReturnType<typeof useSupportM
 
         <section>
           <label className="mb-2 block text-sm font-semibold text-[var(--text-primary)]">
-            Компания
+            Контрагент
             <span className="ml-1 text-red-400">*</span>
           </label>
 
@@ -110,10 +110,10 @@ export function SupportContent({ model }: { model: ReturnType<typeof useSupportM
 
               <span className="min-w-0 truncate text-base text-[var(--text-primary)]">
                 {loadingCustomerCompany
-                  ? 'Загружаем компанию...'
+                  ? 'Загружаем контрагента...'
                   : customerCompany
                     ? getCounterpartyName(customerCompany)
-                    : 'Ваша компания'}
+                    : 'Контрагент'}
               </span>
             </div>
 
@@ -141,7 +141,7 @@ export function SupportContent({ model }: { model: ReturnType<typeof useSupportM
                     setShowCompanyDropdown(true);
                   }}
                   onFocus={() => setShowCompanyDropdown(true)}
-                  placeholder="Найти компанию по названию или ИНН"
+                  placeholder="Найти контрагента по названию или ИНН"
                   className="
                     min-w-0 flex-1
                     border-0 bg-transparent
@@ -171,11 +171,11 @@ export function SupportContent({ model }: { model: ReturnType<typeof useSupportM
 
                   {loadingCompanies ? (
                     <div className="px-4 py-5 text-center text-sm text-[var(--text-primary)]/50">
-                      Загружаем компании...
+                      Загружаем контрагентов...
                     </div>
                   ) : filteredCompanies.length === 0 ? (
                     <div className="px-4 py-5 text-center text-sm text-[var(--text-primary)]/50">
-                      Компании не найдены
+                      Контрагенты не найдены
                     </div>
                   ) : (
                     filteredCompanies.map((cp) => (

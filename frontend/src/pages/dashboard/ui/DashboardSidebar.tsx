@@ -338,7 +338,7 @@ export function DashboardSidebar({ model }: { model: ReturnType<typeof useDashbo
 
               <div className="min-w-0">
                 <p className="text-sm text-[var(--text-primary)]/40">
-                  Ваша компания
+                  Контрагент
                 </p>
 
                 <h2 className="mt-1 truncate text-lg font-bold text-[var(--text-primary)]">

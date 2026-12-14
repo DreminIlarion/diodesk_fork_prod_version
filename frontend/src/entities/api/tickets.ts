@@ -203,7 +203,14 @@ export const ticketsApi = {
   getByNumber: async (number: string): Promise<Ticket | null> => {
     for await (const batch of pagesOf(ticketsApi.getAll)) {
       const match = batch.find(ticket => ticket.number === number);
-      if (match) return ticketsApi.getById(match.id);
+      if (match) {
+        const ticket = await ticketsApi.getById(match.id);
+        return {
+          ...ticket,
+          reporter: match.reporter?.id === ticket.reporter_id ? match.reporter : ticket.reporter,
+          assignee: match.assignee?.id === ticket.assignee_id ? match.assignee : ticket.assignee,
+        };
+      }
     }
     return null;
   },

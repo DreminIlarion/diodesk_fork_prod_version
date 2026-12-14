@@ -1,26 +1,22 @@
 import { collectPages } from '@/shared/lib/pagination';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { FileText, History, Settings, MessageCircle } from 'lucide-react';
-import { ticketsApi, usersApi, counterpartiesApi, feedbacksApi, projectsApi } from '@/entities/api/client';
+import { ticketsApi, usersApi, counterpartiesApi, projectsApi } from '@/entities/api/client';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { useToast } from '@/shared/ui/use-toast';
 import type { Ticket, Comment, SimpleUser, Project } from '@/entities/types';
 import { type DescriptionBlock } from '@/features/ticket-editor/TicketEditor';
 import { type NormalizedComments } from './types';
 import { hasAnyRole, hasRole } from '../lib/helpers';
-import { STATUS_PERMISSIONS, STATUS_TRANSITIONS, STATUS_LABELS } from './config';
+import { BLOCKED_TRANSITIONS, STATUS_PERMISSIONS, STATUS_TRANSITIONS } from './config';
 
-/* ═══════════════════════════════════════════════════════════════════
-   КЭШИ
-   ═══════════════════════════════════════════════════════════════════ */
-
-
-let userNamesCache: Map<string, string> | null = null;
+function personName(person?: {full_name?: string | null; username?: string | null; email?: string} | null) {
+  return [person?.full_name, person?.username, person?.email]
+    .map(value => value?.trim()).find(value => value && value !== 'None');
+}
 
 export function useTicketData() {
-
-
 
   const [imagePreviews, setImagePreviews] = useState<Record<string, string>>({});
   const [previewsLoaded, setPreviewsLoaded] = useState(false);
@@ -42,15 +38,12 @@ export function useTicketData() {
 
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'chat' | 'details' | 'history' | 'manage'>('details');
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [expandedHistory, setExpandedHistory] = useState(false);
 
   const [showAssigneeModal, setShowAssigneeModal] = useState(false);
-
-
 
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [updatingAssignee, setUpdatingAssignee] = useState(false);
@@ -63,17 +56,6 @@ export function useTicketData() {
   const [archiving, setArchiving] = useState(false);
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
 
-  // ── Feedback banner ─────────────────────────────────────────────
-  const [feedbackBannerState, setFeedbackBannerState] = useState<
-    'idle' | 'loading' | 'show' | 'hidden'
-  >('idle');
-  const [existingFeedback, setExistingFeedback] = useState<any | null>(null);
-  const [showFeedbackForm, setShowFeedbackForm] = useState(false);
-  const [feedbackRating, setFeedbackRating] = useState(0);
-  const [feedbackComment, setFeedbackComment] = useState('');
-  const [feedbackHovered, setFeedbackHovered] = useState(0);
-  const [savingFeedback, setSavingFeedback] = useState(false);
-
   // Roles
   const userRoles = user?.roles ?? [];
   const isStaff = hasAnyRole(userRoles, ['admin', 'support_agent', 'support_manager']);
@@ -82,13 +64,18 @@ export function useTicketData() {
   const canShowManage = isStaff;
   const canViewCustomers = isStaff || hasRole(userRoles, 'customer_admin');
 
-  const [searchParams] = useSearchParams();
-
-  useEffect(() => {
-    const tabParam = searchParams.get('tab');
-    setActiveTab(tabParam === 'manage' && canShowManage ? 'manage' :
-      tabParam === 'chat' || tabParam === 'history' ? tabParam : 'details');
-  }, [searchParams, canShowManage]);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { state } = useLocation();
+  const tabParam = searchParams.get('tab');
+  const activeTab: 'chat' | 'details' | 'history' | 'manage' =
+    tabParam === 'manage' && canShowManage ? 'manage' :
+    tabParam === 'chat' || tabParam === 'history' ? tabParam : 'details';
+  const setActiveTab = (tab: typeof activeTab) => {
+    const params = new URLSearchParams(searchParams);
+    if (tab === 'details') params.delete('tab');
+    else params.set('tab', tab);
+    setSearchParams(params, {replace:true, state});
+  };
 
   const canArchive = useCallback(() => {
     if (!ticket || !user) return false;
@@ -112,6 +99,7 @@ export function useTicketData() {
     ['open', 'in_progress', 'waiting', 'reopened', 'resolved'].includes(ticket?.status || '');
 
   const [counterparty, setCounterparty] = useState<any | null>(null);
+  const directory = useRef(new Map<string, string>());
   const [actorNames, setActorNames] = useState<Map<string, string>>(new Map());
 
   const [project, setProject] = useState<Project | null>(null);
@@ -126,10 +114,6 @@ export function useTicketData() {
   const [editNewTag, setEditNewTag] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
 
-  const [showStatusModal, setShowStatusModal] = useState(false);
-
-
-
   // Computed
   const sortedRootComments = useMemo(() => {
     const roots = normalizedComments.rootIds
@@ -142,6 +126,21 @@ export function useTicketData() {
     );
   }, [normalizedComments, commentSortOrder]);
 
+  // The ticket mutation responses do not include the activity log.
+  const historyTicketId = ticket?.id;
+  useEffect(() => {
+    if (!historyTicketId || activeTab !== 'history') return;
+    let stale = false;
+    collectPages((page, size) => ticketsApi.getHistory(historyTicketId, page, size))
+      .then(({items}) => {
+        if (!stale) setTicket(prev => prev?.id === historyTicketId ? {...prev, history:items} : prev);
+      })
+      .catch(() => {
+        if (!stale) toast({title:'Не удалось обновить историю', variant:'destructive'});
+      });
+    return () => { stale = true; };
+  }, [activeTab, historyTicketId, toast]);
+
   const sortedHistory = useMemo(() => {
     return [...(ticket?.history || [])].sort((a, b) =>
       new Date(b.occurred_on).getTime() - new Date(a.occurred_on).getTime()
@@ -149,24 +148,12 @@ export function useTicketData() {
   }, [ticket?.history]);
 
   const availableStatuses = useMemo(
-    () => (ticket?.status ? STATUS_TRANSITIONS[ticket.status] || [] : []),
-    [ticket?.status]
+    () => ticket && !ticket.is_archived && canChangeStatus
+      ? (STATUS_TRANSITIONS[ticket.status] ?? []).filter(status => !BLOCKED_TRANSITIONS[status])
+      : [],
+    [ticket?.status, ticket?.is_archived, canChangeStatus]
   );
 
-  const allStatuses = useMemo(
-    () => Object.keys(STATUS_LABELS),
-    []
-  );
-
-  const canTransitionToStatus = useCallback(
-    (status: string) => {
-      if (!canChangeStatus) return false;
-      if (status === ticket?.status) return false;
-
-      return availableStatuses.includes(status);
-    },
-    [canChangeStatus, ticket?.status, availableStatuses]
-  );
   const canWriteInternal = isStaff;
 
   const tabs = useMemo(() => {
@@ -193,9 +180,9 @@ export function useTicketData() {
         hasAnyRole(u.roles, ['admin', 'support_agent', 'support_manager', 'executor'])
       );
       setSupportUsers(staff);
-      if (!userNamesCache) userNamesCache = new Map();
+
       r.items.forEach((u: SimpleUser) => {
-        userNamesCache!.set(u.id, u.full_name || u.username || u.email || 'Без имени');
+        directory.current.set(u.id, personName(u) || 'Без имени');
       });
     } catch {
       toast({ title: 'Ошибка', description: 'Не удалось загрузить исполнителей', variant: 'destructive' });
@@ -208,20 +195,14 @@ export function useTicketData() {
 
   const getAssigneeName = useCallback(() => {
     if (!ticket?.assignee_id) return null;
-    const fromSupport = supportUsers.find(u => u.id === ticket.assignee_id);
-    if (fromSupport) {
-      const name = fromSupport.full_name || fromSupport.username || fromSupport.email;
-      return name === 'None' ? 'ФИО Не указано' : name;
-    }
-    if (user?.id === ticket.assignee_id) {
-      const name = user.full_name || user.username || user.email;
-      return name === 'None' ? 'ФИО Не указано' : name;
-    }
-    if (userNamesCache?.has(ticket.assignee_id)) {
-      return userNamesCache.get(ticket.assignee_id);
-    }
-    return ticket.assignee_id.slice(0, 8);
-  }, [ticket?.assignee_id, supportUsers, user]);
+    const id = ticket.assignee_id;
+    return personName(ticket.assignee?.id === id ? ticket.assignee : null)
+      || personName(supportUsers.find(u => u.id === id))
+      || actorNames.get(id)
+      || directory.current.get(id)
+      || (user?.user_id === id ? personName(user) : null)
+      || 'Имя сотрудника недоступно';
+  }, [ticket?.assignee_id, ticket?.assignee, supportUsers, user, actorNames]);
 
   const filteredUsers = useMemo(() => {
     const query = searchUser.trim().toLowerCase();
@@ -266,9 +247,11 @@ export function useTicketData() {
   }, []);
 
   const getAuthorName = useCallback((c: Comment) => {
-    const nameFromCache = userNamesCache?.get(c.author_id);
+    const fullName = c.author_full_name?.trim();
+    if (fullName && fullName !== 'None') return fullName;
+    const nameFromCache = directory.current.get(c.author_id);
     if (nameFromCache && nameFromCache !== 'None') return nameFromCache;
-    if (user?.id === c.author_id) {
+    if (user && (user.user_id === c.author_id || ('id' in user && user.id === c.author_id))) {
       const name = user?.full_name || user?.username || user?.email;
       return name === 'None' ? 'ФИО не указано' : name;
     }
@@ -281,9 +264,9 @@ export function useTicketData() {
     if (actorName) return actorName;
     const roleMap: Record<string, string> = {
       admin: 'Поддержка', support_agent: 'Агент поддержки', support_manager: 'Менеджер',
-      customer_admin: 'Администратор контрагента', executor: 'Исполнитель',
+      customer: 'Клиент', customer_admin: 'Администратор контрагента', executor: 'Исполнитель',
     };
-    return roleMap[c.author_role] || 'Клиент';
+    return roleMap[c.author_role] || 'Пользователь';
   }, [user, supportUsers, actorNames]);
 
   const loadActorNames = useCallback(async (ticket: Ticket) => {
@@ -294,12 +277,17 @@ export function useTicketData() {
     if (ticket?.assignee_id) actorIds.push(ticket.assignee_id);
     if (!actorIds.length) return;
 
-    const names = new Map<string, string>();
-    for (const id of actorIds) {
-      const name = userNamesCache?.get(id);
-      if (name) names.set(id, name);
+    const names = new Map<string, string>(directory.current);
+    for (const person of [ticket.assignee, ticket.reporter]) {
+      const name = personName(person);
+      if (person && name) names.set(person.id, name);
     }
-    if (user?.id) names.set(user.id, user.full_name || user.username || 'Вы');
+    const ownId = user?.user_id || (user && 'id' in user ? user.id : null);
+    if (typeof ownId === 'string' && !names.has(ownId))
+      names.set(ownId, user?.full_name?.trim() || user?.username || user?.email || 'Вы');
+    for (const entry of history) {
+      if (entry.actor_full_name?.trim()) names.set(entry.actor_id, entry.actor_full_name.trim());
+    }
 
     if (canViewCustomers && counterpartyId && actorIds.some(id => !names.has(id))) {
       try {
@@ -308,15 +296,6 @@ export function useTicketData() {
       } catch { }
     }
 
-    const missing = actorIds.filter(id => !names.has(id));
-    if (missing.length) {
-      try {
-        const r = await usersApi.directory();
-        r.items.forEach((u: any) => {
-          if (missing.includes(u.id)) names.set(u.id, u.full_name || u.username || u.email);
-        });
-      } catch { }
-    }
     setActorNames(names);
   }, [user, canViewCustomers]);
 
@@ -369,13 +348,12 @@ export function useTicketData() {
   const loadTicketByNumber = useCallback(async (number: string) => {
     setLoading(true);
     try {
-      if (!userNamesCache) {
-        userNamesCache = new Map();
+      if (!directory.current.size) {
         try {
           const usersResp = await usersApi.directory();
           usersResp.items.forEach((u: any) => {
-            const name = u.full_name || u.username || u.email || 'Без имени';
-            userNamesCache!.set(u.id, name);
+            const name = personName(u) || 'Без имени';
+            directory.current.set(u.id, name);
           });
         } catch { }
       }
@@ -442,44 +420,6 @@ export function useTicketData() {
       cancelled = true;
     };
   }, [ticket?.project_id]);
-
-
-
-  /* ═══════════════════════════════════════════════════════════════════
-     FEEDBACK BANNER LOGIC
-     ═══════════════════════════════════════════════════════════════════ */
-  useEffect(() => {
-    if (!ticket || !user) return;
-
-    if (ticket.status !== 'closed') {
-      setFeedbackBannerState('hidden');
-      return;
-    }
-
-    // Проверяем только: является ли пользователь автором заявки
-    const isAuthor = user.id === ticket.created_by || user.id === ticket.reporter_id;
-    if (!isAuthor) {
-      setFeedbackBannerState('hidden');
-      return;
-    }
-
-    setFeedbackBannerState('loading');
-
-    feedbacksApi.getAll(1, 10, {
-      ticketId: ticket.id,
-      author_id: user.id,
-    }).then(res => {
-      if (res.items.length > 0) {
-        setExistingFeedback(res.items[0]);
-        setFeedbackBannerState('hidden'); // уже есть отзыв — не показываем
-      } else {
-        setFeedbackBannerState('show');
-
-      }
-    }).catch(() => {
-      setFeedbackBannerState('hidden');
-    });
-  }, [ticket?.id, ticket?.status, user?.id]);
 
   /* ═══════════════════════════════════════════════════════════════════
      HANDLERS
@@ -553,8 +493,6 @@ export function useTicketData() {
         const np = new Map(prev.byParent); np.set(pid, [...(prev.byParent.get(pid) || []), nr.id]);
         return { ...prev, byId: nb, byParent: np };
       });
-      setReplyText('');
-      setReplyingTo(null);
       return nr;
     } catch {
       toast({ title: 'Ошибка', variant: 'destructive' });
@@ -564,17 +502,14 @@ export function useTicketData() {
 
   return {
     setReplyingTo, setReplyText, setNormalizedComments, setDownloadingId, toast,
-    canChangeStatus, ticket, setUpdatingStatus, setTicket, setShowStatusModal,
+    canChangeStatus, ticket, setUpdatingStatus, setTicket,
     setUpdatingAssignee, supportUsers, setActorNames, loadActorNames,
     setShowAssigneeModal, setSearchUser, setArchiving, setShowArchiveConfirm,
     setEditTitle, setEditDescBlocks, setEditPriority, setEditTags, setShowEditModal,
-    setSavingEdit, editDescBlocks, editTitle, editPriority, editTags, feedbackRating,
-    setSavingFeedback, feedbackComment, setExistingFeedback, setShowFeedbackForm,
+    setSavingEdit, editDescBlocks, editTitle, editPriority, editTags,
     activeTab, previewsLoaded, setImagePreviews, setPreviewsLoaded,
     ticketNumber, loadTicketByNumber, setPreviewFile, project, loading, navigate, user,
-    isStaff, feedbackBannerState, existingFeedback, showFeedbackForm, setFeedbackRating,
-    setFeedbackComment, setFeedbackHovered, feedbackHovered, savingFeedback,
-    setFeedbackBannerState, tabs, setActiveTab, commentsTotalItems, setCommentSortOrder,
+    isStaff, tabs, setActiveTab, commentsTotalItems, setCommentSortOrder,
     commentSortOrder, canWriteInternal, message, setMessage, handleSendMessage, sending,
     messageType, setMessageType, loadComments, chatContainerRef, loadMoreComments, commentsFailed,
     loadingComments, sortedRootComments, loadingMoreComments, replyingTo,
@@ -583,7 +518,7 @@ export function useTicketData() {
     imagePreviews, sortedHistory, expandedHistory, actorNames, setExpandedHistory,
     canShowManage, availableStatuses, updatingStatus, canAssign, loadSupportUsers,
     getAssigneeName, canArchive, archiving, loadingProject, counterparty, previewFile,
-    showStatusModal, allStatuses, showAssigneeModal, updatingAssignee, searchUser,
+    showAssigneeModal, updatingAssignee, searchUser,
     loadingSupports, filteredUsers, showEditModal, savingEdit, editNewTag,
     setEditNewTag, showDeleteConfirm, commentToDelete, handleDeleteComment,
     showArchiveConfirm,

@@ -11,6 +11,7 @@ interface HistoryEntryProps {
   entry: {
     action: string;
     actor_id: string;
+    actor_full_name?: string | null;
     occurred_on: string;
     changes: Record<string, any>;
     meta?: Record<string, any>;
@@ -91,7 +92,7 @@ function shorten(value: string, max = 160): string {
 
 function getDisplayName(id: string | null | undefined, actorNames: Map<string, string>): string {
   if (!id) return '';
-  return actorNames.get(id) || id.slice(0, 8);
+  return actorNames.get(id) || 'Пользователь';
 }
 
 // ─── Анализ изменений описания ──────
@@ -254,7 +255,7 @@ export const HistoryEntry = ({ entry, formatDate, actorNames }: HistoryEntryProp
   if (analysis?.hidden) return null;
 
   const actorName = entry.actor_id
-    ? actorNames.get(entry.actor_id) || 'Поддержка'
+    ? entry.actor_full_name?.trim() || actorNames.get(entry.actor_id) || 'Пользователь'
     : 'Система';
 
   const config = ACTION_CONFIG[mappedAction] || DEFAULT_ACTION_CONFIG;

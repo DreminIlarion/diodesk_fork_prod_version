@@ -1,19 +1,17 @@
-import { Link } from 'react-router-dom';
-import { User, FileText, Loader2, UserPlus, UserCheck, Building2, Phone, Mail, ChevronRight,
-  FolderOpen, Milestone } from 'lucide-react';
+import { TicketRelations } from './TicketRelations';
+import { User, FileText, UserPlus, UserCheck } from 'lucide-react';
 import type { useTicketDetailModel } from '../model/useTicketDetailModel';
 import { PRIORITY_LABELS, ROLE_LABELS } from '../model/config';
 
 export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDetailModel> & { ticket: NonNullable<ReturnType<typeof useTicketDetailModel>['ticket']> } }) {
   const {
     ticket, getAssigneeName, canAssign, loadSupportUsers, setShowAssigneeModal,
-    getTypeColor, getPriorityColor, formatDate, loadingProject, project,
-    ticketStage, STAGE_STATUS_DOT, STAGE_STATUS_LABELS, counterparty, actorNames, user
+    getTypeColor, getPriorityColor, formatDate, actorNames, user
   } = model;
 
   return (
     <aside className="td-sidebar">
-      {model.activeTab !== 'manage' && <div className="bg-[var(--hover-1)] backdrop-blur-sm rounded-xl border border-[var(--border-color)] p-6">
+      {model.activeTab !== 'manage' && <div className="td-assignee-card bg-[var(--hover-1)] backdrop-blur-sm rounded-xl border border-[var(--border-color)] p-6">
         <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-5 flex items-center gap-3">
           <UserCheck className="w-5 h-5 text-[var(--info)]" /> Исполнитель
         </h3>
@@ -26,9 +24,6 @@ export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDet
               <div>
                 <p className="font-semibold text-[var(--text-primary)] text-base">
                   {getAssigneeName() || 'Исполнитель'}
-                </p>
-                <p className="text-sm text-[var(--text-primary)]/40">
-                  Текущий исполнитель
                 </p>
               </div>
             </div>
@@ -69,9 +64,10 @@ export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDet
         )}
       </div>}
 
-      <div className="bg-[var(--hover-1)] backdrop-blur-sm rounded-xl border border-[var(--border-color)] p-6">
+      <TicketRelations model={model}/>
+      <div className="td-info bg-[var(--hover-1)] backdrop-blur-sm rounded-xl border border-[var(--border-color)] p-6">
         <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-5 flex items-center gap-3">
-          <FileText className="w-5 h-5 text-[var(--text-primary)]/60" /> Информация
+          <FileText className="w-5 h-5 text-[var(--text-primary)]/60" /> Параметры заявки
         </h3>
        <div className="space-y-4">
   {[
@@ -129,159 +125,9 @@ export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDet
         </div>
       </div>
 
-      {/* Проект */}
-      {(loadingProject || project) && (
-        <section className="bg-[var(--hover-1)] backdrop-blur-sm rounded-xl border border-[var(--border-color)] p-6">
-          <div className="flex items-center justify-between gap-3 mb-5">
-            <h3 className="text-xl font-semibold text-[var(--text-primary)] flex items-center gap-3">
-              <FolderOpen className="w-5 h-5 text-amber-400" />
-              Проект
-            </h3>
-
-            {project && (
-              <Link
-                to={`/projects/${project.id}`}
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--accent)] hover:underline shrink-0"
-              >
-                Открыть
-                <ChevronRight className="w-4 h-4" />
-              </Link>
-            )}
-          </div>
-
-          {loadingProject ? (
-            <div className="flex items-center gap-3 py-2 text-sm text-[var(--text-primary)]/40">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Загружаем проект…
-            </div>
-                        ) : project ? (
-            <>
-              <Link
-                to={`/projects/${project.id}`}
-                className="group block rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 hover:bg-[var(--hover-2)] hover:border-[var(--border-hover)] transition-colors"
-              >
-                <div className="flex items-start gap-3">
-
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
-                      {project.name || 'Без названия'}
-                    </p>
-
-                    <div className="mt-1 flex flex-wrap items-center gap-2">
-                      {project.key && (
-                        <span className="font-mono text-sm text-[var(--text-primary)]/40">
-                          {project.key}
-                        </span>
-                      )}
-
-                      <span
-                        className={[
-                          'rounded-md border px-2 py-0.5 text-[15px] font-medium',
-                          project.status === 'active'
-                            ? 'status-resolved'
-                            : 'status-closed',
-                        ].join(' ')}
-                      >
-                        {project.status === 'active' ? 'Активен' : 'Архив'}
-                      </span>
-                    </div>
-
-                    {project.description && (
-                      <p className="mt-3 line-clamp-2 text-sm leading-5 text-[var(--text-primary)]/45">
-                        {project.description}
-                      </p>
-                    )}
-                  </div>
-
-                  <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[var(--text-primary)]/25 group-hover:text-[var(--accent)] group-hover:translate-x-0.5 transition-all" />
-                </div>
-              </Link>
-
-              {/* ── ЭТАП ── */}
-              {ticketStage && (
-                <Link
-                  to={`/projects/${project.id}/stages`}
-                  className="group mt-3 block rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 hover:bg-[var(--hover-2)] hover:border-[var(--border-hover)] transition-colors"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-amber-500/10 flex items-center justify-center shrink-0">
-                      <Milestone className="w-4 h-4 text-amber-400" />
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span
-                          className={`w-2 h-2 rounded-full ${STAGE_STATUS_DOT[ticketStage.status] || 'bg-slate-400'}`}
-                        />
-                        <span className="text-xs text-[var(--text-primary)]/45">
-                          Этап {String(ticketStage.execution_order).padStart(2, '0')}
-                        </span>
-                      </div>
-
-                      <p className="truncate text-base font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
-                        {ticketStage.name}
-                      </p>
-
-                      <p className="mt-1 text-xs text-[var(--text-primary)]/45">
-                        {STAGE_STATUS_LABELS[ticketStage.status] || ticketStage.status}
-                        {ticketStage.planned_end &&
-                          ` · до ${new Date(ticketStage.planned_end).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })}`}
-                      </p>
-                    </div>
-
-                    <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-[var(--text-primary)]/25 group-hover:text-[var(--accent)] group-hover:translate-x-0.5 transition-all" />
-                  </div>
-                </Link>
-              )}
-            </>
-          ) : null}
-        </section>
-      )}
-
       <div className="bg-[var(--hover-1)] backdrop-blur-sm rounded-xl border border-[var(--border-color)] p-6">
         <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-5 flex items-center gap-3">
-          <Building2 className="w-5 h-5 text-[var(--text-primary)]/60" /> Контрагент
-        </h3>
-        {counterparty ? (
-          <div className="space-y-3">
-            <p className="text-[var(--text-primary)] font-semibold text-lg">
-              {counterparty.name}
-            </p>
-            <p className="text-[var(--text-primary)]/50 text-base">
-              {counterparty.legal_name}
-            </p>
-            {counterparty.inn && (
-              <p className="text-[var(--text-primary)]/40 text-base">
-                ИНН: {counterparty.inn}
-              </p>
-            )}
-            {counterparty.phone && (
-              <a
-                href={`tel:${counterparty.phone}`}
-                className="flex items-center gap-2 text-[var(--text-primary)]/40 hover:text-[var(--text-primary)]/60 text-base"
-              >
-                <Phone className="w-4 h-4" />
-                {counterparty.phone}
-              </a>
-            )}
-            {counterparty.email && (
-              <a
-                href={`mailto:${counterparty.email}`}
-                className="flex items-center gap-2 text-[var(--text-primary)]/40 hover:text-[var(--text-primary)]/60 text-base break-all"
-              >
-                <Mail className="w-4 h-4" />
-                {counterparty.email}
-              </a>
-            )}
-          </div>
-        ) : (
-          <p className="text-[var(--text-primary)]/50 text-base">Не указан</p>
-        )}
-      </div>
-
-      <div className="bg-[var(--hover-1)] backdrop-blur-sm rounded-xl border border-[var(--border-color)] p-6">
-        <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-5 flex items-center gap-3">
-          <User className="w-5 h-5 text-[var(--text-primary)]/60" /> Автор
+          <User className="w-5 h-5 text-[var(--text-primary)]/60" /> Автор заявки
         </h3>
         {(() => {
           const reporter = ticket.reporter;
@@ -289,7 +135,7 @@ export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDet
           const reporterId = ticket.reporter_id;
 
           if (reporter?.full_name || reporter?.username || reporter?.email) {
-            const name = reporter.full_name || reporter.username || 'Пользователь';
+            const name = reporter.full_name?.trim() || reporter.username || reporter.email;
             const email = reporter.email;
 
             const roleLabels: Record<string, string> = {
@@ -303,7 +149,7 @@ export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDet
             const userRoleLabel =
               reporter.roles && reporter.roles.length > 0
                 ? reporter.roles.map((r) => roleLabels[r] || r).join(', ')
-                : 'Пользователь';
+                : null;
 
             return (
               <div className="flex items-center gap-4">
@@ -314,7 +160,7 @@ export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDet
                   <p className="font-semibold text-[var(--text-primary)] text-base">
                     {name}
                   </p>
-                  {email && (
+                  {email && email !== name && (
                     <p className="text-sm text-[var(--text-primary)]/40">
                       {email}
                     </p>
@@ -341,9 +187,6 @@ export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDet
                 <div>
                   <p className="font-semibold text-[var(--text-primary)] text-base">
                     {fallbackName}
-                  </p>
-                  <p className="text-xs text-[var(--text-primary)]/25 mt-0.5">
-                    Автор заявки
                   </p>
                 </div>
               </div>

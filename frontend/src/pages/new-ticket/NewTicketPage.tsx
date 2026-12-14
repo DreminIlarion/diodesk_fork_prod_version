@@ -217,7 +217,7 @@ function TicketScreen() {
               {isCustomer && customerCounterparty && (
                 <section>
                   <label className="mb-2 block text-base font-medium text-[var(--text-primary)]">
-                    {isCustomer ? 'Моя компания' : 'Контрагент'}
+                    Контрагент
                   </label>
 
                   <div className="flex items-center gap-3 text-base text-[var(--text-primary)]">

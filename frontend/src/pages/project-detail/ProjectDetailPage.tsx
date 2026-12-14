@@ -35,7 +35,7 @@ import { AddMembersModal } from './ui/AddMembersModal';
 export default function ProjectDetailPage() {
   const model = useProjectDetailModel();
   const navigate = useNavigate();
-  const { fromTask, fromStages, stageView } = useLocation().state ?? {};
+  const { fromTicket, fromTask, fromStages, stageView } = useLocation().state ?? {};
   const {
     loading,
     project,
@@ -108,6 +108,8 @@ export default function ProjectDetailPage() {
                   navigate(`/projects/${project.id}/stages${stageView && stageView !== 'table' ? '?view=' + encodeURIComponent(stageView) : ''}`, {replace:true})}>
                 <ArrowLeft size={22} />
               </button>
+            ) : fromTicket ? (
+              <button className="pd-back" onClick={() => navigate(-1)} aria-label="Назад к заявке" title="Назад к заявке"><ArrowLeft size={22}/></button>
             ) : fromTask ? (
               <button className="pd-back" onClick={() => navigate(-1)} aria-label="Назад к задаче" title="Назад к задаче">
                 <ArrowLeft size={22} />

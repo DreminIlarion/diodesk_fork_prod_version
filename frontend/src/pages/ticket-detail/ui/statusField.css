@@ -1,0 +1,26 @@
+.ts-row { display:grid; grid-template-columns: minmax(118px,25%) minmax(0,1fr); align-items:baseline; gap:16px; }
+.td-management .ts-row h3 { margin:0; font-size:16px; }
+.ts-row .ts-field > p { margin-top:7px; }
+.ts-trigger,.ts-option,.ts-save,.ts-reset { display:flex; align-items:center; gap:10px; }
+.ts-trigger { width:100%; min-height:46px; padding:7px 12px; border:1px solid var(--border-strong); border-radius:11px; background:var(--hover-1); text-align:left; transition:background .16s,border-color .16s; }
+.ts-trigger > span:first-of-type { flex:1; min-width:0; overflow-wrap:anywhere; }
+.ts-trigger svg { flex:none; color:var(--text-secondary); }
+.ts-trigger:hover,.ts-trigger[data-state=open] { background:var(--hover-2); }
+.ts-trigger[data-state=open] svg { transform:rotate(180deg); }
+.ts-field[data-compact=true] .ts-trigger { background:transparent; min-height:32px; border:0; padding:2px; gap:5px; width:fit-content; }
+.ts-field[data-compact=true] .ts-trigger:hover { background:var(--hover-2); }
+.ts-menu { z-index:120; min-width:max(245px,var(--radix-select-trigger-width)); max-width:calc(100vw - 24px); max-height:var(--radix-select-content-available-height); overflow:auto; background:var(--bg-primary); color:var(--text-primary); border:1px solid var(--border-strong); border-radius:13px; padding:5px; box-shadow:0 10px 32px #0003; }
+.ts-option { font-size:15px; border-radius:8px; padding:11px; cursor:pointer; outline:none; }
+.ts-option > span:first-child { flex:1; }
+.ts-option small { color:var(--text-secondary); }
+.ts-option[data-highlighted] { background:var(--hover-2); }
+.ts-option svg { color:var(--ticket-gold,var(--text-secondary)); }
+.ts-save { margin-top:10px; flex-wrap:wrap; }
+.ts-save > span { flex-basis:100%; color:var(--text-secondary); font-size:15px; }
+.ts-reset { padding:9px; color:var(--text-secondary); border-radius:9px; }
+.ts-reset:hover { background:var(--hover-2); }
+.ts-field:has(.ts-save) { flex-basis:100%; }
+@container ticket (max-width:660px) {
+  .ts-row { grid-template-columns:minmax(0,1fr); gap:8px; }
+  .ts-save .btn-action { padding-inline:10px; }
+}

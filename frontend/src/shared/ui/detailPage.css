@@ -62,6 +62,7 @@
 .pd-header { position: relative; padding-left: 52px; }
 .pd-back {
   position: absolute;
+  z-index: 1;
   left: 0;
   top: 0;
   padding: 10px;

@@ -1,6 +1,6 @@
 import { useEffect, useCallback, useMemo } from 'react';
 import { Image, File } from 'lucide-react';
-import { ticketsApi, feedbacksApi } from '@/entities/api/client';
+import { ticketsApi } from '@/entities/api/client';
 import { attachmentsApi } from '@/entities/api/attachments';
 import { serializeBlocks, deserializeToBlocks, type DescriptionBlock } from '@/features/ticket-editor/TicketEditor';
 import type { useTicketData } from './useTicketData';
@@ -8,12 +8,11 @@ import { STATUS_LABELS } from './config';
 
 export function useTicketActions({
   setReplyingTo, setReplyText, setNormalizedComments, setDownloadingId, toast,
-  canChangeStatus, ticket, setUpdatingStatus, setTicket, setShowStatusModal,
+  availableStatuses, updatingStatus, ticket, setUpdatingStatus, setTicket,
   setUpdatingAssignee, supportUsers, setActorNames, loadActorNames,
   setShowAssigneeModal, setSearchUser, setArchiving, setShowArchiveConfirm,
   setEditTitle, setEditDescBlocks, setEditPriority, setEditTags, setShowEditModal,
-  setSavingEdit, editDescBlocks, editTitle, editPriority, editTags, feedbackRating,
-  setSavingFeedback, feedbackComment, setExistingFeedback, setShowFeedbackForm,
+  setSavingEdit, editDescBlocks, editTitle, editPriority, editTags,
   activeTab, previewsLoaded, setImagePreviews, setPreviewsLoaded,
   ticketNumber, loadTicketByNumber, setPreviewFile, project
 }: ReturnType<typeof useTicketData>) {
@@ -40,15 +39,15 @@ export function useTicketActions({
   }, [toast]);
 
   const handleStatusChange = useCallback(async (s: string) => {
-    if (!canChangeStatus || !ticket) return;
+    if (!ticket || updatingStatus || !availableStatuses.includes(s)) return;
 
     setUpdatingStatus(true);
 
     try {
       const updated = await ticketsApi.updateTicketStatus(ticket.id, s as any);
 
-      setTicket(updated);
-      setShowStatusModal(false);
+      setTicket({ ...ticket, ...updated, history: ticket.history });
+
 
       toast({
         title: 'Статус изменён',
@@ -66,14 +65,14 @@ export function useTicketActions({
     } finally {
       setUpdatingStatus(false);
     }
-  }, [canChangeStatus, ticket, toast]);
+  }, [availableStatuses, updatingStatus, ticket, toast]);
 
   const handleAssign = useCallback(async (aid: string | null) => {
     if (!ticket) return;
     setUpdatingAssignee(true);
     try {
       const updated = await ticketsApi.assignTicket(ticket.id, aid || '');
-      setTicket(updated);
+      setTicket({ ...ticket, ...updated, history: ticket.history });
       if (aid) {
         const found = supportUsers.find(u => u.id === aid);
         if (found) {
@@ -96,7 +95,8 @@ export function useTicketActions({
     if (!ticket) return;
     setArchiving(true);
     try {
-      setTicket(await ticketsApi.archiveTicket(ticket.id));
+      const archived = await ticketsApi.archiveTicket(ticket.id);
+      setTicket({ ...ticket, ...archived, history: ticket.history });
       toast({ title: 'Архивировано' });
       setShowArchiveConfirm(false);
     } catch (e: any) {
@@ -157,7 +157,7 @@ export function useTicketActions({
         priority: editPriority as any,
         tags: editTags,
       });
-      setTicket(updated);
+      setTicket({ ...ticket, ...updated, history: ticket.history });
       setShowEditModal(false);
       toast({ title: 'Сохранено' });
     } catch (e: any) {
@@ -170,28 +170,6 @@ export function useTicketActions({
   /* ═══════════════════════════════════════════════════════════════════
      FEEDBACK SUBMIT
      ═══════════════════════════════════════════════════════════════════ */
-
-  const handleSubmitFeedback = useCallback(async () => {
-    if (!feedbackRating || !ticket?.id) return;
-    setSavingFeedback(true);
-    try {
-      const fb = await feedbacksApi.create({
-        ticket_id: ticket.id,
-        rating: feedbackRating,
-        comment: feedbackComment.trim(),
-      });
-      setExistingFeedback(fb);
-      setShowFeedbackForm(false);
-      toast({
-        title: 'Спасибо за оценку!',
-        description: `${feedbackRating}/5 — отзыв сохранён`,
-      });
-    } catch {
-      toast({ title: 'Ошибка', description: 'Не удалось сохранить отзыв', variant: 'destructive' });
-    } finally {
-      setSavingFeedback(false);
-    }
-  }, [feedbackRating, feedbackComment, ticket?.id, toast]);
 
   /* ═══════════════════════════════════════════════════════════════════
      EFFECTS
@@ -305,7 +283,7 @@ export function useTicketActions({
   };
 
   return {
-    formatDate, canEdit, openEditModal, handleSubmitFeedback, handleReply,
+    formatDate, canEdit, openEditModal, handleReply,
     handleDownload, handleReactionUpdated, openPreview, getFileIcon, formatFileSize,
     getStatusColor, getTypeColor, getPriorityColor, ticketStage, STAGE_STATUS_DOT,
     STAGE_STATUS_LABELS, closePreview, handleStatusChange, handleAssign, handleSaveEdit,

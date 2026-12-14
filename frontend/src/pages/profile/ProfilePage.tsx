@@ -194,6 +194,7 @@ export default function ProfilePage() {
 
         if (!cancelled) {
           setProfile(data);
+          setUser(data);
         }
       } catch (error) {
         console.error(
@@ -220,7 +221,7 @@ export default function ProfilePage() {
     return () => {
       cancelled = true;
     };
-  }, [toast]);
+  }, [toast, setUser]);
 
   /* ═══════════════════════════════════════════════════════════════
      AVATAR UPLOAD
@@ -564,7 +565,7 @@ export default function ProfilePage() {
 
                 <div>
                   <p className="text-sm font-semibold text-[var(--text-primary)]">
-                    Моя компания
+                    Контрагент
                   </p>
 
                   <p className="mt-0.5 text-xs text-[var(--text-primary)]/40">

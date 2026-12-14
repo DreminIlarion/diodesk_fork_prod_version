@@ -1,5 +1,5 @@
 import type { User as DeskUser } from '@/entities/types';
-import { Bell, Building, Building2, CheckSquare, CircleHelp, FolderOpen, LayoutDashboard,
+import { Bell, Building2, CheckSquare, CircleHelp, FolderOpen, LayoutDashboard,
   Package, Star, Ticket, User, UserPlus, type LucideIcon } from 'lucide-react';
 
 type Entry = { to:string; label:string; icon:LucideIcon; group:string; staff?:boolean; customer?:boolean };
@@ -10,10 +10,10 @@ const entries: Entry[] = [
   {group:'Работа', to:'/projects', label:'Проекты', icon:FolderOpen},
   {group:'Работа', to:'/tasks', label:'Задачи сотрудников', icon:CheckSquare, staff:true},
   {group:'Работа', to:'/feedbacks', label:'Отзывы', icon:Star},
-  {group:'Организация', to:'/counterparties', label:'Контрагенты', icon:Building2, customer:false},
-  {group:'Организация', to:'/my-company', label:'Моя компания', icon:Building, customer:true},
-  {group:'Организация', to:'/products', label:'Продукты', icon:Package, staff:true},
-  {group:'Организация', to:'/invitations', label:'Приглашения', icon:UserPlus, staff:true},
+  {group:'Управление', to:'/counterparties', label:'Контрагенты', icon:Building2, customer:false},
+  {group:'Работа', to:'/my-company', label:'Контрагент', icon:Building2, customer:true},
+  {group:'Управление', to:'/products', label:'Продукты', icon:Package, staff:true},
+  {group:'Управление', to:'/invitations', label:'Приглашения', icon:UserPlus, staff:true},
   {group:'Личное', to:'/notifications', label:'Уведомления', icon:Bell},
   {group:'Личное', to:'/profile', label:'Профиль', icon:User},
   {group:'Личное', to:'/support', label:'Поддержка', icon:CircleHelp},

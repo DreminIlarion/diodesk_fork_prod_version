@@ -6,7 +6,7 @@ import { collectPages } from '@/shared/lib/pagination';
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Reply, Paperclip, MoreVertical, Pencil, Trash2,
+  Reply, Send, Paperclip, MoreVertical, Pencil, Trash2,
   ChevronDown, ChevronUp, Loader2, X, File, 
 } from 'lucide-react';
 import { ticketsApi } from '@/entities/api/client';
@@ -15,6 +15,7 @@ import { useToast } from '@/shared/ui/use-toast';
 
 interface CommentItemProps {
   comment: any;
+  replySlot: React.RefObject<HTMLDivElement | null>;
   isReplying: boolean;
   onReply: (id: string) => void;
   onSendReply: (id: string, text: string, internal: boolean) => Promise<any>;
@@ -115,6 +116,7 @@ function ReplyFilePreview({ file, onRemove }: ReplyFilePreviewProps) {
 
 export const CommentItem = React.memo(({
   comment,
+  replySlot,
   isReplying,
   onReply,
   onSendReply,
@@ -351,7 +353,7 @@ export const CommentItem = React.memo(({
     const hasText = text.trim().length > 0;
     const hasFiles = replyFiles.length > 0;
 
-    if (!hasText && !hasFiles) return null;
+    if (uploadingReply || (!hasText && !hasFiles)) return null;
 
     setUploadingReply(true);
     try {
@@ -376,11 +378,11 @@ export const CommentItem = React.memo(({
             return null;
           })
         );
-        await Promise.all(uploadPromises);
+        newReply.attachments = (await Promise.all(uploadPromises)).filter(Boolean);
       }
 
       // 3. Обновляем UI
-      handleReplyAdded(newReply);
+      void handleReplyAdded(newReply);
       setReplyText('');
       setReplyFiles([]);
       setReplyingTo(null);
@@ -490,7 +492,7 @@ export const CommentItem = React.memo(({
           <div className="flex-1 min-w-0">
             {/* Шапка комментария */}
             <div className="tc-author flex items-center gap-2 flex-wrap">
-              <span className="text-l font-medium text-[var(--text-primary)]">{isCurrentUser ? 'Вы' : getAuthorName(comment)}</span>
+              <span className="text-l font-medium text-[var(--text-primary)]">{getAuthorName(comment)}</span>
               <span className="text-l text-[var(--text-primary)]/40"><time dateTime={comment.created_at} title={new Date(comment.created_at).toLocaleString('ru-RU')}>{new Date(comment.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</time></span>
               {comment.edited_at && <span className="text-l text-[var(--text-primary)]/40">(изменён)</span>}
               {isInternal && (
@@ -558,9 +560,9 @@ export const CommentItem = React.memo(({
               </button>
 
               {localReplyCount > 0 && (
-                <button onClick={() => loadReplies()} className="flex items-center gap-1 px-2 py-1 rounded-full text-l text-[var(--text-primary)]/45 hover:text-[var(--text-primary)]/70 hover:bg-[var(--hover-2)] transition-colors">
+                <button aria-expanded={showReplies} onClick={() => loadReplies()} className="flex items-center gap-1 px-2 py-1 rounded-full text-l text-[var(--text-primary)]/45 hover:text-[var(--text-primary)]/70 hover:bg-[var(--hover-2)] transition-colors">
                   {loadingReplies ? <Loader2 size={12} className="animate-spin" /> : showReplies ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-                  <span>{localReplyCount}</span>
+                  <span>{showReplies ? 'Скрыть ответы' : 'Ответы'} · {localReplyCount}</span>
                 </button>
               )}
 
@@ -584,10 +586,18 @@ export const CommentItem = React.memo(({
             </div>
 
             {/* ── Форма ответа с файлами ─────────────────────────────────── */}
-            {isReplying && (
-              <div className="mt-3 space-y-2">
+            {isReplying && replySlot.current && createPortal(
+              <div className="tc-reply" data-private={isInternal}>
                 {/* Превью прикреплённых файлов */}
-                <div className="tc-reply-label">{isInternal ? 'Ответ только сотрудникам' : 'Публичный ответ'}</div>
+                <div className="tc-quote">
+                  <Reply size={18}/>
+                  <div>
+                    <strong>{getAuthorName(comment)}</strong>
+                    <span>{isInternal ? 'Только сотрудникам' : 'Публичный ответ'}</span>
+                    <p>{comment.text === '(вложения)' ? comment.attachments?.[0]?.original_filename || 'Вложение' : comment.text}</p>
+                  </div>
+                  <button disabled={uploadingReply} aria-label="Отменить ответ" onClick={() => setReplyingTo(null)}><X size={18}/></button>
+                </div>
                 {replyFiles.length > 0 && (
                   <div className="flex flex-wrap gap-2">
                     {replyFiles.map((file, idx) => (
@@ -624,50 +634,32 @@ export const CommentItem = React.memo(({
                   {/* Textarea */}
                   <textarea
                     ref={replyTextareaRef}
+                    aria-label="Текст ответа" readOnly={uploadingReply}
                     value={replyText}
                     onChange={(e) => setReplyText(e.target.value)}
                     enterKeyHint="send"
                     onKeyDown={event => sendOnEnter(event, () => {
                       if (!uploadingReply) void handleLocalSendReply(comment.id, replyText);
                     })}
-                    placeholder={isInternal ? 'Ответ только сотрудникам' : 'Публичный ответ'}
+                    placeholder={isInternal ? 'Ответ для коллег…' : 'Напишите ответ…'}
                     className="flex-1 px-3 py-2 bg-[var(--hover-2)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-red-500/40 text-l resize-none overflow-hidden"
                     rows={1}
                     style={{ minHeight: '38px', maxHeight: '150px' }}
                     autoFocus
                   />
 
-                  {/* Кнопки отправки/отмены */}
-                  <div className="flex flex-col gap-1.5 flex-shrink-0">
-                    <ActionButton
-                      onClick={() => handleLocalSendReply(comment.id, replyText)}
-                      disabled={(!replyText.trim() && replyFiles.length === 0) || uploadingReply}
-                    >
-                      {uploadingReply
-                        ? <><Loader2 size={12} className="animate-spin" /> Отправка...</>
-                        : 'Ответить'
-                      }
-                    </ActionButton>
-                    <button
-                      onClick={() => { setReplyingTo(null); setReplyFiles([]); }}
-                      className="px-3 py-2 bg-[var(--hover-2)] hover:bg-[var(--hover-3)] rounded-lg text-[var(--text-primary)]/60 text-l transition-colors"
-                    >
-                      Отмена
-                    </button>
-                  </div>
+                  <ActionButton aria-label="Отправить ответ" title="Отправить ответ"
+                    onClick={() => handleLocalSendReply(comment.id, replyText)}
+                    disabled={(!replyText.trim() && !replyFiles.length) || uploadingReply}>
+                    {uploadingReply ? <Loader2 size={18} className="animate-spin"/> : <Send size={18}/>}
+                  </ActionButton>
                 </div>
-
-                {/* Подсказка */}
-                <p className="text-[14px] text-[var(--text-primary)]/25 pl-10">
-                  Enter — отправить · Shift+Enter — новая строка {replyFiles.length > 0 && `· ${replyFiles.length} файл(а) прикреплено`}
-                </p>
-              </div>
+              </div>, replySlot.current
             )}
 
-            {/* Вложения комментария */}
             {/* Вложенные ответы */}
             {showReplies && (
-              <div className="mt-3 space-y-3">
+              <div className="tc-thread">
                 {loadingReplies ? (
                   <div className="flex justify-center py-2">
                     <Loader2 size={16} className="text-[var(--text-primary)]/40 animate-spin" />
@@ -677,6 +669,7 @@ export const CommentItem = React.memo(({
                     <CommentItem
                       key={reply.id}
                       comment={reply}
+                      replySlot={replySlot}
                       isReplying={replyingTo === reply.id}
                       onReply={onReply}
                       onSendReply={onSendReply}

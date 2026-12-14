@@ -439,7 +439,7 @@ export default function TicketsPage() {
         ) : (
           <>
             {/* Desktop */}
-            <div className="hidden lg:block rounded-xl border border-[var(--border-color)] relative overflow-visible">
+            <div className="desk-surface ticket-table hidden lg:block rounded-xl border border-[var(--border-color)] relative overflow-visible">
               <TableHeader showAssigneeCol={showAssigneeCol || showReporterCol} />
               <div className="divide-y divide-[var(--border-color)]/40 px-1 py-1">
                 {shownTickets.map(ticket => (

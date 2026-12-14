@@ -5,7 +5,7 @@ import { SectionHeader } from '@/shared/ui/SectionHeader';
 import { useEntryState } from '@/shared/hooks/useEntryState';
 // pages/MyCompanyPage.tsx
 import { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Building2, Phone, Mail, Users,
   User, MessageSquare, Loader2, AlertCircle,
@@ -153,6 +153,8 @@ type TabType = 'info' | 'contacts' | 'products' | 'branches' | 'employees' | 'ti
 export default function MyCompanyPage() {
   const { user } = useAuthStore();
   const { isCustomer, isCustomerAdmin } = useRoles();
+  const fromTicket = useLocation().state?.fromTicket;
+  const back = useNavigate();
 
   /* ── Права по ролям ── */
   // customer        → Информация, Контакты, Продукты, Подразделения, Заявки
@@ -193,7 +195,7 @@ export default function MyCompanyPage() {
      ═══════════════════════════════════════════════════════════════════ */
 
   const loadCompany = useCallback(async () => {
-    if (!user?.counterparty_id) { setError('Вы не привязаны к компании'); setLoading(false); return; }
+    if (!user?.counterparty_id) { setError('Вам не назначен контрагент'); setLoading(false); return; }
     try {
       setLoading(true);
       const companyData = await counterpartiesApi.getById(user.counterparty_id);
@@ -203,7 +205,7 @@ export default function MyCompanyPage() {
         catch { setBranches([]); }
       }
       setError(null);
-    } catch { setError('Не удалось загрузить данные компании'); }
+    } catch { setError('Не удалось загрузить данные контрагента'); }
     finally { setLoading(false); }
   }, [user?.counterparty_id, isCustomer, isCustomerAdmin]);
 
@@ -342,8 +344,8 @@ export default function MyCompanyPage() {
     <div className="flex items-center justify-center min-h-[60vh]">
       <div className="text-center max-w-md">
         <AlertCircle className="w-16 h-16 text-red-500 mx-auto mb-4" />
-        <h2 className="text-2xl font-bold text-[var(--text-primary)] mb-2">Компания не найдена</h2>
-        <p className="text-base text-[var(--text-primary)]/50">{error ?? 'Вы не привязаны ни к одной компании'}</p>
+        <h2 className="text-2xl font-bold text-[var(--text-primary)] mb-2">Контрагент не найден</h2>
+        <p className="text-base text-[var(--text-primary)]/50">{error ?? 'Вам не назначен контрагент'}</p>
       </div>
     </div>
   );
@@ -357,13 +359,14 @@ export default function MyCompanyPage() {
 
   return (
     <div className="desk-section mc-page">
+      {fromTicket && <button className="mb-3 hover:underline" onClick={() => back(-1)}>← Назад к заявке</button>}
       <SectionHeader title={company.name} subtitle={company.legal_name || company.counterparty_type}
         badge={<span className={company.is_active ? 'mc-active' : 'mc-inactive'}>{company.is_active ? 'Активна' : 'Неактивна'}</span>}>
         <ActionLink state={{ticketOrigin:true}} to={`/tickets/new?counterparty_id=${company.id}`}>
           <Plus size={17}/>Создать заявку
         </ActionLink>
       </SectionHeader>
-      <nav className="mc-tabs" aria-label="Разделы компании">
+      <nav className="mc-tabs" aria-label="Разделы контрагента">
         {tabs.map(({id, icon:Icon, label, count}) =>
           <button key={id} aria-pressed={id === activeTab} onClick={() => setActiveTab(id)}>
             <Icon size={17}/>{label}{!!count && <b>{count}</b>}
@@ -373,7 +376,7 @@ export default function MyCompanyPage() {
         <div className="mc-main">
           {activeTab === 'info' && (
             <section className="mc-card">
-              <h2>{company.avatar_url ? <img src={company.avatar_url} alt=""/> : <Building2 size={21}/>}Реквизиты компании</h2>
+              <h2>{company.avatar_url ? <img src={company.avatar_url} alt=""/> : <Building2 size={21}/>}Реквизиты контрагента</h2>
               <dl className="mc-details">
                 {[
                   ['Тип организации', company.counterparty_type],
@@ -749,7 +752,7 @@ export default function MyCompanyPage() {
                   <div className="text-center py-20">
                     <Ticket className="w-16 h-16 text-[var(--text-primary)]/10 mx-auto mb-4" />
                     <p className="text-[var(--text-primary)]/50 text-base font-semibold mb-1">Нет заявок</p>
-                    <p className="text-[var(--text-primary)]/40 text-sm mb-5">У вашей компании пока нет заявок</p>
+                    <p className="text-[var(--text-primary)]/40 text-sm mb-5">У контрагента пока нет заявок</p>
 
                   </div>
                 ) : (
@@ -828,7 +831,7 @@ export default function MyCompanyPage() {
 
         <aside>
           <section className="mc-card">
-            <h2><Phone size={19}/>Связь с компанией</h2>
+            <h2><Phone size={19}/>Контакты контрагента</h2>
             {company.phone && <a href={`tel:${company.phone}`}><Phone size={16}/>{company.phone}</a>}
             {company.email && <a href={`mailto:${company.email}`}><Mail size={16}/>{company.email}</a>}
             {!company.email && !company.phone && <p>Телефон и почта не указаны</p>}

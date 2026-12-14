@@ -417,9 +417,9 @@ useEffect(() => {
     const savedHighlight = sessionStorage.getItem('tickets-highlight');
 
     if (savedScroll && savedPage && parseInt(savedPage, 10) === page) {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          window.scrollTo(0, parseInt(savedScroll, 10));
+      let frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          window.scrollTo({top:parseInt(savedScroll, 10), behavior:'instant'});
 
           if (savedHighlight) {
             setHighlightTicketId(savedHighlight);
@@ -431,6 +431,7 @@ useEffect(() => {
           sessionStorage.removeItem('tickets-highlight');
         });
       });
+      return () => cancelAnimationFrame(frame);
     }
   }, [loading, initialLoad, page]);
 

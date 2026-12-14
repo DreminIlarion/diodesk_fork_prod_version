@@ -1,177 +1,98 @@
-import { Loader2, X, Star, Check } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import type { useTicketDetailModel } from '../model/useTicketDetailModel';
+import { useEffect, useState } from 'react';
+import { Check, ChevronDown, Loader2, Star } from 'lucide-react';
+import { feedbacksApi, type Feedback } from '@/entities/api/feedbacks';
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { InlineStarRating } from './InlineStarRating';
 import { FEEDBACK_RATING_LABELS } from '../model/config';
+import './ticketFeedback.css';
 
-export function TicketFeedback({ model }: { model: ReturnType<typeof useTicketDetailModel> }) {
-  const {
-    showFeedbackForm, setShowFeedbackForm, setFeedbackRating, setFeedbackComment,
-    setFeedbackHovered, feedbackRating, feedbackHovered, feedbackComment,
-    savingFeedback, handleSubmitFeedback, setFeedbackBannerState
-  } = model;
+interface Props {
+  ticketId: string;
+  authorId: string;
+  visible: boolean;
+}
 
-  return (
-    <AnimatePresence mode="wait">
-      {showFeedbackForm ? (
-        <motion.div
-          key="feedback-form"
-          initial={{ opacity: 0, y: -8, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -8, scale: 0.98 }}
-          transition={{ duration: 0.25, ease: 'easeOut' }}
-          className="rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.06] overflow-hidden"
-        >
-          {/* Шапка */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-emerald-500/10">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
-                <Star className="w-4.5 h-4.5 text-emerald-500" />
-              </div>
-              <div>
-                <p className="text-l font-semibold text-[var(--text-primary)]">
-                  Оцените работу по заявке
-                </p>
-                <p className="text-sm text-[var(--text-primary)]/35 mt-0.5">
-                  Ваш отзыв поможет нам стать лучше
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={() => {
-                setShowFeedbackForm(false);
-                setFeedbackRating(0);
-                setFeedbackComment('');
-                setFeedbackHovered(0);
-              }}
-              className="p-2 rounded-xl hover:bg-[var(--hover-2)] text-[var(--text-primary)]/25
-                       hover:text-[var(--text-primary)]/55 transition-colors"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
+export function TicketFeedback({ticketId, authorId, visible}: Props) {
+  const [saved, setSaved] = useState<Feedback | null>(null);
+  const [phase, setPhase] = useState<'loading' | 'failed' | 'ready' | 'saving' | 'sent' | 'error'>('loading');
+  const [attempt, setAttempt] = useState(0);
+  const [rating, setRating] = useState(0);
+  const [collapsed, setCollapsed] = useState(false);
+  const [hovered, setHovered] = useState(0);
+  const [comment, setComment] = useState('');
+  const saving = phase === 'saving';
 
-          {/* Тело */}
-          <div className="px-6 py-5 space-y-5">
-            {/* Звёзды по центру + подпись */}
-            <div className="flex flex-col items-center gap-2">
-              <InlineStarRating
-                value={feedbackRating}
-                hovered={feedbackHovered}
-                onChange={setFeedbackRating}
-                onHover={setFeedbackHovered}
-                onLeave={() => setFeedbackHovered(0)}
-                size={36}
-              />
-              <div className="h-5 flex items-center">
-                <AnimatePresence mode="wait">
-                  {(feedbackHovered || feedbackRating) > 0 && (
-                    <motion.span
-                      key={feedbackHovered || feedbackRating}
-                      initial={{ opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.15 }}
-                      className="text-sm font-medium text-emerald-500/70"
-                    >
-                      {
-                        FEEDBACK_RATING_LABELS[
-                        (feedbackHovered || feedbackRating) as keyof typeof FEEDBACK_RATING_LABELS
-                        ]
-                      }
-                    </motion.span>
-                  )}
-                </AnimatePresence>
-              </div>
-            </div>
+  useEffect(() => {
+    let active = true;
+    setPhase('loading');
+    feedbacksApi.getAll(1, 10, {ticketId, author_id:authorId}).then(({items}) => {
+      if (!active) return;
+      setSaved(items.find(item => item.ticket_id === ticketId && item.author_id === authorId) ?? null);
+      setPhase('ready');
+    }).catch(() => { if (active) setPhase('failed'); });
+    return () => { active = false; };
+  }, [ticketId, authorId, attempt]);
 
-            {/* Комментарий */}
-            <textarea
-              value={feedbackComment}
-              onChange={(e) => setFeedbackComment(e.target.value)}
-              placeholder="Расскажите подробнее..."
-              rows={3}
-              className="w-full px-4 py-3 bg-[var(--hover-2)] border border-[var(--border-color)] rounded-xl
-                       text-sm text-[var(--text-primary)] placeholder-[var(--text-primary)]/20
-                       focus:outline-none focus:border-emerald-500/30 focus:ring-2 focus:ring-emerald-500/10
-                       resize-none transition-all"
-            />
+  async function submit() {
+    if (!rating || saving || saved) return;
+    setPhase('saving');
+    try {
+      const result = await feedbacksApi.create({ticket_id:ticketId, rating, comment:comment.trim()});
+      setSaved(result);
+      setPhase('sent');
+    } catch {
+      setPhase('error');
+    }
+  }
 
-            {/* Кнопки */}
-            <div className="flex items-center justify-end gap-2.5">
-              <button
-                onClick={() => {
-                  setShowFeedbackForm(false);
-                  setFeedbackRating(0);
-                  setFeedbackComment('');
-                }}
-                className="px-5 py-2.5 rounded-xl bg-[var(--hover-2)] hover:bg-[var(--hover-3)]
-                         text-[var(--text-primary)]/50 text-sm font-medium transition-colors"
-              >
-                Отмена
-              </button>
-              <button
-                disabled={!feedbackRating || savingFeedback}
-                onClick={handleSubmitFeedback}
-                className="flex items-center gap-2 px-6 py-2.5 rounded-xl
-                         bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold
-                         disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
-              >
-                {savingFeedback ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Check className="w-4 h-4" />
-                )}
-                Отправить отзыв
-              </button>
-            </div>
-          </div>
-        </motion.div>
-      ) : (
-        /* Компактный баннер */
-        <motion.div
-          key="feedback-prompt"
-          initial={{ opacity: 0, y: -6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: 0.2 }}
-          className="rounded-2xl border border-emerald-500/15 bg-emerald-500/[0.04] px-5 py-4"
-        >
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center flex-shrink-0">
-                <Star className="w-5 h-5 text-emerald-500" />
-              </div>
-              <div>
-                <p className="text-l font-semibold text-[var(--text-primary)]">
-                  Как вам обслуживание?
-                </p>
-                <p className="text-sm text-[var(--text-primary)]/35 mt-0.5">
-                  Заявка закрыта — оцените качество работы
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2.5 flex-shrink-0">
-              <button
-                onClick={() => setShowFeedbackForm(true)}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl
-                         bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold
-                         transition-colors"
-              >
-                <Star className="w-4 h-4" />
-                Оценить
-              </button>
-              <button
-                onClick={() => setFeedbackBannerState('hidden')}
-                className="p-2.5 rounded-xl hover:bg-[var(--hover-2)]
-                         text-[var(--text-primary)]/20 hover:text-[var(--text-primary)]/50 transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
+  if (!visible) return null;
+  if (phase === 'loading') return <div className="tf-box tf-row" role="status">
+    <Loader2 className="animate-spin" size={18}/>Загружаем оценку…
+  </div>;
+  if (phase === 'failed') return <div className="tf-box tf-row" role="alert">
+    Не удалось загрузить оценку
+    <button className="tf-text" onClick={() => setAttempt(n => n + 1)}>Повторить</button>
+  </div>;
+  if (saved) return <section className="tf-box" aria-label="Оценка заявки">
+    <div className="tf-row" role="status">
+      <strong>{phase === 'sent' ? 'Спасибо за оценку!' : 'Ваша оценка'}</strong>
+      <span className="tf-result">
+        {[1,2,3,4,5].map(n => <Star key={n} size={19} data-lit={n <= saved.rating}/>)}
+        <b>{saved.rating} из 5</b>
+      </span>
+    </div>
+    {saved.comment?.trim() && <details>
+      <summary>Ваш комментарий <ChevronDown size={15}/></summary>
+      <p>{saved.comment}</p>
+    </details>}
+  </section>;
+
+  return <section className="tf-box" aria-label="Оценка заявки">
+    <div className="tf-row">
+      <div>
+        <strong>Как вы оцениваете работу по заявке?</strong>
+        <div className="tf-hint" aria-live="polite">
+          {FEEDBACK_RATING_LABELS[hovered || rating] || 'Выберите от 1 до 5 звёзд'}
+        </div>
+      </div>
+      <InlineStarRating value={rating} hovered={hovered} disabled={saving}
+        onChange={n => {setRating(n); setCollapsed(false);}} onHover={setHovered}/>
+    </div>
+    {rating > 0 && collapsed && <button className="tf-text" onClick={() => setCollapsed(false)}>Продолжить оценку</button>}
+    {rating > 0 && !collapsed && <form onSubmit={event => {event.preventDefault(); void submit();}}>
+      <label>Комментарий <span>необязательно</span>
+        <textarea rows={3} value={comment} disabled={saving} onChange={event => setComment(event.target.value)}
+          placeholder={rating < 4 ? 'Что нам стоит улучшить?' : 'Что вам понравилось?'}/>
+      </label>
+      {phase === 'error' && <p role="alert">Не удалось отправить оценку. Попробуйте ещё раз.</p>}
+      <footer>
+        <button type="button" className="tf-text" disabled={saving}
+          onClick={() => { setCollapsed(true); setHovered(0); }}>Свернуть</button>
+        <ActionButton type="submit" variant="save" disabled={saving}>
+          {saving ? <Loader2 className="animate-spin" size={16}/> : <Check size={16}/>}
+          {saving ? 'Отправляем…' : 'Отправить оценку'}
+        </ActionButton>
+      </footer>
+    </form>}
+  </section>;
 }

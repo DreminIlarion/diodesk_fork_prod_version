@@ -1,5 +1,5 @@
 import { ActionButton, ActionLink } from '@/shared/ui/ActionButton';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, Building2, Pencil, Trash2, Loader2, CalendarDays, Plus, FolderPlus, History } from 'lucide-react';
 import { useCounterpartyDetailModel } from './model/useCounterpartyDetailModel';
 import { CounterpartyTabs } from './ui/CounterpartyTabs';
@@ -12,6 +12,7 @@ import './ui/counterpartyDetail.css';
 
 // ─── Основная страница ────────────────────────────────────────────────────────
 export default function CounterpartyDetailPage() {
+  const fromTicket = useLocation().state?.fromTicket;
   const model = useCounterpartyDetailModel();
   const {
     loading, counterparty, navigate, setShowEditModal, setShowDeleteModal, tabs,
@@ -53,9 +54,11 @@ export default function CounterpartyDetailPage() {
       <div className="pd-content">
         <div className="pd-main">
           <header className="pd-header">
-            <Link className="pd-back" to="/counterparties" aria-label="К контрагентам" title="К контрагентам">
+            {fromTicket ? <button className="pd-back" onClick={() => navigate(-1)} aria-label="Назад к заявке" title="Назад к заявке">
+              <ArrowLeft size={22}/>
+            </button> : <Link className="pd-back" to="/counterparties" aria-label="К контрагентам" title="К контрагентам">
               <ArrowLeft size={22} />
-            </Link>
+            </Link>}
             <div className="pd-head">
               <div className="pd-title">
                 <strong>{counterparty.parent_id ? 'Подразделение' : 'Контрагент'}</strong>

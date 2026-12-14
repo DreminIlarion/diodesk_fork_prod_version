@@ -36,7 +36,7 @@ export function StarRating({
   const label = RATING_LABELS[display] || 'Выберите оценку';
 
   return (
-    <span className="inline-flex flex-col items-center">
+    <span className="feedback-stars inline-flex flex-col items-center">
       <span
         className="inline-flex items-center gap-1"
         onMouseLeave={() => setHovered(0)}
@@ -98,7 +98,7 @@ export function StarRating({
             {label && (
               <motion.span
                 key={label}
-                style={{ color: display ? 'var(--color-emerald-500, #10b981)' : 'var(--text-muted)' }}
+                style={{ color: display ? 'var(--rating-active, var(--color-emerald-500, #10b981))' : 'var(--text-muted)' }}
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}

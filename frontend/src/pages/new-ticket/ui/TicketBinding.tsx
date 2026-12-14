@@ -76,7 +76,7 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
             )}
           </button>
 
-          {/* Заявка компании */}
+          {/* Внутренняя заявка */}
           <button
             type="button" aria-pressed={ticketViewType === 'company'}
             onClick={() => {
@@ -106,10 +106,10 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
             />
             <div className="min-w-0 flex-1">
               <div className="text-base font-semibold text-[var(--text-primary)]">
-                Заявка компании
+                Внутренняя заявка
               </div>
               <div className="text-sm text-[var(--text-primary)]/45">
-                Внутренняя заявка
+                Для сотрудников «Дио-Консалт»
               </div>
             </div>
             {ticketViewType === 'company' && (
@@ -218,7 +218,7 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
                   Дио-Консалт
                 </p>
                 <p className="text-sm text-[var(--text-primary)]/50">
-                  Заявка будет привязана к компании
+                  Внутренняя заявка
                 </p>
               </div>
             </div>
@@ -226,7 +226,7 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
             <button
               type="button"
               onClick={() => navigate(`/counterparties/${DIO_COMPANY_ID}`)}
-              title="Перейти к компании"
+              title="Перейти к контрагенту"
               className="flex h-[68px] w-[52px] shrink-0 items-center justify-center
        rounded-xl border border-[var(--border-color)]
        bg-[var(--hover-1)] text-[var(--text-primary)]/60
@@ -247,7 +247,7 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
             </h2>
             <p className="mt-1 text-base text-[var(--text-primary)]/50">
               {ticketViewType === 'company'
-                ? 'Проект компании или прочая заявка'
+                ? 'Внутренний проект или прочая заявка'
                 : 'Проект контрагента или прочая заявка'}
             </p>
           </div>
@@ -315,7 +315,7 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
                 </div>
                 <div className="text-sm text-[var(--text-primary)]/45">
                   {ticketViewType === 'company'
-                    ? 'Привязать к компании Дио-Консалт'
+                    ? 'Привязать к «Дио-Консалт»'
                     : 'Привязать к контрагенту'}
                 </div>
               </div>
@@ -329,7 +329,7 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
           {selectionType === 'project' && (
             <div data-field="project" className="mt-5">
               <label className="mb-2 block text-base font-medium text-[var(--text-primary)]">
-                {ticketViewType === 'company' ? 'Проект компании' : 'Проект контрагента'}
+                Проект контрагента
                 <span className="ml-1 text-red-400">*</span>
               </label>
 

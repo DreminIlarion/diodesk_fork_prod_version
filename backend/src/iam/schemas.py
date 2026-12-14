@@ -82,6 +82,7 @@ class UserReference(BaseModel):
     """Ссылка на пользователя."""
 
     id: UUID = Field(description="Идентификатор пользователя")
+    username: str | None = None
     full_name: str = Field(description="ФИО пользователя", examples=["Иванов Иван Иванович"])
     email: EmailStr = Field(description="Логин пользователя")
     type: UserType = Field(description="Сотрудник или внешний клиент")

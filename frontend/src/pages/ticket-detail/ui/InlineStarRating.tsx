@@ -1,78 +1,25 @@
 import { Star } from 'lucide-react';
+import { FEEDBACK_RATING_LABELS } from '../model/config';
 
-/* ═══════════════════════════════════════════════════════════════════
-   INLINE STAR RATING (для баннера)
-   ═══════════════════════════════════════════════════════════════════ */
-export function InlineStarRating({
-  value,
-  hovered,
-  onChange,
-  onHover,
-  onLeave,
-  size = 28,
-  readonly = false,
-}: {
+interface Props {
   value: number;
-  hovered?: number;
-  onChange?: (v: number) => void;
-  onHover?: (v: number) => void;
-  onLeave?: () => void;
-  size?: number;
-  readonly?: boolean;
-}) {
-  const display = hovered || value;
+  hovered: number;
+  onChange: (value: number) => void;
+  onHover: (value: number) => void;
+  disabled: boolean;
+}
 
-  return (
-    <div
-      className="inline-flex items-center gap-0.5"
-      onMouseLeave={() => onLeave?.()}
-      style={{ height: size, lineHeight: 0 }}
-    >
-      {[1, 2, 3, 4, 5].map(star => {
-        const isActive = star <= display;
-
-        if (readonly) {
-          return (
-            <span
-              key={star}
-              className="flex items-center justify-center"
-              style={{ width: size, height: size }}
-            >
-              <Star
-                width={size}
-                height={size}
-                className={`transition-colors duration-150 ${isActive
-                  ? 'text-emerald-500 fill-emerald-500'
-                  : 'text-[var(--text-primary)]/10'
-                  }`}
-                style={{ display: 'block' }}
-              />
-            </span>
-          );
-        }
-
-        return (
-          <button
-            key={star}
-            type="button"
-            onClick={() => onChange?.(star)}
-            onMouseEnter={() => onHover?.(star)}
-            className="flex items-center justify-center transition-transform duration-100
-                       hover:scale-110 active:scale-95 outline-none"
-            style={{ width: size + 4, height: size + 4, lineHeight: 0 }}
-          >
-            <Star
-              width={size}
-              height={size}
-              className={`transition-colors duration-150 ${isActive
-                ? 'text-emerald-500 fill-emerald-500'
-                : 'text-[var(--text-primary)]/15'
-                }`}
-              style={{ display: 'block' }}
-            />
-          </button>
-        );
-      })}
-    </div>
-  );
+export function InlineStarRating({value, hovered, onChange, onHover, disabled}: Props) {
+  return <fieldset className="tf-stars" disabled={disabled} onMouseLeave={() => onHover(0)}>
+    <legend className="sr-only">Оценка работы по заявке</legend>
+    {[1,2,3,4,5].map(star =>
+      <label key={star} data-lit={star <= (hovered || value)}
+        onMouseEnter={() => onHover(star)}>
+        <input type="radio" name="ticket-rating" value={star} checked={value === star}
+          aria-label={star + ' из 5. ' + FEEDBACK_RATING_LABELS[star]}
+          onChange={() => { onHover(0); onChange(star); }}/>
+        <Star size={30} strokeWidth={1.6}/>
+      </label>
+    )}
+  </fieldset>;
 }

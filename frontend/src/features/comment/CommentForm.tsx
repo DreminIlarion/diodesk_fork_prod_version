@@ -166,6 +166,7 @@ export const CommentForm = React.memo(({
   }, [message, spellCheckLoading, toast]);
 
   const handleSend = async () => {
+    textareaRef.current?.focus({preventScroll:true});
     const trimmedMessage = message.trim();
     const hasFiles = localFiles.filter(f => f.status === 'pending' || f.status === 'error').length > 0;
 
@@ -255,7 +256,7 @@ export const CommentForm = React.memo(({
             }}
             onDrop={handleDrop}
             onDragOver={(e) => e.preventDefault()}
-            disabled={sending || uploadingFiles || !!retryId}
+            readOnly={sending || uploadingFiles || !!retryId}
             aria-label="Текст сообщения"
             placeholder={messageType === 'internal' ? 'Заметка для коллег…' : 'Напишите сообщение…'}
             className="w-full px-4 py-3 pr-12 bg-[var(--hover-1)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-red-500/50 focus:bg-[var(--hover-1)] transition-all text-l resize-none overflow-y-auto"

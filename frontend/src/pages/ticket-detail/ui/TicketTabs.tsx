@@ -1,21 +1,22 @@
-import { Fragment } from "react";
-import { User, FileText, History, Loader2, Download, ChevronDown, ChevronUp, Tag,
-  Paperclip as PaperclipIcon, MessageCircle, Archive } from 'lucide-react';
+import { TicketFeedback } from './TicketFeedback';
+import { Fragment, type CSSProperties } from "react";
+import { FileText, History, Loader2, Download, ChevronDown, ChevronUp, Tag,
+  Paperclip as PaperclipIcon, MessageCircle } from 'lucide-react';
 import { TicketChat } from './TicketChat';
 import { HistoryEntry } from '@/entities/history/ui/HistoryEntry';
 import { TicketDescriptionContent } from '@/entities/ticket/ui/TicketDescriptionContent';
 import type { useTicketDetailModel } from '../model/useTicketDetailModel';
-import { STATUS_LABELS } from '../model/config';
+import { TicketManagement } from './TicketManagement';
 
 export function TicketTabs({ model }: { model: ReturnType<typeof useTicketDetailModel> & { ticket: NonNullable<ReturnType<typeof useTicketDetailModel>['ticket']> } }) {
   const {
     tabs, setActiveTab, activeTab, ticket, handleDownload,
     openPreview, imagePreviews, getFileIcon, formatFileSize, sortedHistory,
     expandedHistory, actorNames, setExpandedHistory, canShowManage,
-    canChangeStatus, availableStatuses, updatingStatus,
-    setShowStatusModal, canAssign, loadSupportUsers, setShowAssigneeModal,
-    getAssigneeName, canArchive, setShowArchiveConfirm, archiving
   } = model;
+
+  const canRate = (status: string) => status === 'closed' && model.user?.id &&
+    (ticket.created_by === model.user.id || ticket.reporter_id === model.user.id);
 
   return (
     <div className="td-tabs">
@@ -25,6 +26,9 @@ export function TicketTabs({ model }: { model: ReturnType<typeof useTicketDetail
             <Icon size={17}/>{label}{!!count && <b>{count}</b>}
           </button>)}
       </div>
+      {model.user && canRate(ticket.status) &&
+        <TicketFeedback key={ticket.id + model.user.id} ticketId={ticket.id} authorId={model.user.id}
+          visible={activeTab === 'details'}/>}
       <div className="td-panel">
         <TicketChat model={model}/>
         {/* Details */}
@@ -51,13 +55,13 @@ export function TicketTabs({ model }: { model: ReturnType<typeof useTicketDetail
                   {ticket.tags.map((tag) => (
                     <span
                       key={tag.name}
-                      className="px-4 py-2 rounded-xl text-base font-medium"
+                      className="td-tag px-4 py-2 rounded-xl text-base font-medium"
                       style={{
                         backgroundColor: tag.color
                           ? `${tag.color}20`
                           : 'rgba(255,255,255,0.1)',
-                        color: tag.color || '#d1d5db',
-                      }}
+                        '--tag-color': tag.color || '#d1d5db',
+                      } as CSSProperties}
                     >
                       {tag.name}
                     </span>
@@ -177,113 +181,9 @@ export function TicketTabs({ model }: { model: ReturnType<typeof useTicketDetail
           </div>
         )}
 
-        {/* Manage */}
         {activeTab === 'manage' && canShowManage && (
-  <div className="p-6">
-    <div className="td-management">
-      {/* Статус */}
-      <div>
-        <div className="flex items-center justify-between gap-3 mb-2 flex-wrap">
-    <label className="text-sm font-medium text-[var(--text-primary)]/60">
-      Статус заявки
-    </label>
-
-        </div>
-
-        <button
-    type="button"
-    disabled={!canChangeStatus || updatingStatus || !availableStatuses.length}
-    onClick={() => setShowStatusModal(true)}
-    className="w-full min-h-[50px] flex items-center justify-between gap-4 px-4 py-3 rounded-xl
-               border border-[var(--border-color)] bg-[var(--hover-1)] hover:bg-[var(--hover-2)]
-               text-left transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-    <span className="flex items-center gap-3 min-w-0">
-      {updatingStatus ? (
-        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-      ) : (
-        <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${availableStatuses.length ? 'bg-emerald-500' : 'bg-[var(--text-primary)]/25'}`} />
-      )}
-      <span className="text-base font-medium text-[var(--text-primary)] truncate">
-        {STATUS_LABELS[ticket.status || ''] || ticket.status}
-      </span>
-    </span>
-    <ChevronDown className="w-5 h-5 shrink-0 text-[var(--text-primary)]/35" />
-        </button>
-
-        {!canChangeStatus && (
-    <p className="mt-2 text-sm text-[var(--text-secondary)]">
-      Недостаточно прав для изменения статуса
-    </p>
+          <TicketManagement key={ticket.status} model={model}/>
         )}
-        {canChangeStatus && availableStatuses.length === 0 && (
-    <p className="mt-2 text-sm text-[var(--text-secondary)]">
-      Нет доступных переходов
-    </p>
-        )}
-      </div>
-
-      {/* Исполнитель */}
-      {canAssign || ticket.assignee_id ? (
-        <div>
-    <label className="block mb-2 text-sm font-medium text-[var(--text-primary)]/60">
-      Исполнитель
-    </label>
-
-    <button
-      type="button"
-      disabled={!canAssign}
-      onClick={() => { loadSupportUsers(); setShowAssigneeModal(true); }}
-      className="w-full min-h-[50px] flex items-center justify-between gap-4 px-4 py-3 rounded-xl
-                 border border-[var(--border-color)] bg-[var(--hover-1)] hover:bg-[var(--hover-2)]
-                 text-left transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-    >
-      <span className="flex items-center gap-3 min-w-0">
-        <User className="w-5 h-5 text-[var(--text-primary)]/35 shrink-0" />
-        <span className={`text-base truncate ${ticket.assignee_id ? 'font-medium text-[var(--text-primary)]' : 'text-[var(--text-primary)]/35'}`}>
-          {ticket.assignee_id ? getAssigneeName() || 'Исполнитель' : 'Не назначен'}
-        </span>
-      </span>
-      <ChevronDown className="w-5 h-5 shrink-0 text-[var(--text-primary)]/35" />
-    </button>
-        </div>
-      ) : (
-        <div className="flex items-center gap-3 rounded-xl border border-dashed border-[var(--border-color)] px-4 py-3.5 text-sm text-[var(--text-primary)]/40">
-    <User className="w-4 h-4 shrink-0" />
-    Назначение исполнителя недоступно для этой заявки
-        </div>
-      )}
-
-      {/* Дополнительно */}
-      <div className="pt-6 border-t border-[var(--border-color)]">
-        <p className="mb-3 text-sm font-medium text-[var(--text-primary)]/60">
-    Архив
-        </p>
-
-        {ticket.is_archived ? (
-    <div className="flex items-center gap-2 text-sm text-amber-400">
-      <Archive className="w-4 h-4" /> Заявка находится в архиве
-    </div>
-        ) : canArchive() ? (
-    <button
-      type="button"
-      onClick={() => setShowArchiveConfirm(true)}
-      disabled={archiving}
-      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--border-color)]
-                 hover:bg-[var(--hover-2)] text-sm text-[var(--text-primary)]/60 hover:text-[var(--text-primary)]
-                 transition-colors disabled:opacity-50"
-    >
-      {archiving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Archive className="w-4 h-4" />}
-      Переместить в архив
-    </button>
-        ) : (
-    <p className="text-sm text-[var(--text-secondary)]">Архивирование недоступно</p>
-        )}
-      </div>
-
-    </div>
-  </div>
-)}
       </div>
     </div>
   );

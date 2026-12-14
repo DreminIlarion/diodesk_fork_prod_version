@@ -27,6 +27,8 @@ export const ROLE_COLORS: Record<UserRole, string> = {
 
 // Пользователь
 export interface User {
+  id: string;
+  roles: UserRole[];
   user_id: string;
   username: string;
   full_name: string | null;
@@ -304,6 +306,7 @@ export interface TicketComment {
 
 // История изменений
 export interface TicketHistoryItem {
+  actor_full_name?: string | null;
   occurred_on: string;
   changes: Record<string, unknown>;
   event_id?: string;
@@ -316,7 +319,17 @@ export interface TicketHistoryItem {
 }
 
 // Заявка (полная, из GET /tickets/{id})
+interface TicketPerson {
+  id: string;
+  full_name: string | null;
+  username?: string | null;
+  email?: string;
+  roles?: string[];
+}
+
 export interface Ticket {
+  reporter?: TicketPerson | null;
+  assignee?: TicketPerson | null;
   id: string;
   project_id?: string | null;
   created_at: string;
@@ -342,6 +355,8 @@ export interface Ticket {
 
 // Заявка (краткая, из GET /tickets списка)
 export interface TicketListItem {
+  reporter?: TicketPerson | null;
+  assignee?: TicketPerson | null;
   id: string;
   created_at: string;
   updated_at: string;
@@ -367,6 +382,7 @@ export interface CreateTicketInput {
 }
 
 export interface Comment {
+  author_full_name?: string | null;
   id: string;
   created_at: string;
   updated_at: string;

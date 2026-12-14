@@ -13,6 +13,11 @@ interface AuthTokens {
   expires_at: number;
 }
 
+async function getMyProfile(): Promise<User> {
+  const {data} = await api.get<Omit<User, 'user_id' | 'role'>>('/api/v1/users/me');
+  return {...data, user_id: data.id, role: data.roles[0]};
+}
+
 // ==== Auth API ====
 export const authApi = {
   // Вход
@@ -48,10 +53,7 @@ export const authApi = {
   },
 
   // Получить текущего пользователя
-  getMe: async (): Promise<User> => {
-    const response = await api.get<User>('/api/v1/auth/userinfo');
-    return response.data;
-  },
+  getMe: getMyProfile,
 
   // Загрузить аватар
   uploadAvatar: async (file: File): Promise<UserProfile> => {
@@ -72,9 +74,6 @@ export const authApi = {
     return response.data;
   },
 
-  getMyProfile: async (): Promise<User> => {
-    const response = await api.get<User>('/api/v1/users/me');
-    return response.data;
-  },
+  getMyProfile,
 
 };

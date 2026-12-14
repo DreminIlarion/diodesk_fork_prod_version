@@ -1,12 +1,21 @@
 import './shell.css';
-import { useState, useCallback, useEffect } from 'react';
-import { Outlet, Navigate } from 'react-router-dom';
+import { useState, useCallback, useEffect, useLayoutEffect } from 'react';
+import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import { useAuthStore } from '@/entities/session/model/authStore';
 
 export default function Layout() {
-  const { isAuthenticated } = useAuthStore();
+  const { pathname } = useLocation();
+  useLayoutEffect(() => {
+    if (!window.location.hash) window.scrollTo({top:0, left:0, behavior:'instant'});
+  }, [pathname]);
+
+  const { isAuthenticated, user, fetchUser } = useAuthStore();
+  const needsProfile = !user || user.full_name === undefined || !user.user_id;
+  useEffect(() => {
+    if (isAuthenticated && needsProfile && pathname !== '/profile') void fetchUser();
+  }, [isAuthenticated, needsProfile, fetchUser, pathname]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const closeMenu = useCallback(() => setSidebarOpen(false), []);
   const [collapsed,setCollapsed] = useState(() => localStorage.getItem('sidebarCollapsed') === 'true');

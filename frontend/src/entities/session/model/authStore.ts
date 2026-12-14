@@ -42,7 +42,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       document.cookie = `refresh_token=${tokens.refresh_token}; path=/; max-age=2592000`;
       
       // Получаем пользователя
-      const user = await authApi.getMe();
+      const user = await authApi.getMe().catch(error => {
+        get().logout();
+        throw error;
+      });
       localStorage.setItem('user', JSON.stringify(user));
       
       set({ user, isAuthenticated: true, isLoading: false });
@@ -68,22 +71,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return;
     }
     
-    set({ isLoading: true });
+    const sessionId = get().user?.id;
     try {
-      const user = await authApi.getMe();
-      // Сохраняем avatar_url если он есть в localStorage
-      const storedUser = localStorage.getItem('user');
-      if (storedUser) {
-        const parsed = JSON.parse(storedUser);
-        if (parsed.avatar_url && !user.avatar_url) {
-          user.avatar_url = parsed.avatar_url;
-        }
+      const user = await authApi.getMyProfile();
+      if (get().isAuthenticated && get().user?.id === sessionId && (!sessionId || user.id === sessionId)) {
+        get().setUser(user);
       }
-      localStorage.setItem('user', JSON.stringify(user));
-      set({ user, isAuthenticated: true, isLoading: false });
     } catch {
-      get().logout();
-      set({ isLoading: false });
+      // Keep the current session on a temporary profile error. Transport handles expired tokens.
     }
   },
 
