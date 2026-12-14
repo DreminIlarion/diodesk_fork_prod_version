@@ -4,6 +4,8 @@ import {
   Menu, User, LogOut, Settings, ChevronDown, ChevronRight,
   Moon, Sun, CircleHelp, X, Maximize2, Minimize2, ExternalLink,
 } from 'lucide-react';
+import { authApi } from '../../api/client';
+import { ProfilePhoto } from '../ui/ProfilePhoto';
 import { useAuthStore } from '../../stores/authStore';
 import { useTheme } from '../../contexts/ThemeContext';
 
@@ -62,6 +64,30 @@ export default function Header({ onMenuClick }: HeaderProps) {
   const navigate = useNavigate();
   const { user, logout } = useAuthStore();
   const { theme, toggleTheme } = useTheme();
+
+  // Фото могло измениться в Messenger, пока Desk был в фоне.
+  useEffect(() => {
+    let cancelled = false;
+    const refreshPhoto = async () => {
+      const current = useAuthStore.getState().user;
+      if (!current) return;
+      try {
+        const profile = await authApi.getMyProfile();
+        if (cancelled || current !== useAuthStore.getState().user) return;
+        if (current.email === profile.email && current.avatar_url !== profile.avatar_url) {
+          useAuthStore.getState().setUser({ ...current, avatar_url: profile.avatar_url });
+        }
+      } catch {
+        // При потере связи оставляем последнюю доступную фотографию.
+      }
+    };
+    void refreshPhoto();
+    window.addEventListener('focus', refreshPhoto);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', refreshPhoto);
+    };
+  }, [user?.email]);
 
   const [showDropdown, setShowDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -237,13 +263,11 @@ export default function Header({ onMenuClick }: HeaderProps) {
                 onClick={() => setShowDropdown(!showDropdown)}
                 className="flex items-center gap-2 md:gap-3 p-2 rounded-xl hover:bg-[var(--hover-1)] transition-colors"
               >
-                {user?.avatar_url ? (
-                  <img src={user.avatar_url} alt="" className="w-10 h-10 rounded-full object-cover ring-2 ring-[var(--accent)]/20" />
-                ) : (
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[var(--accent)] to-[var(--accent-dark)] flex items-center justify-center">
+                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[var(--accent)] to-[var(--accent-dark)] flex items-center justify-center">
+                  <ProfilePhoto src={user?.avatar_url}>
                     <User className="w-5 h-5 text-white" />
-                  </div>
-                )}
+                  </ProfilePhoto>
+                </div>
                 <div className="hidden md:block text-left">
                   <p className="text-[var(--text-primary)] font-medium text-base">
                     {user?.full_name || user?.username}

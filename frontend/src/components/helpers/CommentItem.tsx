@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { ticketsApi } from '../../api/client';
 import { attachmentsApi } from '../../api/attachments';
+import { ProfilePhoto } from '../ui/ProfilePhoto';
 import { useToast } from '../ui/use-toast';
 
 interface CommentItemProps {
@@ -22,6 +23,7 @@ interface CommentItemProps {
   setReplyingTo: (id: string | null) => void;
   getAuthorName: (comment: any) => string;
   formatRelativeTime: (date: string) => string;
+  getAvatar: (id: string) => string | null | undefined;
   getAvatarColor: (role: string) => string;
   handleDownload: (id: string) => void;
   ticketId: string;
@@ -122,6 +124,7 @@ export const CommentItem = React.memo(({
   setReplyingTo,
   getAuthorName,
   formatRelativeTime,
+  getAvatar,
   getAvatarColor,
   handleDownload,
   ticketId,
@@ -495,7 +498,9 @@ export const CommentItem = React.memo(({
         <div className="flex gap-3">
           <div className="flex-shrink-0">
             <div className={`w-9 h-9 rounded-full bg-gradient-to-br ${getAvatarColor(comment.author_role)} flex items-center justify-center shadow-sm`}>
-              <User className="w-4 h-4 text-[var(--text-primary)]" />
+              <ProfilePhoto src={getAvatar(comment.author_id)}>
+                <User className="w-4 h-4 text-[var(--text-primary)]" />
+              </ProfilePhoto>
             </div>
           </div>
 
@@ -705,6 +710,7 @@ export const CommentItem = React.memo(({
                       setReplyingTo={setReplyingTo}
                       getAuthorName={getAuthorName}
                       formatRelativeTime={formatRelativeTime}
+                      getAvatar={getAvatar}
                       getAvatarColor={getAvatarColor}
                       handleDownload={handleDownload}
                       ticketId={ticketId}

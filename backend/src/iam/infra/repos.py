@@ -3,7 +3,7 @@ from typing import override
 from collections.abc import Collection
 from uuid import UUID
 
-from sqlalchemy import Select, cast, literal, or_, select, type_coerce
+from sqlalchemy import Select, cast, literal, or_, select, type_coerce, update
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, VARCHAR
 
 from src.shared.infra.repos import ModelMapper, SqlAlchemyRepository
@@ -53,6 +53,28 @@ class UserMapper(ModelMapper[User, UserOrm]):
 class SqlUserRepository(SqlAlchemyRepository[User, UserOrm]):
     model = UserOrm
     model_mapper = UserMapper
+
+    async def get_avatars(
+        self, user_ids: Collection[UUID], counterparty_id: UUID | None
+    ) -> dict[UUID, str]:
+        stmt = select(UserOrm.id, UserOrm.avatar_url).where(
+            UserOrm.id.in_(user_ids), UserOrm.avatar_url.is_not(None)
+        )
+        if counterparty_id is not None:
+            stmt = stmt.where(UserOrm.counterparty_id == counterparty_id)
+        result = await self.session.execute(stmt)
+        return {user_id: avatar for user_id, avatar in result if avatar}
+
+    async def set_avatar(self, user_id: UUID, avatar_url: str | None) -> User | None:
+        statement = (
+            update(UserOrm)
+            .where(UserOrm.id == user_id, UserOrm.is_active.is_(True))
+            .values(avatar_url=avatar_url, updated_at=current_datetime())
+            .returning(UserOrm)
+            .execution_options(populate_existing=True)
+        )
+        model = await self.session.scalar(statement)
+        return UserMapper.to_entity(model) if model else None
 
     def _apply_user_filters(
         self, stmt: Select[tuple[UserOrm]], filters: UserFilters

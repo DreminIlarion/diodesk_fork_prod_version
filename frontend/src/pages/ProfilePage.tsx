@@ -8,6 +8,7 @@ import {
 
 import {
   User,
+  ArrowRight,
   Camera,
   Loader2,
   Mail,
@@ -21,6 +22,7 @@ import {
 
 import { Link } from 'react-router-dom';
 
+import { ProfilePhoto } from '../components/ui/ProfilePhoto';
 import { useAuthStore } from '../stores/authStore';
 import { authApi } from '../api/client';
 import { useToast } from '../components/ui/use-toast';
@@ -174,6 +176,13 @@ export default function ProfilePage() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    if (!user) return;
+    setProfile(current => current && current.email === user.email
+      ? { ...current, avatar_url: user.avatar_url }
+      : current);
+  }, [user]);
+
   const roles: string[] = profile?.roles ?? [];
 
   const isCustomer =
@@ -230,12 +239,13 @@ export default function ProfilePage() {
   ) => {
     const file = event.target.files?.[0];
 
-    if (!file) return;
+    event.target.value = '';
+    if (!file || uploading) return;
 
-    if (!file.type.startsWith('image/')) {
+    if (file.type && !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       toast({
         title: 'Неверный формат',
-        description: 'Выберите изображение',
+        description: 'Выберите JPEG, PNG или WebP',
         variant: 'destructive',
       });
       return;
@@ -250,12 +260,18 @@ export default function ProfilePage() {
       return;
     }
 
+    await saveAvatar(file);
+  };
+
+  const saveAvatar = async (file?: File) => {
+    if (uploading) return;
     setUploading(true);
 
     try {
       const updatedProfile =
-        await authApi.uploadAvatar(file);
+        file ? await authApi.uploadAvatar(file) : await authApi.removeAvatar();
 
+      if (useAuthStore.getState().user?.email !== updatedProfile.email) return;
       const newProfile = {
         ...profile!,
         ...updatedProfile,
@@ -265,21 +281,18 @@ export default function ProfilePage() {
       setUser(newProfile);
 
       toast({
-        title: 'Фотография обновлена',
+        title: file ? 'Фотография обновлена' : 'Фотография удалена',
       });
     } catch {
       toast({
         title: 'Ошибка',
-        description: 'Не удалось загрузить фотографию',
+        description: file
+          ? 'Не удалось загрузить фото. Выберите JPEG, PNG или WebP до 5 МБ и 20 мегапикселей.'
+          : 'Не удалось удалить фотографию',
         variant: 'destructive',
       });
     } finally {
       setUploading(false);
-
-      // Позволяет повторно выбрать тот же файл
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
     }
   };
 
@@ -345,17 +358,11 @@ export default function ProfilePage() {
                 flex items-center justify-center
               "
             >
-              {profile?.avatar_url ? (
-                <img
-                  src={profile.avatar_url}
-                  alt="Фотография профиля"
-                  className="w-full h-full object-cover"
-                />
-              ) : (
+              <ProfilePhoto src={profile?.avatar_url}>
                 <span className="text-3xl font-semibold text-white">
                   {getInitials(displayName)}
                 </span>
-              )}
+              </ProfilePhoto>
             </div>
 
             {/* UPLOAD BUTTON */}
@@ -387,7 +394,7 @@ export default function ProfilePage() {
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               onChange={handleAvatarUpload}
               className="hidden"
             />
@@ -468,6 +475,16 @@ export default function ProfilePage() {
                 ? 'Загрузка...'
                 : 'Изменить фотографию'}
             </button>
+            {profile?.avatar_url && (
+              <button
+                type="button"
+                disabled={uploading}
+                onClick={() => void saveAvatar()}
+                className="mt-5 ml-3 px-3 py-2.5 rounded-xl text-[var(--error)] hover:bg-[var(--hover-2)] disabled:opacity-50"
+              >
+                Удалить фото
+              </button>
+            )}
           </div>
 
           {/* ACCOUNT STATUS */}
