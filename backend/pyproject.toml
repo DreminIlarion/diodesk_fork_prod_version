@@ -17,6 +17,7 @@ dependencies = [
     "faststream[rabbit]==0.7.4",
     "freezegun>=1.5.5",
     "html2text>=2025.4.15",
+    "httpx>=0.27.2",
     "langchain>=1.2.14",
     "langchain-openai>=1.1.12",
     "langchain-text-splitters>=1.1.2",

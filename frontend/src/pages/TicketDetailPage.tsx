@@ -31,6 +31,7 @@ import { CommentItem } from '../components/helpers/CommentItem';
 import { HistoryEntry } from '../components/helpers/HistoryEntry';
 import { ConfirmModal } from '../components/helpers/ConfirmModal';
 import { TicketDescriptionContent } from '../components/helpers/TicketDescriptionContent';
+import { TicketMessenger } from '../components/helpers/TicketMessenger';
 import {
   TicketEditor, serializeBlocks, deserializeToBlocks, type DescriptionBlock,
 } from '../components/helpers/TicketEditor';
@@ -1190,6 +1191,10 @@ export default function TicketDetailPage() {
                 )}
             </div>
           </div>
+
+          {user && !user.counterparty_id && (
+            <TicketMessenger key={ticket.id} ticket={ticket} />
+          )}
 
           {/* ── Feedback Banner ── */}
           {feedbackBannerState === 'show' && !existingFeedback && (

@@ -26,6 +26,7 @@ from .dependencies import (
 from .domain.activity_logs import AGGREGATE_TYPE
 from .domain.vo import ReactionType
 from .infra.ai import suggest_ticket_fields
+from .routers.messenger import router as messenger_router
 from .schemas import (
     CommentCreate,
     CommentEdit,
@@ -43,6 +44,7 @@ from .schemas import (
 )
 
 router = APIRouter(prefix="/tickets", tags=["Заявки"])
+router.include_router(messenger_router)
 v2_router = APIRouter(prefix="/tickets", tags=["Заявки v2"])
 
 

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytz
 from dotenv import load_dotenv
+from pydantic import HttpUrl
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 TIMEZONE = "Asia/Yekaterinburg"
@@ -177,6 +178,17 @@ class AppSettings(BaseSettings):
         return f"{self.url}/api/v1"
 
 
+class MessengerSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="MESSENGER_", env_ignore_empty=True)
+
+    api_url: HttpUrl | None = None
+    web_url: HttpUrl | None = None
+
+    @property
+    def enabled(self) -> bool:
+        return bool(self.api_url and self.web_url)
+
+
 class AdminSettings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="ADMIN_")
 
@@ -200,6 +212,7 @@ class Settings(BaseSettings):
     language_tool: LanguageToolSettings = LanguageToolSettings()
     embeddings: EmbeddingsSettings = EmbeddingsSettings()
     admin: AdminSettings = AdminSettings()
+    messenger: MessengerSettings = MessengerSettings()
     s3: S3Settings = S3Settings()
 
 
