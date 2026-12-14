@@ -40,7 +40,13 @@ class TicketAuthZService:
 
         return AnyOf(*rules).check()
 
-    async def can_access_ticket(self, subject: Subject, ticket: Ticket) -> PermissionResult:
+    async def can_access_ticket(
+        self,
+        subject: Subject,
+        ticket: Ticket,
+        *,
+        active_membership_only: bool = False,
+    ) -> PermissionResult:
         rules = [
             IsStaffRule(subject),
             IsTicketReporterRule(subject, ticket),
@@ -54,6 +60,8 @@ class TicketAuthZService:
 
         if ticket.project_id:
             member = await self.member_repo.find(ticket.project_id, subject.id)
+            if active_membership_only and member is not None and member.is_deleted:
+                member = None
             rules.append(IsMemberExistsRule(member))
 
         return AnyOf(*rules).check()
