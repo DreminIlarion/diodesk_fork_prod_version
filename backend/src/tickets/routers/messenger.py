@@ -16,9 +16,11 @@ from src.iam.domain.exceptions import PermissionDeniedError, UnauthorizedError
 from src.iam.domain.vo import UserRole
 from src.shared.dependencies import SessionDep
 from src.shared.domain.repos import get_or_raise_404
+from src.shared.domain.vo import Priority
 
 from ..dependencies import TicketAuthZServiceDep, TicketRepoDep
 from ..domain.entities import Ticket
+from ..domain.vo import TicketStatus
 from ..infra.messenger import MessengerClient, MessengerUnavailableError
 from ..mappers import map_ticket_to_response
 from ..schemas import TicketResponse
@@ -27,7 +29,18 @@ router = APIRouter(prefix="/{ticket_id}/messenger", tags=["DIO Messenger"])
 
 
 class TicketResource(TicketResponse):
+    access: Literal["full"] = "full"
     participant_ids: list[UUID]
+
+
+class LimitedTicketResource(BaseModel):
+    access: Literal["limited"] = "limited"
+    id: UUID
+    number: str
+    title: str
+    status: TicketStatus
+    priority: Priority
+    participant_ids: list[UUID] = Field(default_factory=list, max_length=0)
 
 
 class Employee(BaseModel):
@@ -79,6 +92,7 @@ class ChatLink(BaseModel):
 class TicketContext:
     ticket: Ticket
     actor_id: UUID
+    staff: bool
 
     def suggested_ids(self) -> set[UUID]:
         participants = {self.actor_id, self.ticket.created_by, self.ticket.reporter_id}
@@ -102,7 +116,7 @@ async def employees(ids: set[UUID], users: UserRepoDep) -> dict[UUID, Employee]:
     return {user.id: employee(user) for user in found if is_employee(user)}
 
 
-async def get_context(
+async def get_preview_context(
     ticket_id: UUID,
     current_user: CurrentUserDep,
     users: UserRepoDep,
@@ -111,16 +125,35 @@ async def get_context(
 ) -> TicketContext:
     # Права и активность могли измениться после выдачи JWT.
     actor = await users.read(current_user.id)
-    if actor is None or not is_employee(actor):
+    if actor is None or not actor.is_active:
+        raise PermissionDeniedError
+    staff = is_employee(actor)
+    if not staff and (
+        actor.counterparty_id is None or not actor.has_any_role(UserRole.customer_roles())
+    ):
         raise PermissionDeniedError
 
     ticket = await get_or_raise_404(tickets.read, ticket_id, Ticket)
     subject = Subject(
-        id=actor.id, type=SubjectType.USER, roles=list(actor.roles), email=actor.email
+        id=actor.id,
+        type=SubjectType.USER,
+        roles=list(actor.roles),
+        email=actor.email,
+        counterparty_id=actor.counterparty_id,
     )
-    if not (await permissions.can_access_ticket(subject, ticket)).allowed:
+    access = await permissions.can_access_ticket(subject, ticket, active_membership_only=True)
+    if not access.allowed:
         raise PermissionDeniedError
-    return TicketContext(ticket, actor.id)
+    return TicketContext(ticket, actor.id, staff)
+
+
+PreviewContextDep = Annotated[TicketContext, Depends(get_preview_context)]
+
+
+def get_context(context: PreviewContextDep) -> TicketContext:
+    if not context.staff:
+        raise PermissionDeniedError
+    return context
 
 
 async def get_optional_messenger(
@@ -158,10 +191,20 @@ def chat_url(conversation_id: UUID, message_id: UUID | None = None) -> str:
 
 @router.get("/preview", summary="Проверить доступ к карточке заявки и участникам")
 async def preview(
-    context: ContextDep,
+    context: PreviewContextDep,
     users: UserRepoDep,
     participant_ids: Annotated[list[UUID] | None, Query(max_length=100)] = None,
-) -> TicketResource:
+) -> TicketResource | LimitedTicketResource:
+    if not context.staff:
+        ticket = context.ticket
+        return LimitedTicketResource(
+            id=ticket.id,
+            number=ticket.number.value,
+            title=ticket.title,
+            status=ticket.status,
+            priority=ticket.priority,
+        )
+
     ids = context.suggested_ids() if participant_ids is None else set(participant_ids)
     eligible = await employees(ids | {context.actor_id}, users)
     return TicketResource(
