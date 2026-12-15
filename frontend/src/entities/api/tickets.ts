@@ -58,7 +58,7 @@ export const ticketsApi = {
       tags?: string[];
       query?: string;
       counterparty_id?: string;                //  Добавлено
-      project_ids?: string[];                  //  Добавлено
+      project_ids?: string[];                    //  Добавлено
       assignee_id?: string;                    //  Добавлено
       reporter_id?: string;                    //  Добавлено
       created_after?: string;
