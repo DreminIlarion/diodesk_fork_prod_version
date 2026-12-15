@@ -1,3 +1,4 @@
+import { ResponsibleField } from './ResponsibleField';
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, FileText, ListChecks, PauseCircle,
   Pencil, PlayCircle, SkipForward, Trash2, UserPlus, Users, Milestone } from 'lucide-react';
@@ -15,6 +16,7 @@ type Action = 'start'|'pause'|'resume'|'complete'|'skip';
 type Props = {
   stage:ProjectStageResponse; stages:ProjectStageResponse[]; users:UsersMap; currentUserId?:string;
   busy:boolean; projectId:string; onOpen:(s:ProjectStageResponse)=>void; onEdit:()=>void;
+  onAssign:(id:string|null)=>Promise<boolean>;
   onDelete:()=>void; onAction:(action:Action)=>Promise<void>; onSetAssignees:(ids:string[])=>Promise<void>;
 };
 
@@ -39,7 +41,7 @@ function StageSchedule({stage}:{stage:ProjectStageResponse}) {
 }
 
 export function StageDetail({stage, stages, users, currentUserId, busy, projectId, onOpen,
-  onEdit, onDelete, onAction, onSetAssignees}:Props) {
+  onAssign, onEdit, onDelete, onAction, onSetAssignees}:Props) {
   const [open,setOpen] = useState(false);
   const [saving,setSaving] = useState(false);
   const [pending,setPending] = useState<Action|null>(null);
@@ -126,7 +128,8 @@ export function StageDetail({stage, stages, users, currentUserId, busy, projectI
         <button className="st-secondary" onClick={() => setOpen(true)} title="Управление исполнителями" aria-label="Управление исполнителями"><UserPlus size={18}/></button>}>
         <div className="st-body st-team">
           <small>Ответственный</small>
-          {stage.responsible_id ? person(stage.responsible_id) : <button className="st-reset" onClick={onEdit}>Назначить ответственного</button>}
+          <ResponsibleField key={stage.responsible_id ?? 'none'} users={users} value={stage.responsible_id ?? ''}
+            busy={busy} onSave={onAssign}/>
           <small>Исполнители · {ids.length}</small>
           {ids.length ? ids.map(person) : <button className="st-reset" onClick={() => setOpen(true)}>Добавить исполнителей</button>}
         </div>

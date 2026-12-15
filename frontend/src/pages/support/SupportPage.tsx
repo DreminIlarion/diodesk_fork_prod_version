@@ -27,7 +27,7 @@ export default function SupportPage() {
       {createdTicket ? (
         <div
           className="
-            rounded-2xl border border-[var(--border-color)]
+            desk-surface rounded-2xl border border-[var(--border-color)]
             bg-[var(--bg-secondary)]
             p-8 text-center sm:p-12
           "
@@ -119,7 +119,7 @@ export default function SupportPage() {
 
             {/* How it works */}
 
-            <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-5">
+            <div className="desk-surface rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-5">
 
               <div className="mb-3 flex items-center gap-2.5">
                 <MessageSquare className="h-5 w-5 text-amber-500" />
@@ -139,7 +139,7 @@ export default function SupportPage() {
 
             {/* Email */}
 
-            <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-5">
+            <div className="desk-surface rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)] p-5">
 
               <div className="mb-3 flex items-center gap-2.5">
                 <Mail className="h-5 w-5 text-amber-500" />

@@ -12,9 +12,9 @@ import type {
   TicketListItem,
   SimpleUser,
 } from '@/entities/types';
-import { type TabType, type ProjectMember, type UserOption, type RoleValue, type UserDisplay } from './types';
-import { isUserActive, getUserName } from '../lib/helpers';
-import { PROJECT_STATUS_LABELS } from './config';
+import { type TabType, type ProjectMember, type UserDisplay } from './types';
+import { getUserName } from '../lib/helpers';
+import { PROJECT_STATUS_LABELS, PROJECT_ROLES } from './config';
 
 export function useProjectDetailModel() {
   const { id } = useParams<{ id: string }>();
@@ -45,12 +45,15 @@ export function useProjectDetailModel() {
   const [changingStatus, setChangingStatus] = useState(false);
 
   const [showAddModal, setShowAddModal] = useState(false);
-  const [availableUsers, setAvailableUsers] = useState<UserOption[]>([]);
-  const [loadingAvailable, setLoadingAvailable] = useState(false);
-  const [selectedUsers, setSelectedUsers] = useState<Map<string, UserOption>>(new Map());
-  const [selectedRoles, setSelectedRoles] = useState<RoleValue[]>(['contributor']);
-  const [searchUser, setSearchUser] = useState('');
-  const [addingMembers, setAddingMembers] = useState(false);
+  const [memberError, setMemberError] = useState(false);
+  const ownRoles = members.find(member => member.user_id === user?.id)?.roles ?? [];
+  const admin = user?.roles?.includes('admin');
+  const manageMembers = admin || ownRoles.some(role => role === 'owner' || role === 'manager');
+  const assignableRoles = PROJECT_ROLES.filter(({value}) => value !== 'owner' && (
+    manageMembers ||
+    (ownRoles.includes('contributor') && ['viewer','customer','contributor'].includes(value)) ||
+    (ownRoles.includes('customer_manager') && ['customer','customer_manager'].includes(value))
+  ));
 
   const statusMenuRef = useRef<HTMLDivElement>(null);
 
@@ -115,6 +118,7 @@ export function useProjectDetailModel() {
     if (!id) return;
 
     setLoadingMembers(true);
+    setMemberError(false);
 
     try {
       const memberships = await projectsApi.getMembers(id);
@@ -136,16 +140,20 @@ export function useProjectDetailModel() {
         userMap.set(item.id, item);
       });
 
-      const result: ProjectMember[] = (memberships ?? []).map((member: any) => ({
-        user_id: member.user_id,
-        project_role: member.roles?.[0] || member.project_role || 'contributor',
-        user: userMap.get(member.user_id) ?? (member.user as UserOption | null) ?? null,
-      }));
-
+      const result: ProjectMember[] = (memberships ?? []).filter(m => m.is_active !== false).map(member => {
+        const roles = member.project_roles;
+        return {
+          user_id: member.user_id,
+          roles,
+          project_role: PROJECT_ROLES.find(role => roles.includes(role.value))?.value ?? 'contributor',
+          user: userMap.get(member.user_id) ?? null,
+        };
+      });
       setMembers(result);
     } catch (error) {
       console.error('Failed to load project members:', error);
       setMembers([]);
+      setMemberError(true);
     } finally {
       setLoadingMembers(false);
     }
@@ -203,63 +211,7 @@ export function useProjectDetailModel() {
   }, [statusMenuOpen]);
 
   /* ═══════════════════════════════════════════════════════════
-     AVAILABLE USERS
-  ═══════════════════════════════════════════════════════════ */
-
-  const loadAvailableUsers = useCallback(async () => {
-    setLoadingAvailable(true);
-
-    try {
-      const existingIds = new Set(members.map((member) => member.user_id));
-      const allUsers: UserOption[] = [];
-      const seen = new Set<string>();
-
-      if (project?.counterparty_id) {
-        try {
-          const customersResponse = await collectPages((page, size) => usersApi.getCustomers(project.counterparty_id, page, size));
-
-          customersResponse.items.forEach((item) => {
-            if (isUserActive(item) && !existingIds.has(item.id) && !seen.has(item.id)) {
-              allUsers.push(item);
-              seen.add(item.id);
-            }
-          });
-        } catch (error) {
-          console.error('Failed to load customers:', error);
-        }
-      }
-
-      const usersResponse = await usersApi.directory();
-
-      usersResponse.items.forEach((item) => {
-        if (isUserActive(item) && !existingIds.has(item.id) && !seen.has(item.id)) {
-          allUsers.push(item);
-          seen.add(item.id);
-        }
-      });
-
-      setAvailableUsers(allUsers);
-    } catch (error) {
-      console.error('Failed to load available users:', error);
-
-      toast({
-        title: 'Ошибка',
-        description: 'Не удалось загрузить пользователей',
-        variant: 'destructive',
-      });
-    } finally {
-      setLoadingAvailable(false);
-    }
-  }, [members, project?.counterparty_id, toast]);
-
-  useEffect(() => {
-    if (showAddModal) {
-      void loadAvailableUsers();
-    }
-  }, [showAddModal, loadAvailableUsers]);
-
-  /* ═══════════════════════════════════════════════════════════
-     ACTIONS
+     PROJECT ACTIONS
   ═══════════════════════════════════════════════════════════ */
 
   const handleChangeStatus = async (next: Project['status']) => {
@@ -310,60 +262,6 @@ export function useProjectDetailModel() {
     }
   };
 
-  const handleAddMembers = async () => {
-    if (!id || !selectedUsers.size || !selectedRoles.length) return;
-
-    setAddingMembers(true);
-
-    try {
-      for (const selectedUser of selectedUsers.values()) {
-        await projectsApi.addMember(id, selectedUser.id, selectedRoles);
-      }
-
-      toast({
-        variant: 'success',
-        title: 'Участники добавлены',
-        description: `Добавлено: ${selectedUsers.size}`,
-      });
-
-      setShowAddModal(false);
-      setSelectedUsers(new Map());
-      setSelectedRoles(['contributor']);
-      setSearchUser('');
-
-      await loadMembers();
-    } catch (error: any) {
-      toast({
-        title: 'Ошибка',
-        description:
-          typeof error?.response?.data?.detail === 'string'
-            ? error.response.data.detail
-            : 'Не удалось добавить участников',
-        variant: 'destructive',
-      });
-    } finally {
-      setAddingMembers(false);
-    }
-  };
-
-  const toggleUser = (selectedUser: UserOption) => {
-    setSelectedUsers((previous) => {
-      const next = new Map(previous);
-
-      if (next.has(selectedUser.id)) {
-        next.delete(selectedUser.id);
-      } else {
-        next.set(selectedUser.id, selectedUser);
-      }
-
-      return next;
-    });
-  };
-
-  /* ═══════════════════════════════════════════════════════════
-     DISPLAY HELPERS
-  ═══════════════════════════════════════════════════════════ */
-
   const resolveDisplay = (member: ProjectMember): UserDisplay => {
     if (member.user) {
       return {
@@ -392,7 +290,7 @@ export function useProjectDetailModel() {
     }
 
     return {
-      name: `ID: ${member.user_id.slice(0, 8)}`,
+      name: 'Имя скрыто',
       isMe: false,
     };
   };
@@ -440,14 +338,6 @@ export function useProjectDetailModel() {
     : null;
 
   const creatorDisplay = project ? resolveUserById(project.created_by) : null;
-
-  const filteredAvailable = availableUsers.filter((item) => {
-    const query = searchUser.trim().toLowerCase();
-
-    if (!query) return true;
-
-    return getUserName(item).toLowerCase().includes(query) || item.email?.toLowerCase().includes(query);
-  });
 
   const statusClass = (status: string) => {
     const map: Record<string, string> = {
@@ -514,15 +404,6 @@ export function useProjectDetailModel() {
     archiving,
     handleArchive,
     showAddModal,
-    addingMembers,
-    setSelectedRoles,
-    selectedRoles,
-    selectedUsers,
-    searchUser,
-    setSearchUser,
-    loadingAvailable,
-    filteredAvailable,
-    toggleUser,
-    handleAddMembers,
+    assignableRoles, manageMembers, memberError,
   };
 }

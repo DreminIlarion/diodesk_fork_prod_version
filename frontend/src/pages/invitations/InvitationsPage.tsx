@@ -1,3 +1,4 @@
+import { useLocation, useNavigate } from 'react-router-dom';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
 import { Mail, Send, History, Loader2, Trash2, ChevronLeft, ChevronRight, Building2,
   RefreshCcw, User } from 'lucide-react';
@@ -9,6 +10,8 @@ import { InvitationSidebar } from './ui/InvitationSidebar';
 // ─── Основной компонент ──────────────────────────────────────────────────────
 export default function InvitationsPage() {
   const model = useInvitationsModel();
+  const {state} = useLocation();
+  const navigate = useNavigate();
   const {
     activeTab, loadInvitations, totalItems, setActiveTab, counterparties,
     setStatusFilter, statusFilter, loading, filteredInvitations, formatDateTime,
@@ -22,16 +25,20 @@ export default function InvitationsPage() {
         {activeTab === 'history' && <button type="button" onClick={loadInvitations} title="Обновить" aria-label="Обновить"><RefreshCcw size={18}/></button>}
       </SectionHeader>
 
+      {typeof state?.fromProject === 'string' && <div className="desk-surface rounded-xl border border-[var(--border-color)] p-4">
+        <button type="button" className="font-semibold hover:underline" onClick={() => navigate(-1)}>← К участникам проекта «{state.fromProject}»</button>
+        <p className="mt-1 text-[var(--text-secondary)]">После регистрации вернитесь к участникам проекта и назначьте пользователю роль.</p>
+      </div>}
       {/* ── Tabs  */}
-      <div className="flex gap-2 border-b border-white/10">
+      <div className="inv-tabs flex gap-1 border-b border-[var(--border-color)]">
         {[
           { id: 'send' as const, label: 'Новое приглашение', icon: Send },
           { id: 'history' as const, label: 'История', icon: History, count: totalItems },
         ].map(tab => (
           <button
             key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`flex items-center gap-2 px-6 py-3.5 rounded-t-xl text-base font-medium transition-all ${activeTab === tab.id
+            aria-pressed={activeTab === tab.id} onClick={() => setActiveTab(tab.id)}
+            className={`flex items-center gap-2 px-2 sm:px-5 py-3.5 rounded-t-xl text-base font-medium transition-all ${activeTab === tab.id
               ? 'bg-[var(--accent)]/50 text-white border-b-2 border-red-500'
               : 'text-[var(--text-primary)]/50 hover:text-[var(--text-primary)]/70 hover:bg-[var(--hover-1)]'
               }`}
@@ -56,13 +63,13 @@ export default function InvitationsPage() {
 
           {/* ═══ Вкладка «История» ═══ */}
           {activeTab === 'history' && (
-            <div className="bg-[var(--hover-1)] backdrop-blur-sm rounded-xl border border-white/10 overflow-hidden">
+            <div className="desk-surface bg-[var(--hover-1)] backdrop-blur-sm rounded-xl border border-[var(--border-color)] overflow-hidden">
 
               {/* Шапка + фильтры */}
-              <div className="p-6 border-b border-white/10">
+              <div className="p-6 border-b border-[var(--border-color)]">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <h2 className="text-xl font-bold text-[var(--text-primary)]">История приглашений</h2>
-                  <div className="flex gap-1.5 bg-[var(--hover-1)] rounded-lg p-0.5">
+                  <div className="flex flex-wrap gap-1.5 bg-[var(--hover-1)] rounded-lg p-0.5">
                     {[
                       { id: 'all' as const, label: 'Все' },
                       { id: 'pending' as const, label: 'Ожидает' },
@@ -73,7 +80,7 @@ export default function InvitationsPage() {
                         key={f.id}
                         onClick={() => setStatusFilter(f.id)}
                         className={`px-3 py-1.5 rounded-md text-l font-medium transition-colors ${statusFilter === f.id
-                          ? 'bg-[var(--accent)]/60 text-white'
+                          ? 'bg-[var(--accent)] text-white'
                           : 'text-[var(--text-primary)]/40 hover:text-[var(--text-primary)]/60'
                           }`}
                       >
@@ -97,7 +104,7 @@ export default function InvitationsPage() {
                   </p>
                 </div>
               ) : (
-                <div className="divide-y divide-white/[0.04]">
+                <div className="divide-y divide-[var(--border-color)]">
                   {filteredInvitations.map(inv => {
                     const status = getInvitationStatus(inv);
                     const roleMeta = getRoleMeta(inv.granted_roles?.[0] || inv.assigned_role);
@@ -162,7 +169,7 @@ export default function InvitationsPage() {
 
               {/* Пагинация */}
               {totalPages > 1 && (
-                <div className="px-6 py-4 border-t border-white/10 flex items-center justify-between">
+                <div className="px-6 py-4 border-t border-[var(--border-color)] flex items-center justify-between">
                   <span className="text-l text-[var(--text-primary)]/40">
                     Страница {page} из {totalPages}
                   </span>

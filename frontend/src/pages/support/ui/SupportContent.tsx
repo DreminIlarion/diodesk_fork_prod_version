@@ -18,7 +18,7 @@ export function SupportContent({ model }: { model: ReturnType<typeof useSupportM
     <form
       onSubmit={handleSubmit}
       className="
-        overflow-hidden rounded-2xl
+        desk-surface overflow-hidden rounded-2xl
         border border-[var(--border-color)]
         bg-[var(--bg-secondary)]
       "

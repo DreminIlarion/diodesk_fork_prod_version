@@ -1,3 +1,5 @@
+import { canCreateSubtask } from './lib/taskHierarchy';
+import { ActionButton } from '@/shared/ui/ActionButton';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { TaskKanbanContext } from '@/entities/types';
 import { useTaskPage } from './model/useTaskPage';
@@ -45,8 +47,15 @@ function EditorScreen({ taskId }: { taskId?: string }) {
   }
 
   return (
-    <TaskPageFrame {...boardState} number={task?.number} error={error} loading={!!sourceId && !task} onRetry={refresh}>
-      <TaskEditor
+    <TaskPageFrame {...boardState} number={task?.number} error={error} loading={!!sourceId && !task} onRetry={refresh}
+      backAction={state?.origin === 'ticket' ? { label: 'Заявки', onClick: cancel } : undefined}>
+      {!taskId && task && !canCreateSubtask(task) ? (
+        <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-4">
+          <h1 className="text-xl font-semibold">Нельзя добавить подзадачу</h1>
+          <p>Родительская задача «{task.title}» {task.status === 'done' ? 'выполнена' : 'отменена'}.</p>
+          <ActionButton onClick={cancel}>Вернуться</ActionButton>
+        </section>
+      ) : <TaskEditor
         mode={taskId ? 'edit' : 'create'}
         task={taskId ? task : null}
         parentTask={taskId ? null : task}
@@ -57,7 +66,7 @@ function EditorScreen({ taskId }: { taskId?: string }) {
         onRefresh={refresh}
         onCancel={cancel}
         onSaved={showTask}
-      />
+      />}
     </TaskPageFrame>
   );
 }

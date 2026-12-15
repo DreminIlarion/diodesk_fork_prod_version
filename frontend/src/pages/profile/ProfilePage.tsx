@@ -136,7 +136,7 @@ function ProfileSection({
   return (
     <section
       className="
-        rounded-2xl
+        desk-surface rounded-2xl
         border border-[var(--border-color)]
         bg-[var(--hover-1)]
         overflow-hidden
@@ -316,7 +316,7 @@ export default function ProfilePage() {
       ========================================================= */}
       <section
         className="
-          rounded-2xl
+          desk-surface rounded-2xl
           border border-[var(--border-color)]
           bg-[var(--hover-1)]
           p-6 sm:p-8
@@ -549,7 +549,7 @@ export default function ProfilePage() {
               className="
                 group
                 flex items-center justify-between gap-4
-                rounded-2xl
+                desk-surface rounded-2xl
                 border border-[var(--border-color)]
                 bg-[var(--hover-1)]
                 p-5

@@ -26,8 +26,15 @@ export default function ProjectStagesPage() {
     loading, projectId, project, navigate, screen, view, goCreate, setView, stages,
     users, goDetail, moveStage, selectedStage, editing, busy, updateStage, setEditing,
     user, goList, setDeletingStage, changeStatus, setAssignees, createStage,
-    deletingStage, deleteStage
+    deletingStage, deleteStage, assignResponsible, pendingDetails, setPendingDetails
   } = useProjectStagesModel();
+
+  const draft = pendingDetails?.id === selectedStage?.id ? pendingDetails : null;
+  const showEditor = editing || !!draft;
+  function closeEditor() {
+    setPendingDetails(null);
+    setEditing(false);
+  }
 
   /* LOADING */
   if (loading) return <LoadingState />;
@@ -64,8 +71,8 @@ export default function ProjectStagesPage() {
         </header>
       ) : (
         <nav className="st-path">
-          <button disabled={busy} onClick={() => editing ? setEditing(false) : fromTask && selectedStage ? navigate(-1) : goList()}>
-            <ArrowLeft size={18}/>{editing ? 'К этапу' : fromTask && selectedStage ? 'К задаче' : 'Все этапы'}
+          <button disabled={busy} onClick={() => showEditor ? closeEditor() : fromTask && selectedStage ? navigate(-1) : goList()}>
+            <ArrowLeft size={18}/>{showEditor ? 'К этапу' : fromTask && selectedStage ? 'К задаче' : 'Все этапы'}
           </button>
           <span>/</span>
           <Link to={`/projects/${projectId}`} state={{fromStages: screen.type, stageView: view}}>{project.name}</Link>
@@ -113,20 +120,22 @@ export default function ProjectStagesPage() {
         {screen.type === 'detail' && selectedStage && (
           <motion.div key={`detail-${selectedStage.id}`} initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}>
-            {editing ? (
+            {showEditor ? (
               <StageFormView
-                stage={selectedStage}
+                stage={draft ?? selectedStage}
+                partialSave={!!draft}
                 nextOrder={selectedStage.execution_order}
                 users={users}
                 saving={busy}
                 onSave={updateStage}
-                onCancel={() => setEditing(false)}
+                onCancel={closeEditor}
               />
             ) : (
               <StageDetail
                 stage={selectedStage}
                 users={users}
-                currentUserId={user?.user_id}
+                currentUserId={user?.id}
+                onAssign={assignResponsible}
 
                 busy={busy}
                 projectId={projectId}

@@ -16,7 +16,7 @@
   min-height: var(--field-height);
   border: 1px solid var(--field-edge);
   border-radius: var(--field-radius);
-  background-color: var(--hover-1);
+  background-color: var(--field-bg,var(--hover-1));
   color: var(--text-primary);
   font-family: inherit;
   font-size: 16px;
@@ -36,7 +36,7 @@
   &:where(textarea) { min-height: 84px; }
   &::placeholder { color: var(--text-muted); opacity: 1; }
   &:not(:disabled, [aria-disabled=true]):hover {
-    background-color: var(--hover-2);
+    background-color: var(--field-hover,var(--hover-2));
     border-color: color-mix(in srgb, var(--text-primary) 32%, transparent);
   }
   &[data-active=true] {
@@ -44,9 +44,9 @@
     border-color: color-mix(in srgb, var(--accent-light) 45%, transparent);
   }
   &:is(:focus, :focus-within, [aria-expanded=true]) {
-    background-color: var(--hover-2);
+    background-color: var(--field-bg,var(--hover-2));
     border-color: var(--field-focus);
-    box-shadow: 0 0 0 3px var(--hover-2);
+    box-shadow: 0 0 0 3px var(--field-ring,var(--hover-2));
     outline: none;
   }
   &:not(select):is(:focus, :focus-within, [aria-expanded=true]) { background-size: 100% 1px; }
@@ -210,4 +210,12 @@ select option { background: var(--bg-card); color: var(--text-primary); }
 @media (prefers-reduced-motion: reduce) {
   :root { --field-motion: 0s linear; }
   [data-menu]:not([data-state=closed]), [data-filter-panel], .desk-filter-tag { animation: none; }
+}
+
+:root[data-theme="light"] {
+  --field-edge:#bec0c8;
+  --field-bg:#fff;
+  --field-hover:#fcfcfd;
+  --field-focus:var(--accent);
+  --field-ring:#b51d3317;
 }

@@ -1,68 +1,19 @@
 import { FilterTag } from '@/shared/ui/FilterTag';
 import { FilterDropdown, type DropdownOption as FilterOption } from '@/shared/ui/FilterDropdown';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
-import { useCallback, useEffect, useState, useMemo } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import {
-  Loader2, Plus, RefreshCcw, Search, Package,
-  ChevronLeft, ChevronRight, Globe, Server, Smartphone,
-  Monitor, Cpu, Code, HelpCircle, X, Building2, Tag,
+  LayoutGrid, List, Plus, RefreshCcw, Search, Package,
+  ChevronLeft, ChevronRight, X,
   Filter,
 } from 'lucide-react';
 import { productsApi } from '@/entities/api/client';
 import { useNavigate } from 'react-router-dom';
 import { ActionButton } from '@/shared/ui/ActionButton';
 
-// ─── Constants ────
-
-const CATEGORIES = [
-  { value: 'ERP', label: 'ERP', icon: Server, color: 'text-[var(--warning)]', bg: 'bg-orange-500/10' },
-  { value: 'WEB', label: 'Web', icon: Globe, color: 'text-[var(--info)]', bg: 'bg-blue-500/10' },
-  { value: 'MOBILE', label: 'Mobile', icon: Smartphone, color: 'text-[var(--success)]', bg: 'bg-[var(--success)]/8' },
-  { value: 'API', label: 'API', icon: Code, color: 'text-violet-400', bg: 'bg-violet-500/10' },
-  { value: 'DESKTOP', label: 'Desktop', icon: Monitor, color: 'text-[var(--info)]', bg: 'bg-cyan-500/10' },
-  { value: 'HARDWARE', label: 'Hardware', icon: Cpu, color: 'text-amber-400', bg: 'bg-amber-500/10' },
-  { value: 'OTHER', label: 'Прочее', icon: HelpCircle, color: 'text-[var(--text-primary)]/50', bg: 'bg-[var(--hover-2)]' },
-] as const;
-
-const STATUSES = [
-  { value: 'active', label: 'Активный', dot: 'bg-emerald-400', color: 'text-[var(--success)]' },
-  { value: 'beta', label: 'Бета', dot: 'bg-blue-400', color: 'text-[var(--info)]' },
-  { value: 'deprecated', label: 'Устаревший', dot: 'bg-[var(--hover-1)]', color: 'text-[var(--text-primary)]/40' },
-] as const;
-
-const catMeta = (v: string) => CATEGORIES.find(c => c.value === v);
-const statusMeta = (v: string) => STATUSES.find(s => s.value === v);
-const statusLabel = (v: string) => statusMeta(v)?.label ?? v;
-const statusDot = (s: string) => statusMeta(s)?.dot ?? 'bg-[var(--hover-1)]';
-
-const ATTRIBUTE_LABELS: Record<string, string> = {
-  license_type: 'Лицензия', environment: 'Среда', db_connection_ref: 'Подключение к БД',
-  modules_enabled: 'Модули', max_concurrent_users: 'Макс. пользователей',
-  integration_points: 'Интеграции', backup_policy_ref: 'Политика бэкапов',
-  base_url: 'URL', admin_url: 'Админ-панель', hosting_provider: 'Хостинг',
-  tech_stack: 'Стек', ssl_expiry_date: 'SSL до', cdn_enabled: 'CDN',
-  cms_or_platform: 'Платформа', platform: 'Платформа', app_store_url: 'App Store',
-  google_play_url: 'Google Play', min_os_version: 'Мин. ОС', sdk_framework: 'Фреймворк',
-  push_provider: 'Push', backend_api_version: 'API версия', swagger_url: 'Swagger',
-  auth_method: 'Авторизация', rate_limit: 'Rate Limit', versioning_strategy: 'Версионирование',
-  webhook_endpoints: 'Webhooks', health_check_url: 'Health Check', data_format: 'Формат',
-  os_compatibility: 'ОС', architecture: 'Архитектура', default_install_path: 'Путь установки',
-  runtime_dependencies: 'Зависимости', auto_update_enabled: 'Автообновление',
-  distribution_method: 'Дистрибуция', model_sku: 'Модель', firmware_version: 'Прошивка',
-  network_config: 'Сеть', physical_location: 'Расположение', warranty_expiry: 'Гарантия до',
-  maintenance_contract_ref: 'Договор ТО', monitoring_agent: 'Мониторинг',
-  serial_prefix_pattern: 'Серийный №', notes: 'Заметки', support_group: 'Поддержка',
-};
-
-const getAttrLabel = (k: string) => ATTRIBUTE_LABELS[k] || k.replace(/_/g, ' ');
-const formatAttrValue = (v: any): string => {
-  if (v === true) return 'Да';
-  if (v === false) return 'Нет';
-  if (Array.isArray(v)) return v.join(', ');
-  return String(v);
-};
-
-// ─── Filter Dropdown ───
+import { ProductCard, type Product } from '@/entities/product/ProductCard';
+import { CATEGORIES, STATUSES, catMeta, statusMeta } from '@/entities/product/presentation';
+import { ProductModal } from './ProductModal';
 
 // ─── Active Filters ────
 
@@ -105,286 +56,57 @@ function ActiveFilters({
   );
 }
 
-// ─── Product Row ──
-
-const ProductRow = ({ product, onClick }: { product: any; onClick: () => void }) => {
-  const cat = catMeta(product.category);
-  const Icon = cat?.icon || Package;
-  const sInfo = statusMeta(product.status);
-
-  const truncate = (text: string, max = 60) =>
-    text.length <= max ? text : text.slice(0, max) + '...';
-
-  return (
-    <button
-      onClick={onClick}
-      className="w-full flex items-center gap-4 px-5 py-4 text-left rounded-xl
-                 hover:bg-[var(--hover-1)] active:bg-[var(--hover-2)] transition-colors duration-100 group"
-    >
-      <div className={`flex-shrink-0 w-10 h-10 rounded-xl ${cat?.bg || 'bg-[var(--hover-2)]'}
-                      flex items-center justify-center ${cat?.color || 'text-[var(--text-primary)]/40'}
-                      group-hover:scale-105 transition-transform`}
-      >
-        <Icon size={18} />
-      </div>
-
-      <div className="flex-1 min-w-0">
-        <span
-          className="block text-base text-[var(--text-primary)] font-medium whitespace-normal break-words leading-snug"
-          style={{ overflowWrap: 'anywhere' }}
-        >
-          {product.display_name || product.name}
-        </span>
-
-        {product.description && (
-          <p className="text-base text-[var(--text-primary)]/40 mt-0.5 leading-snug">
-            {truncate(product.description)}
-          </p>
-        )}
-      </div>
-
-      <div className="flex items-center gap-5 flex-shrink-0">
-        <span className="text-base text-[var(--text-primary)]/50 hidden md:block w-[110px] truncate text-right">
-          {product.vendor}
-        </span>
-        <span className="text-base text-[var(--text-primary)]/40 hidden lg:block w-[70px] text-right font-mono">
-          {product.version ? `v${product.version}` : '—'}
-        </span>
-        <span className={`text-base px-2.5 py-1 rounded-lg ${cat?.bg || 'bg-[var(--hover-2)]'} ${cat?.color || 'text-[var(--text-primary)]/50'} hidden sm:block w-[90px] text-center`}>
-          {cat?.label || product.category}
-        </span>
-        <div className="flex items-center gap-2 w-[100px] justify-end">
-          <div className={`w-2 h-2 rounded-full ${statusDot(product.status)}`} />
-          <span className={`text-base ${sInfo?.color || 'text-[var(--text-primary)]/40'}`}>
-            {statusLabel(product.status)}
-          </span>
-        </div>
-      </div>
-    </button>
-  );
-};
-
-// ─── Product Modal ──
-
-const ProductModal = ({ product, onClose }: { product: any; onClose: () => void }) => {
-  const cat = catMeta(product.category);
-  const Icon = cat?.icon || Package;
-  const sInfo = statusMeta(product.status);
-  const productTitle = product.display_name || product.name || 'Без названия';
-
-  const attrEntries = Object.entries(product.attributes || {}).filter(
-    ([, v]) => v !== null && v !== '' && !(Array.isArray(v) && (v as any[]).length === 0)
-  );
-
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-
-    document.addEventListener('keydown', handleKeyDown);
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [onClose]);
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-8">
-      <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-        onClick={onClose}
-        aria-hidden="true"
-      />
-
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="product-modal-title"
-        className="relative w-full max-w-2xl max-h-[90vh] sm:max-h-[85vh] flex flex-col
-                   bg-[var(--bg-card)] border border-[var(--border-color)] rounded-2xl overflow-hidden"
-        style={{ boxShadow: 'var(--shadow-lg)' }}
-      >
-        <div className="flex items-start justify-between gap-3 px-4 py-4 sm:px-6 sm:py-5 border-b border-[var(--border-color)] flex-shrink-0 bg-[var(--hover-1)]">
-          <div className="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
-            <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl ${cat?.bg || 'bg-[var(--hover-2)]'} flex items-center justify-center ${cat?.color || 'text-[var(--text-primary)]/40'} flex-shrink-0`}>
-              <Icon size={22} />
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <h2
-                id="product-modal-title"
-                className="text-lg sm:text-xl font-bold text-[var(--text-primary)] whitespace-normal break-words leading-snug"
-                style={{ overflowWrap: 'anywhere' }}
-              >
-                {productTitle}
-              </h2>
-              <p
-                className="text-base text-[var(--text-primary)]/50 whitespace-normal break-words"
-                style={{ overflowWrap: 'anywhere' }}
-              >
-                {product.vendor}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Закрыть"
-            className="p-2.5 rounded-xl hover:bg-[var(--hover-2)] text-[var(--text-primary)]/40 hover:text-[var(--text-primary)] transition-colors flex-shrink-0"
-          >
-            <X size={20} />
-          </button>
-        </div>
-
-        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5 sm:space-y-6">
-          <div className="flex flex-wrap gap-2.5">
-            <div className="flex items-start gap-2 min-w-0 max-w-full px-3 py-2 rounded-xl bg-[var(--hover-1)] text-base text-[var(--text-primary)]/60 border border-[var(--border-color)]">
-              <Building2 size={16} className="text-[var(--text-primary)]/40 flex-shrink-0 mt-0.5" />
-              <span
-                className="min-w-0 whitespace-normal break-words"
-                style={{ overflowWrap: 'anywhere' }}
-              >
-                {product.vendor}
-              </span>
-            </div>
-
-            {product.version && (
-              <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--hover-1)] text-base text-[var(--text-primary)]/60 border border-[var(--border-color)] font-mono break-all">
-                <Tag size={16} className="text-[var(--text-primary)]/40 flex-shrink-0" />
-                v{product.version}
-              </div>
-            )}
-
-            <div className={`flex items-center gap-2 min-w-0 max-w-full px-3 py-2 rounded-xl ${cat?.bg || 'bg-[var(--hover-1)]'} text-base ${cat?.color || 'text-[var(--text-primary)]/60'} border border-[var(--border-color)]`}>
-              {cat && <cat.icon size={16} className="flex-shrink-0" />}
-              <span
-                className="min-w-0 whitespace-normal break-words"
-                style={{ overflowWrap: 'anywhere' }}
-              >
-                {cat?.label || product.category}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--hover-1)] text-base border border-[var(--border-color)]">
-              <div className={`w-2.5 h-2.5 rounded-full ${statusDot(product.status)}`} />
-              <span className={sInfo?.color || 'text-[var(--text-primary)]/50'}>
-                {statusLabel(product.status)}
-              </span>
-            </div>
-          </div>
-
-          {product.description && (
-            <div>
-              <div className="text-xs uppercase tracking-widest text-[var(--text-primary)]/40 mb-3 font-semibold">
-                Описание
-              </div>
-              <p
-                className="text-base text-[var(--text-primary)]/70 leading-relaxed whitespace-pre-wrap break-words"
-                style={{ overflowWrap: 'anywhere' }}
-              >
-                {product.description}
-              </p>
-            </div>
-          )}
-
-          {attrEntries.length > 0 && (
-            <div>
-              <div className="text-xs uppercase tracking-widest text-[var(--text-primary)]/40 mb-3 font-semibold">
-                Характеристики
-              </div>
-
-              <div className="rounded-xl border border-[var(--border-color)] divide-y divide-[var(--border-color)] bg-[var(--hover-1)]">
-                {attrEntries.map(([key, value]) => (
-                  <div
-                    key={key}
-                    className="grid grid-cols-1 sm:grid-cols-[150px_minmax(0,1fr)] gap-1 sm:gap-4 px-4 sm:px-5 py-3.5"
-                  >
-                    <span
-                      className="text-base text-[var(--text-primary)]/40 pt-0.5 break-words"
-                      style={{ overflowWrap: 'anywhere' }}
-                    >
-                      {getAttrLabel(key)}
-                    </span>
-                    <span
-                      className="text-base text-[var(--text-primary)]/80 min-w-0 whitespace-pre-wrap break-words"
-                      style={{ overflowWrap: 'anywhere' }}
-                    >
-                      {formatAttrValue(value)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {!product.description && attrEntries.length === 0 && (
-            <div className="text-center py-12 text-[var(--text-primary)]/40 text-base">
-              Нет дополнительной информации
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-};
-
 // ─── Main ─────────
 
 export default function ProductsPage() {
   const navigate = useNavigate();
 
-  const [products, setProducts] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [view, setView] = useState(() => localStorage.getItem('desk.products.view') === 'list' ? 'list' : 'grid');
+  const [count, setCount] = useState<number>();
+  const request = useRef(0);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-const [searchQuery, setSearchQuery] = useState('');
-const [debouncedSearch, setDebouncedSearch] = useState('');
-const [filterCategory, setFilterCategory] = useState('');
-const [filterStatus, setFilterStatus] = useState('');
-const [selectedProduct, setSelectedProduct] = useState<any | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [filterCategory, setFilterCategory] = useState('');
+  const [filterStatus, setFilterStatus] = useState('');
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   const loadProducts = useCallback(async () => {
-  setLoading(true);
-  setError(null);
+    const id = ++request.current;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await productsApi.getProducts({
+        page, size: 30,
+        category: filterCategory || undefined,
+        status: filterStatus || undefined,
+        query: debouncedSearch || undefined,
+      });
+      if (id !== request.current) return;
+      setProducts(res.items);
+      setTotalPages(res.total_pages);
+      setCount(res.total_items);
+    } catch {
+      if (id === request.current) setError('Не удалось загрузить продукты');
+    } finally {
+      if (id === request.current) setLoading(false);
+    }
+  }, [page, filterCategory, filterStatus, debouncedSearch]);
 
-  try {
-    const res = await productsApi.getProducts({
-      page,
-      size: 30,
-      category: filterCategory || undefined,
-      status: filterStatus || undefined,
-      query: debouncedSearch || undefined,
-    });
+  useEffect(() => {
+    if (debouncedSearch === searchQuery.trim()) return;
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery, debouncedSearch]);
 
-    setProducts(res.items);
-    setTotalPages(res.total_pages);
-  } catch {
-    setError('Не удалось загрузить продукты');
-  } finally {
-    setLoading(false);
-  }
-}, [page, filterCategory, filterStatus, debouncedSearch]);
-
-useEffect(() => {
-  const timer = setTimeout(() => setDebouncedSearch(searchQuery), 400);
-  return () => clearTimeout(timer);
-}, [searchQuery]);
-
-useEffect(() => {
-  setPage(1);
-}, [debouncedSearch, filterCategory, filterStatus]);
-
-useEffect(() => {
-  loadProducts();
-}, [loadProducts]);
-
-const filteredProducts = products;
+  useEffect(() => { loadProducts(); }, [loadProducts]);
 
   const categoryOptions: FilterOption[] = CATEGORIES.map(c => ({
     value: c.value,
@@ -399,9 +121,9 @@ const filteredProducts = products;
   }));
 
   return (
-    <div className="desk-section">
-      <SectionHeader title="Продукты" subtitle="Справочник ПО и оборудования">
-        <button type="button" onClick={loadProducts} title="Обновить" aria-label="Обновить"><RefreshCcw size={18}/></button>
+    <div className="desk-section product-catalog">
+      <SectionHeader title="Продукты" count={error ? undefined : count} subtitle="Справочник ПО и оборудования">
+        <button type="button" onClick={loadProducts} title="Обновить" aria-label="Обновить"><RefreshCcw size={18} className={loading ? "animate-spin" : ""}/></button>
         <ActionButton onClick={() => navigate('/products/new')}><Plus size={18}/>Добавить продукт</ActionButton>
       </SectionHeader>
 
@@ -414,10 +136,8 @@ const filteredProducts = products;
           />
           <input
             value={searchQuery}
-            onChange={e => {
-              setSearchQuery(e.target.value);
-              setPage(1);
-            }}
+            aria-label="Поиск продуктов"
+            onChange={e => setSearchQuery(e.target.value)}
             placeholder="Поиск по названию, вендору..."
             className="section-search"
           />
@@ -425,7 +145,7 @@ const filteredProducts = products;
           {searchQuery && (
             <button
               type="button"
-              onClick={() => setSearchQuery('')}
+              aria-label="Очистить поиск" onClick={() => setSearchQuery('')}
               className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-md
                          text-[var(--text-primary)]/40 hover:text-[var(--text-primary)]/60 hover:bg-[var(--hover-2)] transition-colors"
             >
@@ -455,6 +175,17 @@ const filteredProducts = products;
           placeholder="Статус"
           icon={<Filter size={16} />}
         />
+        <div className="catalog-views" role="group" aria-label="Вид продуктов">
+          {([['grid', 'Карточки', LayoutGrid], ['list', 'Список', List]] as const).map(([id, label, Icon]) => (
+            <button type="button" key={id} data-control data-active={view === id} aria-pressed={view === id}
+              onClick={() => {
+                setView(id);
+                localStorage.setItem('desk.products.view', id);
+              }}>
+              <Icon size={17}/>{label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* ── Активные фильтры ── */}
@@ -476,47 +207,40 @@ const filteredProducts = products;
         }}
       />
 
-      {/* ── Заголовок таблицы ── */}
-      <div className="flex items-center gap-4 px-5 py-2.5 text-xs text-[var(--text-secondary)] border-b border-[var(--border-color)] font-semibold"
-      >
-        <div className="w-10" />
-        <div className="flex-1">Название</div>
-        <div className="hidden md:block w-[110px] text-right">Вендор</div>
-        <div className="hidden lg:block w-[70px] text-right">Версия</div>
-        <div className="hidden sm:block w-[90px] text-center">Тип</div>
-        <div className="w-[100px] text-right">Статус</div>
-      </div>
-
-      {/* ── Список ── */}
       {loading ? (
-        <div className="flex justify-center py-24">
-          <Loader2 size={24} className="animate-spin text-[var(--accent)]/50" />
+        <div className="catalog-items" data-view={view} role="status" aria-label="Загрузка продуктов">
+          {Array.from({ length: 6 }, (_, index) => <div key={index} className="catalog-item catalog-loading" />)}
         </div>
       ) : error ? (
-        <div className="px-5 py-10 text-base text-[var(--accent)]">
-          {error}
+        <div role="alert" className="catalog-empty">{error}
+          <button data-control onClick={loadProducts}>Повторить</button>
         </div>
-      ) : filteredProducts.length === 0 ? (
-        <div className="flex flex-col items-center py-24 text-[var(--text-primary)]/40">
-          <Package size={40} className="mb-4 text-[var(--text-primary)]/15" />
-          <p className="text-base">
-            {searchQuery ? 'На текущей странице ничего не найдено' : 'Нет продуктов'}
-          </p>
+      ) : products.length === 0 ? (
+        <div role="status" className="catalog-empty">
+          <Package size={32}/>
+          {debouncedSearch || filterCategory || filterStatus ? (
+            <>
+              <strong>Продукты не найдены</strong>
+              <button data-control onClick={() => {
+                setSearchQuery('');
+                setDebouncedSearch('');
+                setFilterCategory('');
+                setFilterStatus('');
+                setPage(1);
+              }}>Сбросить поиск и фильтры</button>
+            </>
+          ) : 'В каталоге пока нет продуктов'}
         </div>
       ) : (
-        <div className="divide-y divide-[var(--border-color)]">
-          {filteredProducts.map(product => (
-            <ProductRow
-              key={product.id}
-              product={product}
-              onClick={() => setSelectedProduct(product)}
-            />
+        <div className="catalog-items" data-view={view}>
+          {products.map(product => (
+            <ProductCard key={product.id} product={product} onClick={() => setSelectedProduct(product)} />
           ))}
         </div>
       )}
 
       {/* ── Пагинация ── */}
-      {totalPages > 1 && (
+      {!loading && !error && totalPages > 1 && (
         <div className="section-pagination flex items-center justify-center gap-2 pt-4 border-t border-[var(--border-color)]">
           <button
             onClick={() => setPage(p => Math.max(1, p - 1))}

@@ -14,7 +14,7 @@ export function SendInvitationForm({ model }: { model: ReturnType<typeof useInvi
   } = model;
 
   return (
-    <div className="bg-[var(--hover-1)] rounded-xl border border-[var(--border-color)]">
+    <div className="desk-surface bg-[var(--hover-1)] rounded-xl border border-[var(--border-color)]">
 
       {/* Header */}
       <div className="px-6 py-5 border-b border-[var(--border-color)]">

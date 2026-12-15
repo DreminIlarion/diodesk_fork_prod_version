@@ -12,7 +12,7 @@ export const Panel = ({
   return (
     <section
       className={[
-        'overflow-hidden rounded-2xl border border-[var(--border-color)] shadow-sm',
+        'desk-surface overflow-hidden rounded-2xl border border-[var(--border-color)] shadow-sm',
         className,
       ].join(' ')}
     >

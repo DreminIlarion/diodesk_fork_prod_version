@@ -1,0 +1,38 @@
+.np-page {
+  container-type:inline-size;
+  & .section-heading-title button { width:44px; display:grid; place-items:center; }
+}
+.np-form {
+  display:grid; grid-template-columns:minmax(0,1.8fr) minmax(310px,1fr); gap:20px;
+  & section { padding:22px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:16px; display:grid; align-content:start; gap:20px; min-width:0; grid-template-columns:minmax(0,1fr); }
+  & h2 { font-size:19px; font-weight:700; }
+  & label { font-size:15px; font-weight:600; min-width:0; }
+  & em, & small[data-invalid=true] { color:var(--accent-light); font-style:normal; }
+  & :is(input,textarea) { display:block; padding-inline:12px; margin-top:7px; width:100%; font-weight:400; }
+  & textarea { resize:vertical; }
+  & small { font-size:14px; display:block; color:var(--text-secondary); margin-top:5px; }
+  & .section-actions { grid-column:1/-1; justify-content:flex-end; }
+  & .desk-filter { width:100%; margin-top:14px; }
+  & .desk-filter-trigger { width:100%; }
+  & .desk-filter-trigger span { flex:1; text-align:left; }
+  & .np-company { padding-bottom:20px; border-bottom:1px solid var(--border-color); }
+  & .np-main { display:grid; gap:14px; grid-template-columns:minmax(0,1fr) minmax(160px,32%); }
+  & .np-key button, & [role=alert] button { display:inline-flex; align-items:center; gap:6px; font-weight:600; color:var(--accent-light); margin:6px 8px 0 0; font-size:14px; }
+}
+.np-identity {
+  display:flex; gap:12px; margin-top:14px; align-items:center; overflow-wrap:anywhere;
+  & svg { box-sizing:content-box; padding:11px; border-radius:12px; background:var(--hover-2); color:var(--text-secondary); flex:none; }
+}
+@container (max-width:860px) {
+  .np-form { grid-template-columns:minmax(0,1fr); gap:14px; }
+  .np-form section { padding:16px; gap:16px; }
+}
+@container (max-width:530px) {
+  .np-form .np-main { grid-template-columns:minmax(0,1fr); }
+  .np-form .section-actions { flex-wrap:nowrap; }
+}
+
+.np-owner { min-width:0; }
+.np-owner .desk-filter { min-width:0; max-width:100%; }
+.np-owner-error { color:var(--text-primary); background:var(--accent-soft,var(--hover-2)); padding:12px; border-radius:12px; }
+.np-form [inert] { opacity:.75; }

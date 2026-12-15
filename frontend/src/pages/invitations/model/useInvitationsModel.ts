@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom';
 import { collectPages } from '@/shared/lib/pagination';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { invitationsApi, counterpartiesApi } from '@/entities/api/client';
@@ -8,10 +9,12 @@ import { ROLES } from './config';
 export function useInvitationsModel() {
   const [activeTab, setActiveTab] = useState<'send' | 'history'>('send');
 
+  const {state} = useLocation();
+  const projectCounterparty = typeof state?.counterpartyId === 'string' ? state.counterpartyId : '';
   // Форма
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState<UserRole | ''>('');
-  const [counterpartyId, setCounterpartyId] = useState('');
+  const [role, setRole] = useState<UserRole | ''>(projectCounterparty ? 'customer' : '');
+  const [counterpartyId, setCounterpartyId] = useState(projectCounterparty);
   const [contactPersonId, setContactPersonId] = useState('');
 const [contactPersons, setContactPersons] = useState<InvitationContactPerson[]>([]);
 const [contactPersonsLoading, setContactPersonsLoading] = useState(false);

@@ -1,16 +1,17 @@
 import { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, Loader2, Package, Server, AlertCircle, RefreshCw, Save } from 'lucide-react';
+import { ArrowLeft, Loader2, Plus } from 'lucide-react';
 import { productsApi } from '@/entities/api/client';
 import { DynamicAttributesFields } from '@/features/product-attributes/DynamicAttributesFields';
 import { useToast } from '@/shared/ui/use-toast';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { type ProductForm, type ProductCategory } from './model/types';
 import { EMPTY_FORM, INPUT_CLASS, PRODUCT_CATEGORIES, PRODUCT_STATUSES, ATTRIBUTE_LABELS } from './model/config';
-import { getInitialAttributes, isAttributeFilled, cleanAttributes, getCategoryLabel,
-  getStatusLabel } from './lib/helpers';
-import { SectionHeader } from './ui/SectionHeader';
-import { FormField } from './ui/FormField';
+import { getInitialAttributes, isAttributeFilled, cleanAttributes } from './lib/helpers';
+import { ProductCard } from '@/entities/product/ProductCard';
+import { catMeta, statusMeta } from '@/entities/product/presentation';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/shared/ui/select';
+import './create-product.css';
 
 /* ═══════════════════════════════════════════════════════════════════
    MAIN PAGE
@@ -29,6 +30,7 @@ export default function CreateProductPage() {
   const [creating, setCreating] = useState(false);
 
   // Защита от устаревших ответов API
+  const drafts = useRef<Record<string, ProductForm["attributes"]>>({});
   const categoryRequestRef = useRef(0);
 
   /* ═══════════════════════════════════════════════════════════════
@@ -95,7 +97,7 @@ export default function CreateProductPage() {
 
           return {
             ...prev,
-            attributes: getInitialAttributes(response),
+            attributes: { ...getInitialAttributes(response), ...drafts.current[category] },
           };
         });
       } catch (error) {
@@ -146,7 +148,9 @@ export default function CreateProductPage() {
 
   const formValid = basicValid && attributesValid;
 
-  const canCreate = formValid && !creating;
+  const invalidUsers = form.attributes.max_concurrent_users != null &&
+    (!Number.isSafeInteger(form.attributes.max_concurrent_users) || form.attributes.max_concurrent_users < 0);
+  const canCreate = formValid && !creating && !invalidUsers;
 
   /* ═══════════════════════════════════════════════════════════════
      CREATE
@@ -202,522 +206,110 @@ export default function CreateProductPage() {
      RENDER
      ═══════════════════════════════════════════════════════════════ */
 
+  const missing = [
+    !form.name.trim() && 'Название',
+    !form.vendor.trim() && 'Вендор',
+    !form.category && 'Категория',
+    ...requiredAttributes.filter(key => !isAttributeFilled(form.attributes[key]))
+      .map(key => ATTRIBUTE_LABELS[key] || schema.schema.properties[key]?.title || key),
+  ].filter(Boolean);
+
   return (
-    <div className="w-full max-w-[1500px] mx-auto px-1 md:px-3 pb-16">
-
-      {/* =========================================================
-          PAGE HEADER
-      ========================================================= */}
-      <div className="flex items-center gap-4 mb-7">
-        <button
-          type="button"
-          onClick={() => navigate('/products')}
-          aria-label="Вернуться к продуктам"
-          className="
-            p-2.5
-            rounded-xl
-            border border-[var(--border-color)]
-            bg-[var(--hover-1)]
-            hover:bg-[var(--hover-2)]
-            text-[var(--text-primary)]/50
-            hover:text-[var(--text-primary)]
-            transition-colors
-          "
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
-
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-[var(--text-primary)]">
-            Новый продукт
-          </h1>
-
-          <p className="mt-1 text-sm text-[var(--text-primary)]/40">
-            Добавление продукта в каталог
-          </p>
+    <div className="desk-section product-editor">
+      <header className="section-heading">
+        <div className="section-heading-title">
+          <button data-control aria-label="К продуктам" onClick={() => navigate('/products')} disabled={creating}>
+            <ArrowLeft size={19}/>
+          </button>
+          <h1>Новый продукт</h1>
         </div>
-      </div>
-
-      {/* =========================================================
-          MAIN LAYOUT
-      ========================================================= */}
-      <div
-        className="
-          grid grid-cols-1
-          xl:grid-cols-[minmax(0,1fr)_320px]
-          gap-6
-          items-start
-        "
-      >
-        {/* =====================================================
-            LEFT CONTENT
-        ===================================================== */}
-        <div className="min-w-0 space-y-5">
-
-          {/* ===================================================
-              BASIC INFORMATION
-          =================================================== */}
-          <section
-            className="
-              rounded-2xl
-              border border-[var(--border-color)]
-              bg-[var(--hover-1)]
-              overflow-hidden
-            "
-          >
-            <SectionHeader
-              icon={Package}
-              title="Основная информация"
-              description="Общие сведения о продукте"
-            />
-
-            <div className="p-5 sm:p-6 space-y-6">
-
-              {/* NAME / VENDOR */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <FormField label="Название" required>
-                  <input
-                    type="text"
-                    value={form.name}
-                    onChange={e =>
-                      updateForm('name', e.target.value)
-                    }
-                    placeholder="Например: 1С Бухгалтерия"
-                    className={INPUT_CLASS}
-                  />
-                </FormField>
-
-                <FormField label="Производитель" required>
-                  <input
-                    type="text"
-                    value={form.vendor}
-                    onChange={e =>
-                      updateForm('vendor', e.target.value)
-                    }
-                    placeholder="Например: 1С"
-                    className={INPUT_CLASS}
-                  />
-                </FormField>
-              </div>
-
-              {/* CATEGORY */}
-              <FormField label="Категория" required>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  {PRODUCT_CATEGORIES.map(category => {
-                    const Icon = category.icon;
-                    const selected =
-                      form.category === category.value;
-
-                    return (
-                      <button
-                        key={category.value}
-                        type="button"
-                        onClick={() =>
-                          handleCategoryChange(category.value)
-                        }
-                        disabled={creating}
-                        aria-pressed={selected}
-                        className={`
-                          relative
-                          flex items-center gap-3
-                          min-h-[70px]
-                          px-4 py-3
-                          rounded-xl
-                          border
-                          text-left
-                          transition-all duration-150
-                          disabled:opacity-50
-
-                          ${
-                            selected
-                              ? 'border-[var(--accent)]/50 bg-[var(--accent)]/[0.06]'
-                              : 'border-[var(--border-color)] bg-[var(--bg-card)] hover:bg-[var(--hover-2)] hover:border-[var(--border-hover)]'
-                          }
-                        `}
-                      >
-                        <div
-                          className={`
-                            w-9 h-9
-                            rounded-lg
-                            flex items-center justify-center
-                            shrink-0
-
-                            ${
-                              selected
-                                ? 'bg-[var(--accent)]/10 text-[var(--accent)]'
-                                : 'bg-[var(--hover-2)] text-[var(--text-primary)]/40'
-                            }
-                          `}
-                        >
-                          <Icon className="w-5 h-5" />
-                        </div>
-
-                        <span className="flex-1 min-w-0 text-sm font-medium text-[var(--text-primary)]">
-                          {category.label}
-                        </span>
-
-                        {selected && (
-                          <Check className="w-4 h-4 text-[var(--accent)] shrink-0" />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </FormField>
-
-              {/* VERSION / STATUS */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <FormField label="Версия">
-                  <input
-                    type="text"
-                    value={form.version}
-                    onChange={e =>
-                      updateForm('version', e.target.value)
-                    }
-                    placeholder="Например: 3.0.1"
-                    className={INPUT_CLASS}
-                  />
-                </FormField>
-
-                <FormField label="Статус">
-                  <div className="grid grid-cols-3 gap-2">
-                    {PRODUCT_STATUSES.map(status => {
-                      const selected =
-                        form.status === status.value;
-
-                      return (
-                        <button
-                          key={status.value}
-                          type="button"
-                          onClick={() =>
-                            updateForm('status', status.value)
-                          }
-                          disabled={creating}
-                          aria-pressed={selected}
-                          className={`
-                            flex items-center justify-center gap-1.5
-                            min-h-[50px]
-                            px-2 py-3
-                            rounded-xl
-                            border
-                            text-sm font-medium
-                            transition-colors
-                            disabled:opacity-50
-
-                            ${
-                              selected
-                                ? 'border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--text-primary)]'
-                                : 'border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-primary)]/45 hover:bg-[var(--hover-2)] hover:text-[var(--text-primary)]'
-                            }
-                          `}
-                        >
-                          {selected && (
-                            <Check className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
-                          )}
-
-                          <span>{status.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </FormField>
-              </div>
-
-              {/* DESCRIPTION */}
-              <FormField label="Описание">
-                <textarea
-                  value={form.description}
-                  onChange={e =>
-                    updateForm('description', e.target.value)
-                  }
-                  placeholder="Краткое описание продукта..."
-                  rows={4}
-                  className={`${INPUT_CLASS} resize-none`}
-                />
-              </FormField>
+      </header>
+      <div className="product-layout">
+        <div className="product-fields">
+          <section className="desk-surface">
+            <h2>Основная информация</h2>
+            <div className="product-basics">
+              <label>Название <em>*</em>
+                <input required className={INPUT_CLASS} value={form.name} placeholder="Например, Бухгалтерия"
+                  onChange={e => updateForm('name', e.target.value)}/>
+              </label>
+              <label>Вендор <em>*</em>
+                <input required className={INPUT_CLASS} value={form.vendor} placeholder="Название компании"
+                  onChange={e => updateForm('vendor', e.target.value)}/>
+              </label>
             </div>
+            <div className="product-basics">
+              <div>
+                <label htmlFor="product-category">Категория <em>*</em></label>
+                <Select required value={form.category} onValueChange={value => {
+                  if (!value || value === form.category) return;
+                  if (form.category && schema) drafts.current[form.category] = form.attributes;
+                  handleCategoryChange(value as ProductCategory);
+                }}>
+                  <SelectTrigger id="product-category" aria-label="Категория"><SelectValue placeholder="Выберите категорию"/></SelectTrigger>
+                  <SelectContent>
+                    {PRODUCT_CATEGORIES.map(({ value, label, icon: Icon }) => (
+                      <SelectItem key={value} value={value}>
+                        <span className="flex items-center gap-2"><Icon size={17} className={catMeta(value)?.color}/>{label}</span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <label>Версия
+                <input className={INPUT_CLASS} value={form.version} placeholder="1.0.0"
+                  onChange={e => updateForm('version', e.target.value)}/>
+              </label>
+            </div>
+              <fieldset>
+                <legend>Статус</legend>
+                <div className="product-choices">
+                  {PRODUCT_STATUSES.map(({ value, label }) => (
+                    <button type="button" key={value} aria-pressed={form.status === value}
+                      onClick={() => updateForm('status', value)}>
+                      <span className={statusMeta(value)?.color}>●</span>{label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            <label>Описание
+              <textarea rows={3} className={INPUT_CLASS} value={form.description}
+                placeholder="Для чего нужен продукт и как его используют"
+                onChange={e => updateForm('description', e.target.value)}/>
+            </label>
           </section>
-
-          {/* ===================================================
-              DYNAMIC ATTRIBUTES
-          =================================================== */}
-          <section
-            className="
-              rounded-2xl
-              border border-[var(--border-color)]
-              bg-[var(--hover-1)]
-              overflow-hidden
-            "
-          >
-            <SectionHeader
-              icon={Server}
-              title="Атрибуты продукта"
-              description={
-                form.category
-                  ? `Параметры категории «${getCategoryLabel(form.category)}»`
-                  : 'Дополнительные параметры зависят от категории'
-              }
-            />
-
-            <div className="p-5 sm:p-6">
-
-              {!form.category ? (
-                <div className="py-12 text-center">
-                  <Package className="w-10 h-10 mx-auto text-[var(--text-primary)]/15" />
-
-                  <p className="mt-3 text-sm text-[var(--text-primary)]/40">
-                    Выберите категорию продукта
-                  </p>
-                </div>
-              ) : schemaLoading ? (
-                <div className="flex items-center justify-center gap-3 py-14">
-                  <Loader2 className="w-5 h-5 text-[var(--accent)] animate-spin" />
-
-                  <span className="text-sm text-[var(--text-primary)]/45">
-                    Загружаем атрибуты...
-                  </span>
-                </div>
-              ) : schemaError || !schema ? (
-                <div className="py-12 text-center">
-                  <AlertCircle className="w-9 h-9 mx-auto text-[var(--text-primary)]/25" />
-
-                  <p className="mt-3 text-sm text-[var(--text-primary)]/50">
-                    Не удалось загрузить атрибуты
-                  </p>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleCategoryChange(form.category as ProductCategory)
-                    }
-                    className="
-                      inline-flex items-center gap-2
-                      mt-4 px-4 py-2
-                      rounded-lg
-                      bg-[var(--hover-2)]
-                      hover:bg-[var(--hover-3)]
-                      text-sm font-medium
-                      text-[var(--text-primary)]/70
-                      transition-colors
-                    "
-                  >
-                    <RefreshCw className="w-4 h-4" />
-                    Повторить
-                  </button>
-                </div>
-              ) : (
-                <DynamicAttributesFields
-                  schemaResponse={schema}
-                  values={form.attributes}
-                  onChange={updateAttribute}
-                  labels={ATTRIBUTE_LABELS}
-                />
-              )}
-            </div>
+          <section id="product-specification" className="desk-surface product-attributes">
+            <h2>Характеристики</h2>
+            {!form.category ? <p>Выберите категорию продукта, чтобы увидеть её характеристики.</p> : schemaLoading ? <p role="status">Загружаем характеристики…</p> : schemaError ? (
+              <div role="alert">Не удалось загрузить характеристики.{' '}
+                <button data-control onClick={() => form.category && handleCategoryChange(form.category)}>Повторить</button>
+              </div>
+            ) : Object.keys(schema?.schema?.properties ?? {}).length ? (
+              <DynamicAttributesFields category={form.category} key={form.category} schemaResponse={schema} values={form.attributes}
+                onChange={updateAttribute} labels={ATTRIBUTE_LABELS}/>
+            ) : <p>Для этой категории нет дополнительных полей.</p>}
           </section>
         </div>
-
-        {/* =====================================================
-            RIGHT SIDEBAR
-        ===================================================== */}
-        <aside className="xl:sticky xl:top-5 space-y-4">
-
-          {/* SUMMARY */}
-          <div
-            className="
-              rounded-2xl
-              border border-[var(--border-color)]
-              bg-[var(--hover-1)]
-              overflow-hidden
-            "
-          >
-            <div className="px-5 py-4 border-b border-[var(--border-color)]">
-              <h3 className="text-base font-semibold text-[var(--text-primary)]">
-                Новый продукт
-              </h3>
-
-              <p className="mt-1 text-sm text-[var(--text-primary)]/40 truncate">
-                {form.name || 'Название не указано'}
-              </p>
-            </div>
-
-            <div className="p-5 space-y-5">
-
-              {/* BASIC STATUS */}
-              <div className="flex items-center gap-3">
-                <div
-                  className={`
-                    w-7 h-7
-                    rounded-full
-                    flex items-center justify-center
-                    shrink-0
-
-                    ${
-                      basicValid
-                        ? 'bg-emerald-500/15 text-emerald-500'
-                        : 'bg-[var(--hover-2)] text-[var(--text-primary)]/35'
-                    }
-                  `}
-                >
-                  {basicValid ? (
-                    <Check className="w-4 h-4" />
-                  ) : (
-                    <span className="text-xs font-medium">1</span>
-                  )}
-                </div>
-
-                <span className="flex-1 text-sm text-[var(--text-primary)]">
-                  Основные данные
-                </span>
-
-                <span
-                  className={`text-xs ${
-                    basicValid
-                      ? 'text-emerald-500'
-                      : 'text-[var(--text-primary)]/35'
-                  }`}
-                >
-                  {basicValid ? 'Готово' : 'Заполните'}
-                </span>
-              </div>
-
-              {/* ATTRIBUTES STATUS */}
-              <div className="flex items-center gap-3">
-                <div
-                  className={`
-                    w-7 h-7
-                    rounded-full
-                    flex items-center justify-center
-                    shrink-0
-
-                    ${
-                      attributesValid
-                        ? 'bg-emerald-500/15 text-emerald-500'
-                        : 'bg-[var(--hover-2)] text-[var(--text-primary)]/35'
-                    }
-                  `}
-                >
-                  {attributesValid ? (
-                    <Check className="w-4 h-4" />
-                  ) : (
-                    <span className="text-xs font-medium">2</span>
-                  )}
-                </div>
-
-                <span className="flex-1 text-sm text-[var(--text-primary)]">
-                  Атрибуты
-                </span>
-
-                <span
-                  className={`text-xs ${
-                    attributesValid
-                      ? 'text-emerald-500'
-                      : 'text-[var(--text-primary)]/35'
-                  }`}
-                >
-                  {attributesValid
-                    ? 'Готово'
-                    : `${filledRequiredAttributes}/${totalRequiredAttributes}`}
-                </span>
-              </div>
-
-              {/* DETAILS */}
-              <div className="pt-4 border-t border-[var(--border-color)] space-y-3">
-                <div className="flex justify-between gap-3 text-sm">
-                  <span className="text-[var(--text-primary)]/40">
-                    Категория
-                  </span>
-
-                  <span className="text-right font-medium text-[var(--text-primary)]/70">
-                    {form.category
-                      ? getCategoryLabel(form.category)
-                      : '—'}
-                  </span>
-                </div>
-
-                <div className="flex justify-between gap-3 text-sm">
-                  <span className="text-[var(--text-primary)]/40">
-                    Статус
-                  </span>
-
-                  <span className="font-medium text-[var(--text-primary)]/70">
-                    {getStatusLabel(form.status)}
-                  </span>
-                </div>
-
-                {form.version && (
-                  <div className="flex justify-between gap-3 text-sm">
-                    <span className="text-[var(--text-primary)]/40">
-                      Версия
-                    </span>
-
-                    <span className="font-mono text-[var(--text-primary)]/70">
-                      {form.version}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
+        <aside className="product-side">
+          <div className="product-preview">
+          <h2>В каталоге</h2>
+          <ProductCard product={form}/>
           </div>
-
-          {/* CREATE ACTION */}
-          <div
-            className="
-              rounded-2xl
-              border border-[var(--border-color)]
-              bg-[var(--hover-1)]
-              p-4
-            "
-          >
-            <ActionButton
-              type="button"
-              onClick={handleCreate}
-              disabled={!canCreate} className="w-full"
-            >
-              {creating ? (
-                <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Создаём...
-                </>
-              ) : (
-                <>
-                  <Save className="w-4 h-4" />
-                  Создать продукт
-                </>
-              )}
+        <div className="product-submit desk-surface">
+          {form.category && schema && <button className="attr-jump" onClick={() =>
+            document.getElementById('product-specification')?.scrollIntoView({ block: 'start' })}>
+            Характеристики <span>{Object.keys(schema.schema.properties ?? {}).filter(key => isAttributeFilled(form.attributes[key])).length} из {Object.keys(schema.schema.properties ?? {}).length}</span>
+          </button>}
+          <p aria-live="polite">{schemaLoading ? 'Загружаем характеристики…' : schemaError ?
+            'Повторите загрузку характеристик' : invalidUsers ? 'Лимит пользователей должен быть целым числом от 0' : missing.length ? 'Заполните поля «' + missing.join('», «') + '»' : 'Обязательные поля заполнены'}</p>
+          <div className="section-actions">
+            <button disabled={creating} onClick={() => navigate('/products')}>Отмена</button>
+            <ActionButton disabled={!canCreate} onClick={handleCreate}>
+              {creating ? <Loader2 className="animate-spin" size={18}/> : <Plus size={18}/>}
+              {creating ? 'Создаём…' : 'Создать продукт'}
             </ActionButton>
-
-            {!formValid && (
-              <p className="mt-3 text-center text-xs text-[var(--text-primary)]/35">
-                {!basicValid
-                  ? 'Заполните название, производителя и категорию'
-                  : schemaLoading
-                    ? 'Загружаем атрибуты'
-                    : schemaError
-                      ? 'Не удалось загрузить атрибуты'
-                      : 'Заполните обязательные атрибуты'}
-              </p>
-            )}
-
-            <button
-              type="button"
-              onClick={() => navigate('/products')}
-              disabled={creating}
-              className="
-                w-full mt-2
-                px-4 py-2.5
-                rounded-xl
-                text-sm font-medium
-                text-[var(--text-primary)]/45
-                hover:text-[var(--text-primary)]
-                hover:bg-[var(--hover-2)]
-                transition-colors
-                disabled:opacity-50
-              "
-            >
-              Отмена
-            </button>
           </div>
+        </div>
         </aside>
       </div>
     </div>

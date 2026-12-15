@@ -639,7 +639,9 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
     } catch (e: any) {
       toast({
         title: 'Ошибка',
-        description: apiErr(e),
+        description: parentTask && e.response?.status === 409
+          ? 'Проверьте, что родительская задача ещё открыта и относится к тому же проекту.'
+          : apiErr(e),
         variant: 'destructive',
       });
     } finally {

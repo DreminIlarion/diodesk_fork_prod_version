@@ -3,7 +3,7 @@ import { UserRound, Plus } from 'lucide-react';
 import { TaskOrigin } from './TaskOrigin';
 import { CardActions, CardLinks } from './CardActions';
 import './taskCard.css';
-import { parentIdOf } from '../lib/taskHierarchy';
+import { canCreateSubtask, parentIdOf } from '../lib/taskHierarchy';
 import { overdue, fmtTaskDue } from '../lib/taskUtils';
 import type { TCardProps } from '../model/types';
 import { Ava, PriBadge } from './TaskBadges';
@@ -42,8 +42,8 @@ export const TCard = memo(function TCard({
         <span className="kc-number" title={'#' + t.number} aria-label={'#' + t.number}>
           {highlighted ? 'Перенесено' : '#' + t.number}
         </span>
-        <button type="button" className="kc-move" title="Создать подзадачу" aria-label="Создать подзадачу"
-          onClick={e => { e.stopPropagation(); onCreateSubtask(t); }}><Plus size={15}/>Подзадача</button>
+        {canCreateSubtask(t) && <button type="button" className="kc-move" title="Создать подзадачу" aria-label="Создать подзадачу"
+          onClick={e => { e.stopPropagation(); onCreateSubtask(t); }}><Plus size={15}/>Подзадача</button>}
       </div>
       <h4 title={t.title}>{t.title}</h4>
       <TaskOrigin task={t}/>

@@ -68,7 +68,7 @@ export function CounterpartyTabs({ model }: { model: ReturnType<typeof useCounte
             </h2>
 
             <ActionLink
-              to={`/projects/new?counterparty_id=${id}`}
+              state={{ projectOrigin: 'counterparty' }} to={`/projects/new?counterparty_id=${id}`}
             >
               <Plus size={16} />
               Создать
@@ -93,7 +93,7 @@ export function CounterpartyTabs({ model }: { model: ReturnType<typeof useCounte
                 </p>
 
                 <ActionLink
-                  to={`/projects/new?counterparty_id=${id}`}
+                  state={{ projectOrigin: 'counterparty' }} to={`/projects/new?counterparty_id=${id}`}
                 >
                   <Plus size={16} />
                   Создать проект

@@ -11,6 +11,18 @@ import type {
 } from '@/entities/types';
 
 // ==================== PROJECTS API ====================
+type StageCreatePayload = Pick<ProjectStageResponse, 'name' | 'execution_order' | 'planned_start' | 'planned_end'> & {
+  description?: string;
+};
+type StageUpdatePayload = Partial<Pick<ProjectStageResponse,
+  'name' | 'description' | 'planned_start' | 'planned_end' | 'responsible_id' | 'completion_criteria'>>;
+
+export interface ProjectMemberResponse {
+  user_id: string;
+  project_roles: string[];
+  is_active: boolean;
+}
+
 export interface AddMemberRequest {
   user_id: string;
   project_role: 'owner' | 'manager' | 'member' | 'viewer' | 'customer' | 'customer_admin';

@@ -11,6 +11,7 @@ export type UserOption = CounterpartyCustomer | SimpleUser;
 export type ProjectMember = {
   user_id: string;
   project_role: string;
+  roles: string[];
   user: UserOption | null;
 };
 

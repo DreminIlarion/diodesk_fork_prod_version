@@ -47,7 +47,7 @@ export function CounterpartyList({ model }: { model: ReturnType<typeof useCounte
           <div
             key={company.id}
             className={`
-              rounded-2xl border overflow-hidden transition-all
+              desk-surface rounded-2xl border overflow-hidden transition-all
               ${(companyMatched || hasMatchedBranch)
                 ? ' '
                 : 'border-[var(--border-color)]'

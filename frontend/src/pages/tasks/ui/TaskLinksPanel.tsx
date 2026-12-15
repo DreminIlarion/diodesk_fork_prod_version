@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { ArrowUpLeft, ChevronRight, CornerDownRight, Link2, Loader2, Plus } from 'lucide-react';
 import { tasksApi } from '@/entities/api/client';
 import type { TaskBrief } from '@/entities/types';
-import { parentIdOf } from '../lib/taskHierarchy';
+import { canCreateSubtask, parentIdOf } from '../lib/taskHierarchy';
 import { CM, ST_LABEL } from '../model/config';
 import type { TaskViewItem } from '../model/types';
 import { useTaskLinks } from '../model/useTaskLinks';
@@ -93,7 +93,7 @@ export function TaskLinksPanel({ task, navigation, onCreate, onRefresh }: {
     <section className="task-links">
       <div className="task-link-header">
         <h3><Link2 size={20} />Связи</h3>
-        {onCreate && (
+        {onCreate && canCreateSubtask(task) && (
           <ActionButton type="button" onClick={() => onCreate(task)}>
             <Plus className="size-4" /> Создать подзадачу
           </ActionButton>

@@ -21,9 +21,9 @@ export const invitationsApi = {
     return response.data;
   },
 
-  // Отправить приглашение (ВАЖНО: assigned_role, не role!)
-  send: async (data: InvitationCreate): Promise<{ message: string }> => {
-    const response = await api.post<{ message: string }>('/api/v1/invitations', data);
+  // Отправить приглашение
+  send: async (data: InvitationCreate): Promise<Invitation> => {
+    const response = await api.post<Invitation>('/api/v1/invitations', data);
     return response.data;
   },
 

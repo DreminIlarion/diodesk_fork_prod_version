@@ -427,7 +427,8 @@ export interface Invitation {
   created_at: string;
   invited_by: string;
   email: string;
-  assigned_role: UserRole;
+  granted_roles: UserRole[];
+  assigned_role?: UserRole;
   counterparty_id: string | null;
   contact_person_id: string | null;
   expires_at: string;
@@ -435,7 +436,7 @@ export interface Invitation {
   is_used: boolean;
 }
 
-// Создание приглашения (ВАЖНО: assigned_role, не role!)
+// Создание приглашения
 export interface InvitationCreate {
   email: string;
   granted_roles: UserRole[];
@@ -550,6 +551,7 @@ export interface CreateProjectInput {
 }
 
 export interface UpdateProjectInput {
+  owner_id?: string | null;
   name?: string;
   description?: string;
   status?: ProjectStatus;

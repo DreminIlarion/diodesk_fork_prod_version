@@ -5,7 +5,7 @@ from src.iam.domain.entities import User
 from src.iam.domain.exceptions import PermissionDeniedError
 from src.iam.domain.repos import UserRepository
 from src.shared.domain.events import EventPublisher
-from src.shared.domain.exceptions import AlreadyExistsError, NotFoundError
+from src.shared.domain.exceptions import AlreadyExistsError, NotFoundError, InvalidStateError
 from src.shared.domain.repos import UnitOfWork, finalize, get_or_raise_404
 
 from ..domain.authz import ProjectAuthZService
@@ -46,6 +46,9 @@ class ProjectMemberService:
         project = await get_or_raise_404(self.project_repo.read, project_id, Project)
         invitee = await get_or_raise_404(self.user_repo.read, data.user_id, User)
 
+        if not invitee.is_active:
+            raise InvalidStateError("Inactive user cannot join a project")
+
         permission = await self.authz_service.can_add_member(
             subject=current_subject,
             project=project,
@@ -56,7 +59,7 @@ class ProjectMemberService:
             raise PermissionDeniedError(permission.reason)
 
         existing = await self.member_repo.find(project_id, data.user_id)
-        if existing is not None:
+        if existing is not None and not existing.is_deleted:
             raise AlreadyExistsError(f"User with ID {data.user_id} is already a member")
 
         member = project.create_member(
@@ -64,7 +67,13 @@ class ProjectMemberService:
             roles=list(data.project_roles),
             created_by=current_subject.id,
         )
-        await self.member_repo.create(member)
+        if existing is None:
+            await self.member_repo.create(member)
+        else:
+            # The unique key also covers removed memberships. Keep the row identity,
+            # but use only the roles just granted by the current actor.
+            member.id = existing.id
+            await self.member_repo.update(member)
         await finalize(self.uow, project, event_publisher=self.event_publisher)
 
         return map_member_to_response(member)
@@ -79,15 +88,18 @@ class ProjectMemberService:
         project = await get_or_raise_404(self.project_repo.read, project_id, Project)
 
         member_to_remove = await self.member_repo.find(project_id, user_id)
-        if member_to_remove is None:
+        if member_to_remove is None or member_to_remove.is_deleted:
             raise NotFoundError(
                 f"User with ID {user_id} not a member of the project with ID {project_id}"
             )
 
+        if project.owner_id == user_id:
+            raise InvalidStateError("Cannot remove the project owner")
+
         permission = await self.authz_service.can_remove_member(
             subject=current_subject,
-            project=project,
-            membership_to_remove=member_to_remove,
+            project_id=project_id,
+            member_to_remove=member_to_remove,
         )
         if not permission.allowed:
             raise PermissionDeniedError(permission.reason)

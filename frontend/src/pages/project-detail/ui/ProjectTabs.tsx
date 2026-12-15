@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { ActionButton, ActionLink } from '@/shared/ui/ActionButton';
 import { ProjectOverview } from './ProjectOverview';
 import { Link } from 'react-router-dom';
-import { Users, Loader2, Plus, Ticket, UserPlus, ChevronRight, X } from 'lucide-react';
+import { Users, Loader2, Plus, Ticket, UserPlus, ChevronRight } from 'lucide-react';
 import { projectsApi } from '@/entities/api/client';
 import { ContractsTab } from '@/widgets/contracts/ContractsTab';
 import type { useProjectDetailModel } from '../model/useProjectDetailModel';
@@ -16,6 +17,8 @@ export function ProjectTabs({
     project: NonNullable<ReturnType<typeof useProjectDetailModel>['project']>;
   };
 }) {
+  const [confirmId, setConfirmId] = useState('');
+  const [removing, setRemoving] = useState(false);
   const {
     activeTab,
     project,
@@ -42,15 +45,15 @@ export function ProjectTabs({
 
       {/* MEMBERS */}
       {activeTab === 'members' && (
-        <div className="overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--hover-1)]">
-          <div className="flex items-center justify-between gap-4 border-b border-[var(--border-color)] px-6 py-5">
+        <div className="desk-surface overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--hover-1)]">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-color)] px-5 py-4">
             <div>
               <h2 className="text-lg font-bold text-[var(--text-primary)]">Участники проекта</h2>
 
-              <p className="mt-1 text-sm text-[var(--text-muted)]">{members.length} участников</p>
+              <p className="mt-1 text-sm text-[var(--text-muted)]">Всего — {members.length}</p>
             </div>
 
-            {canEdit && (
+            {project.status !== 'archived' && !loadingMembers && !model.memberError && model.assignableRoles.length > 0 && (
               <ActionButton
                 type="button"
                 onClick={() => setShowAddModal(true)}
@@ -66,6 +69,8 @@ export function ProjectTabs({
               <div className="flex justify-center py-14">
                 <Loader2 className="h-7 w-7 animate-spin text-[var(--accent)]" />
               </div>
+            ) : model.memberError ? (
+              <div role="alert">Участники не загрузились. <button className="underline" onClick={loadMembers}>Повторить</button></div>
             ) : members.length === 0 ? (
               <div className="py-14 text-center">
                 <Users className="mx-auto h-10 w-10 text-[var(--text-disabled)]" />
@@ -81,7 +86,7 @@ export function ProjectTabs({
                     <div key={member.user_id} className="flex flex-wrap items-center gap-3 px-2 py-4">
                       <Avatar name={display.name} />
 
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 flex-1 basis-44">
                         <div className="flex items-center gap-2">
                           <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
                             {display.name}
@@ -102,35 +107,29 @@ export function ProjectTabs({
                       <span
                         className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${role.bg} ${role.color} ${role.border}`}
                       >
-                        {role.label}
+                        {member.roles.map(value => getRoleMeta(value).label).join(', ')}
                       </span>
 
-                      {canEdit && member.project_role !== 'owner' && (
-                        <button
-                          type="button"
-                          title="Удалить участника"
-                          onClick={async () => {
-                            if (!window.confirm(`Удалить «${display.name}» из проекта?`)) {
-                              return;
-                            }
-
+                      {model.manageMembers && member.user_id !== project.owner_id && !member.roles.includes('owner') && (
+                        confirmId !== member.user_id ? (
+                          <button type="button" disabled={removing} aria-label={'Удалить из проекта — ' + display.name}
+                            className="text-sm text-[var(--text-secondary)] hover:underline"
+                            onClick={() => setConfirmId(member.user_id)}>Удалить</button>
+                        ) : <div className="flex w-full flex-wrap items-center gap-3 rounded-xl bg-[var(--hover-2)] p-3">
+                          <span className="flex-1 text-sm">{display.isMe ? 'Выйти из проекта?' : 'Удалить участника из проекта?'}</span>
+                          <button disabled={removing} onClick={() => setConfirmId('')}>Отмена</button>
+                          <ActionButton disabled={removing} onClick={async () => {
+                            setRemoving(true);
                             try {
                               await projectsApi.removeMember(project.id, member.user_id);
-
-                              toast({ title: 'Участник удалён' });
+                              setConfirmId('');
+                              toast({title:'Участник удалён из проекта'});
                               await loadMembers();
                             } catch {
-                              toast({
-                                title: 'Ошибка',
-                                description: 'Не удалось удалить участника',
-                                variant: 'destructive',
-                              });
-                            }
-                          }}
-                          className="rounded-lg p-2 text-[var(--text-muted)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
-                        >
-                          <X className="h-4 w-4" />
-                        </button>
+                              toast({title:'Не удалось удалить участника', variant:'destructive'});
+                            } finally {setRemoving(false);}
+                          }}>{removing ? 'Удаляем…' : 'Подтвердить'}</ActionButton>
+                        </div>
                       )}
                     </div>
                   );

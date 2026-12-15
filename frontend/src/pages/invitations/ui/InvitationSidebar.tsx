@@ -15,7 +15,7 @@ export function InvitationSidebar({ model }: { model: ReturnType<typeof useInvit
       {activeTab === 'send' && (
         <>
           {/* Как это работает */}
-          <div className="bg-[var(--hover-1)] backdrop-blur-sm rounded-xl border border-[var(--border-color)] p-5">
+          <div className="desk-surface bg-[var(--hover-1)] backdrop-blur-sm rounded-xl border border-[var(--border-color)] p-5">
             <div className="flex items-center gap-2.5 mb-5">
               <HelpCircle className="w-5 h-5 text-[var(--info)]" />
 
@@ -94,7 +94,7 @@ export function InvitationSidebar({ model }: { model: ReturnType<typeof useInvit
       Вкладка: История
   ========================================================= */}
       {activeTab === 'history' && invitations.length > 0 && (
-        <div className="bg-[var(--hover-1)] backdrop-blur-sm rounded-xl border border-[var(--border-color)] p-5">
+        <div className="desk-surface bg-[var(--hover-1)] backdrop-blur-sm rounded-xl border border-[var(--border-color)] p-5">
           <div className="flex items-center gap-2.5 mb-5">
             <Users className="w-5 h-5 text-[var(--text-primary)]/50" />
 

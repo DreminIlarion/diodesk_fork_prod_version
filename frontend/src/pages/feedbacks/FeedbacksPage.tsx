@@ -252,7 +252,7 @@ export default function FeedbacksPage() {
         <ActionButton type="button" onClick={() => setShowCreate(true)}><Plus size={18}/>Оставить отзыв</ActionButton>
       </SectionHeader>
 
-      <section aria-label="Фильтры отзывов" className="grid items-center gap-5 rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 text-[var(--text-primary)] sm:grid-cols-[auto_1fr] lg:grid-cols-[auto_1fr_minmax(250px,32%)] sm:p-5">
+      <section aria-label="Фильтры отзывов" className="grid items-center gap-5 desk-surface rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 text-[var(--text-primary)] sm:grid-cols-[auto_1fr] lg:grid-cols-[auto_1fr_minmax(250px,32%)] sm:p-5">
         <div className="flex items-center justify-between gap-3 sm:flex-col sm:px-5">
           <div className="text-center">
             <p className="text-sm text-[var(--text-muted)]">Средняя оценка</p>
@@ -331,11 +331,11 @@ export default function FeedbacksPage() {
             {filterRating ? RATING_LABELS[filterRating] + ' · ' + filterRating + ' из 5' : 'Последние отзывы'}
           </h2>
           {loading ? (
-            <div className="flex items-center justify-center rounded-2xl border border-[var(--border-color)] py-24">
+            <div className="flex items-center justify-center desk-surface rounded-2xl border border-[var(--border-color)] py-24">
               <Loader2 className="h-8 w-8 animate-spin text-[var(--accent)]" />
             </div>
           ) : feedbacks.length === 0 ? (
-            <div className="rounded-2xl border border-[var(--border-color)] px-6 py-20 text-center">
+            <div className="desk-surface rounded-2xl border border-[var(--border-color)] px-6 py-20 text-center">
               <MessageSquare className="mx-auto h-12 w-12 text-[var(--text-primary)]/20" />
 
               <h3 className="mt-4 text-lg font-semibold text-[var(--text-primary)]">

@@ -6,6 +6,7 @@ interface Props {
   detail?: boolean;
   boardSearch?: string;
   boardKey?: string;
+  backAction?: { label: string; onClick: () => void };
   number?: string;
   error: string;
   loading: boolean;
@@ -13,14 +14,20 @@ interface Props {
   children: ReactNode;
 }
 
-export function TaskPageFrame({ detail, boardSearch, boardKey, number, error, loading, onRetry, children }: Props) {
+export function TaskPageFrame({ detail, boardSearch, boardKey, backAction, number, error, loading, onRetry, children }: Props) {
+  const backClass = 'inline-flex items-center gap-2 font-semibold hover:text-[var(--text-primary)]';
   return (
     <div className={detail ? "pd-page task-detail" : "mx-auto max-w-[1440px] px-1 pb-12 text-[var(--text-primary)] md:px-5"}>
       {(!detail || error || loading) && <nav className="flex items-center gap-3 py-4 text-sm text-[var(--text-secondary)]">
-        <Link to={{ pathname: '/tasks', search: boardSearch }} state={{ restoreBoardKey: boardKey }}
-          className="inline-flex items-center gap-2 font-semibold hover:text-[var(--text-primary)]">
-          <ArrowLeft className="size-4" /> Задачи
-        </Link>
+        {backAction ? (
+          <button type="button" className={backClass} onClick={backAction.onClick}>
+            <ArrowLeft className="size-4" /> {backAction.label}
+          </button>
+        ) : (
+          <Link to={{ pathname: '/tasks', search: boardSearch }} state={{ restoreBoardKey: boardKey }} className={backClass}>
+            <ArrowLeft className="size-4" /> Задачи
+          </Link>
+        )}
         {number && <><span aria-hidden>/</span><span className="truncate font-mono text-xs">#{number}</span></>}
       </nav>}
       {error ? (

@@ -92,7 +92,7 @@ export default function CounterpartyDetailPage() {
             <button aria-pressed={activeTab === 'history'} onClick={() => setActiveTab('history')}>
               <History size={17} />История
             </button>
-            <ActionLink to={`/projects/new?counterparty_id=${counterparty.id}`}>
+            <ActionLink state={{ projectOrigin: 'counterparty' }} to={`/projects/new?counterparty_id=${counterparty.id}`}>
               <FolderPlus size={17} />Создать проект
             </ActionLink>
             <ActionLink className="pd-create" state={{ ticketOrigin: true }} to={`/tickets/new?counterparty_id=${counterparty.id}`}>

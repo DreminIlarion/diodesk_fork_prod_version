@@ -1,0 +1,44 @@
+.product-detail {
+  margin:auto;
+  padding:0;
+  width:min(660px,calc(100% - 24px));
+  max-height:88dvh;
+  border-radius:20px;
+  background:var(--bg-card);
+  color:var(--text-primary);
+  border:1px solid var(--border-color);
+  box-shadow:var(--shadow-lg);
+  overflow-wrap:anywhere;
+  overscroll-behavior:contain;
+  &::backdrop { background:#10111680; backdrop-filter:blur(4px); }
+  & header { display:flex; align-items:center; gap:14px; padding:22px; border-bottom:1px solid var(--border-color); }
+  & .catalog-icon { flex:none; width:48px; height:48px; }
+  & h2 { font-size:23px; font-weight:750; line-height:1.25; margin-top:5px; }
+  & button { margin-left:auto; align-self:start; padding:10px; border-radius:12px; background:var(--hover-1); cursor:pointer; transition:background .2s; }
+  & button:hover { background:var(--hover-3); }
+  & dt,.product-classification { color:var(--text-secondary); font-size:15px; }
+  & dd { font-weight:600; white-space:pre-wrap; }
+  & h3 { font-weight:700; font-size:18px; margin-bottom:8px; }
+  & p { white-space:pre-wrap; line-height:1.6; }
+}
+.product-classification { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.product-body { display:grid; gap:22px; padding:22px; font-size:16px; }
+.product-facts {
+  display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));
+  padding:14px 16px; border-radius:12px; background:var(--bg-secondary);
+}
+.product-specs > div {
+  display:grid; grid-template-columns:38% 1fr; gap:12px; padding:12px 0;
+  & + div { border-top:1px solid var(--border-color); }
+}
+@media (max-width:540px) {
+  .product-detail header,.product-body { padding:16px; }
+  .product-detail header { align-items:start; gap:8px; }
+  .product-detail .catalog-icon { width:36px; height:36px; }
+  .product-detail h2 { font-size:20px; }
+  .product-specs > div { grid-template-columns:1fr; gap:3px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .product-detail[open] { animation:product-appear .18s ease-out; }
+  @keyframes product-appear { from { opacity:0; transform:translateY(8px); } }
+}

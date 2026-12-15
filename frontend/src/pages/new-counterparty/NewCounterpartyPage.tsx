@@ -96,7 +96,7 @@ export default function NewCounterpartyPage() {
           {/* ===================================================
               COMPANY CONTACTS
           =================================================== */}
-          <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--hover-1)] overflow-hidden">
+          <section className="desk-surface rounded-2xl border border-[var(--border-color)] bg-[var(--hover-1)] overflow-hidden">
             <SectionHeader
               icon={
                 <Phone className="w-5 h-5" />
@@ -190,7 +190,7 @@ export default function NewCounterpartyPage() {
           {/* ===================================================
               ADDITIONAL
           =================================================== */}
-          <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--hover-1)] overflow-hidden">
+          <section className="desk-surface rounded-2xl border border-[var(--border-color)] bg-[var(--hover-1)] overflow-hidden">
             <div className="px-6 py-5 border-b border-[var(--border-color)]">
               <h2 className="text-base font-semibold text-[var(--text-primary)]">
                 Дополнительно

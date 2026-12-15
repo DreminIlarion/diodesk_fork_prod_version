@@ -39,8 +39,9 @@ export function useProjectStagesModel() {
     setParams(next, {replace, state});
   }
   const setView = (value: ViewType) => updateParams({view:value === 'table' ? '' : value});
+  const [pendingDetails, setPendingDetails] = useState<ProjectStageResponse | null>(null);
   const [editing, setEditing] = useState(false);
-  useEffect(() => { setEditing(false); setDeletingStage(null); }, [stageId, projectId]);
+  useEffect(() => { setEditing(false); setDeletingStage(null); setPendingDetails(prev => prev?.id === stageId ? prev : null); }, [stageId, projectId]);
   const [deletingStage, setDeletingStage] = useState<ProjectStageResponse | null>(null);
 
   const push = useCallback((message: string, type: 'success' | 'error' | 'info' = 'info') => {
@@ -102,7 +103,7 @@ export function useProjectStagesModel() {
           response.items.forEach(u => {
             result[u.id] = {
               id: u.id,
-              full_name: u.full_name || u.email || 'Без имени',
+              full_name: u.full_name || u.username || u.email || 'Без имени',
               email: u.email,
             };
           });
@@ -156,18 +157,31 @@ export function useProjectStagesModel() {
         execution_order: payload.order,
         planned_start: payload.planned_start,
         planned_end: payload.planned_end,
-        responsible_id: payload.responsible_id ?? undefined,
-        completion_criteria: payload.completion_criteria,
-      } as any);
+      });
 
       const updatedStages = sortStages(response.stages ?? []);
       setStages(updatedStages);
+      const created = updatedStages.find(item => !beforeIds.has(item.id) && item.name.trim() === payload.name);
+      if (!created) {
+        goList();
+        push('Этап создан. Проверьте ответственного и критерии в списке этапов.', 'info');
+        return;
+      }
 
-      const created = updatedStages.find(s => !beforeIds.has(s.id));
-
-      if (created) goDetail(created);
-      else goList();
-
+      // The create endpoint only accepts basic fields. Keep the saved ID on a partial failure.
+      if (payload.responsible_id || payload.completion_criteria.length) {
+        const details = { responsible_id: payload.responsible_id, completion_criteria: payload.completion_criteria };
+        try {
+          const saved = await projectsApi.updateStage(projectId, created.id, details);
+          setStages(prev => prev.map(item => item.id === created.id ? saved : item));
+        } catch {
+          setPendingDetails({ ...created, ...details });
+          goDetail(created);
+          push('Этап создан, но дополнительные данные не сохранились. Повторите сохранение.', 'error');
+          return;
+        }
+      }
+      goDetail(created);
       push('Этап успешно создан', 'success');
     } catch (error) {
       console.error('Create stage:', error);
@@ -177,6 +191,22 @@ export function useProjectStagesModel() {
       setBusy(false);
     }
   };
+
+  async function assignResponsible(responsibleId: string | null) {
+    if (!projectId || !selectedStage || busy) return false;
+    setBusy(true);
+    try {
+      const updated = await projectsApi.updateStage(projectId, selectedStage.id, { responsible_id: responsibleId });
+      setStages(prev => prev.map(item => item.id === selectedStage.id ? updated : item));
+      push(responsibleId ? 'Ответственный назначен' : 'Назначение снято', 'success');
+      return true;
+    } catch {
+      push('Не удалось изменить ответственного. Повторите попытку.', 'error');
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
 
   /* UPDATE */
   const updateStage = async (payload: StagePayload) => {
@@ -193,7 +223,7 @@ export function useProjectStagesModel() {
         completion_criteria: payload.completion_criteria,
         planned_start: payload.planned_start,
         planned_end: payload.planned_end,
-      } as any);
+      });
 
       if (payload.order !== stage.execution_order) {
         // Moving one stage must keep other parallel stages together.
@@ -211,6 +241,7 @@ export function useProjectStagesModel() {
 
       await loadProject();
       setEditing(false);
+      setPendingDetails(null);
       push('Этап обновлён', 'success');
     } catch (error) {
       console.error('Update stage:', error);
@@ -343,6 +374,6 @@ export function useProjectStagesModel() {
     loading, projectId, project, navigate, screen, view, goCreate, setView, stages,
     users, goDetail, moveStage, selectedStage, editing, busy, updateStage, setEditing,
     user, goList, setDeletingStage, changeStatus, setAssignees, createStage,
-    deletingStage, deleteStage,
+    deletingStage, deleteStage, assignResponsible, pendingDetails, setPendingDetails,
   };
 }

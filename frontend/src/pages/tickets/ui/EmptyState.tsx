@@ -6,7 +6,7 @@ export function EmptyState({ hasFilters, hasSearch, onCreateClick }: {
   hasFilters: boolean; hasSearch: boolean; onCreateClick: () => void;
 }) {
   return (
-    <div className="rounded-2xl border border-[var(--border-color)] p-16 text-center">
+    <div className="desk-surface rounded-2xl border border-[var(--border-color)] p-16 text-center">
       <div className="w-20 h-20 rounded-2xl bg-[var(--hover-1)] flex items-center justify-center mx-auto mb-6">
         <FileText className="w-10 h-10 text-[var(--text-primary)]/20" />
       </div>

@@ -1,5 +1,9 @@
 import type { TaskViewColumn, TaskViewItem } from '../model/types';
 
+export function canCreateSubtask(task: Pick<TaskViewItem, 'status'>) {
+  return task.status !== 'done' && task.status !== 'cancelled';
+}
+
 export function parentIdOf(task: TaskViewItem) {
   return task.parentTaskId ?? task.parent_task_id;
 }

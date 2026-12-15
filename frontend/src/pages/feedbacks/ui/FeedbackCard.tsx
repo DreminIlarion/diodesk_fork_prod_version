@@ -47,7 +47,7 @@ export function FeedbackCard({
       animate={{ opacity: 1, y: 0 }}
       className="
         group flex h-full flex-col
-        rounded-2xl
+        desk-surface rounded-2xl
         border border-[var(--border-color)]
         bg-[var(--bg-card)]
         min-w-0 p-4 sm:p-5

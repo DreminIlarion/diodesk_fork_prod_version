@@ -224,7 +224,7 @@ export default function ProjectsPage() {
       <SectionHeader title={isCustomerOrAdmin ? 'Мои проекты' : 'Проекты'}
         count={loading || isSearching || failed ? undefined : totalItems}
         subtitle={<span aria-live="polite">{loading || isSearching ? 'Загрузка…' : failed ? 'Ошибка загрузки' : hasFilters ? 'Результаты поиска и фильтрации' : 'Проекты и ход выполнения задач'}</span>}>
-        {canCreateProject && <ActionButton onClick={() => navigate('/projects/new')}><Plus size={18}/>Создать проект</ActionButton>}
+        {canCreateProject && <ActionButton onClick={() => navigate('/projects/new', { state: { projectOrigin: 'projects' } })}><Plus size={18}/>Создать проект</ActionButton>}
       </SectionHeader>
 
       {!isCustomerOrAdmin && (
