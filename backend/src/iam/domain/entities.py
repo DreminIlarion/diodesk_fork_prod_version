@@ -79,7 +79,7 @@ class User(Entity):
 
     @property
     def is_customer(self) -> bool:
-        return any(role.is_customer for role in self.roles)
+        return any(UserRole(role).is_customer for role in self.roles)
 
     @property
     def type(self) -> UserType:

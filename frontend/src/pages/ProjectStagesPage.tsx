@@ -25,6 +25,7 @@ import {
 import { ActionButton } from '../components/ui/ActionButton';
 import exportTimelineToExcel from '../components/utils/exportTimelineToExcel';
 import { projectsApi, usersApi, tasksApi, ticketsApi } from '../api/client';
+import { ProfilePhoto } from '../components/ui/ProfilePhoto';
 import { useAuthStore } from '../stores/authStore';
 
 import type { Project, ProjectStageResponse, StageResponsible } from '../types';
@@ -71,7 +72,7 @@ interface Toast {
   type: 'success' | 'error' | 'info';
 }
 
-type UsersMap = Record<string, StageResponsible>;
+type UsersMap = Record<string, StageResponsible & { avatar_url?: string | null }>;
 
 /* ═══════════════════════════════════════════════════════════════
    STATUS CONFIG
@@ -271,11 +272,11 @@ const formToPayload = (form: StageForm): StagePayload => ({
 const inputCls = 'w-full px-4 py-3 rounded-xl bg-[var(--hover-2)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--accent)]/50 focus:ring-2 focus:ring-[var(--accent-soft)] transition-all';
 const labelCls = 'block mb-2 text-sm font-medium text-[var(--text-secondary)]';
 
-function Avatar({ name, size = 'md' }: { name?: string | null; size?: 'xs' | 'sm' | 'md' | 'lg' }) {
+function Avatar({ name, src, size = 'md' }: { name?: string | null; src?: string | null; size?: 'xs' | 'sm' | 'md' | 'lg' }) {
   const sizes = { xs: 'w-6 h-6 text-[10px]', sm: 'w-8 h-8 text-xs', md: 'w-10 h-10 text-sm', lg: 'w-12 h-12 text-base' };
   return (
     <div className={`${sizes[size]} rounded-xl bg-[var(--accent)] flex items-center justify-center text-white font-semibold shrink-0 select-none`}>
-      {getInitials(name)}
+      <ProfilePhoto src={src}>{getInitials(name)}</ProfilePhoto>
     </div>
   );
 }
@@ -309,7 +310,7 @@ function AssigneeAvatars({ ids = [], users, max = 3 }: {
       <div className="flex -space-x-2">
         {ids.slice(0, max).map(id => (
           <div key={id} className="relative w-8 h-8 rounded-full border-2 border-[var(--bg-card)] bg-[var(--accent)] flex items-center justify-center text-[10px] font-bold text-white">
-            {getInitials(users[id]?.full_name)}
+            <ProfilePhoto src={users[id]?.avatar_url}>{getInitials(users[id]?.full_name)}</ProfilePhoto>
           </div>
         ))}
         {ids.length > max && (
@@ -527,7 +528,7 @@ function AssigneesModal({ open, users, selectedIds, currentUserId, saving, onSav
                     className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl border text-left transition-colors disabled:opacity-50 ${checked ? 'border-[var(--accent)]/30 bg-[var(--accent-soft)]' : 'border-transparent hover:bg-[var(--hover-2)]'
                       }`}
                   >
-                    <Avatar name={u.full_name} size="md" />
+                    <Avatar name={u.full_name} src={u.avatar_url} size="md" />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <p className="text-sm font-semibold text-[var(--text-primary)] truncate">{u.full_name}</p>
@@ -745,7 +746,7 @@ function TableView({ stages, users, onOpen, onCreate }: {
                   <td className="px-5 py-4">
                     {responsible ? (
                       <div className="flex items-center gap-2">
-                        <Avatar name={responsible.full_name} size="sm" />
+                        <Avatar name={responsible.full_name} src={responsible.avatar_url} size="sm" />
                         <span className="max-w-[150px] truncate text-sm text-[var(--text-secondary)]">{shortName(responsible.full_name)}</span>
                       </div>
                     ) : <span className="text-sm text-[var(--text-muted)]">Не назначен</span>}
@@ -1296,7 +1297,7 @@ function OverviewView({ stages, users, onOpen, onCreate }: {
 
                         {responsible && (
                           <div className="flex items-center gap-2">
-                            <Avatar name={responsible.full_name} size="xs" />
+                            <Avatar name={responsible.full_name} src={responsible.avatar_url} size="xs" />
                             <span className="text-xs text-[var(--text-secondary)]">{shortName(responsible.full_name)}</span>
                           </div>
                         )}
@@ -1845,7 +1846,7 @@ function BoardView({ stages, users, onOpen, onMove }: {
                       <div className="mt-4 pt-3 border-t border-[var(--border-color)] space-y-3">
                         {responsible && (
                           <div className="flex items-center gap-2">
-                            <Avatar name={responsible.full_name} size="xs" />
+                            <Avatar name={responsible.full_name} src={responsible.avatar_url} size="xs" />
                             <span className="text-xs text-[var(--text-secondary)] truncate">
                               {shortName(responsible.full_name)}
                             </span>
@@ -2062,7 +2063,7 @@ function AnalyticsView({ stages, users, onOpen }: {
                     <tr key={employee.id} className="border-b last:border-0 border-[var(--border-color)] hover:bg-[var(--hover-2)]">
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
-                          <Avatar name={employee.name} size="sm" />
+                          <Avatar name={employee.name} src={users[employee.id]?.avatar_url} size="sm" />
                           <span className="text-sm font-medium text-[var(--text-primary)]">{employee.name}</span>
                         </div>
                       </td>
@@ -3133,7 +3134,7 @@ const actualDays = started && finished ? Math.max(1, daysBetween(started, finish
             <div className="p-5">
               {responsible ? (
                 <div className="flex items-center gap-3">
-                  <Avatar name={responsible.full_name} size="lg" />
+                  <Avatar name={responsible.full_name} src={responsible.avatar_url} size="lg" />
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-[var(--text-primary)]">
                       {responsible.full_name}
@@ -3180,7 +3181,7 @@ const actualDays = started && finished ? Math.max(1, daysBetween(started, finish
                   const employee = users[id];
                   return (
                     <div key={id} className="flex items-center gap-3">
-                      <Avatar name={employee?.full_name} size="sm" />
+                      <Avatar name={employee?.full_name} src={employee?.avatar_url} size="sm" />
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium text-[var(--text-primary)] truncate">
                           {employee?.full_name ?? 'Пользователь'}
@@ -3341,6 +3342,7 @@ export default function ProjectStagesPage() {
               id: u.id,
               full_name: u.full_name || u.email || 'Без имени',
               email: u.email,
+              avatar_url: u.avatar_url,
             };
           });
 

@@ -27,6 +27,8 @@ export const ROLE_COLORS: Record<UserRole, string> = {
 
 // Пользователь
 export interface User {
+  id?: string;
+  roles?: UserRole[];
   user_id: string;
   username: string;
   full_name: string | null;
@@ -314,6 +316,7 @@ export interface TicketHistoryItem {
 
 // Заявка (полная, из GET /tickets/{id})
 export interface Ticket {
+  assignee_id?: string | null;
   id: string;
   created_at: string;
   counterparty_id: string | null;

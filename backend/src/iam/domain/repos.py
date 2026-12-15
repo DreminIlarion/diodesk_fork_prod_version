@@ -19,6 +19,12 @@ class UserFilters:
 
 
 class UserRepository(Repository[User]):
+    async def get_avatars(
+        self, user_ids: Collection[UUID], counterparty_id: UUID | None
+    ) -> dict[UUID, str]: ...
+
+    async def set_avatar(self, user_id: UUID, avatar_url: str | None) -> User | None: ...
+
     @override
     async def paginate(
         self, pagination: Pagination, filters: UserFilters | None = None

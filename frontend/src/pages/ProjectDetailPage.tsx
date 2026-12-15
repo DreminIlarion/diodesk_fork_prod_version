@@ -38,6 +38,7 @@ import {
   usersApi,
 } from '../api/client';
 
+import { ProfilePhoto } from '../components/ui/ProfilePhoto';
 import { useAuthStore } from '../stores/authStore';
 import { useToast } from '../components/ui/use-toast';
 import { ContractsTab } from '../components/contracts/ContractsTab';
@@ -65,6 +66,7 @@ type ProjectMember = {
 };
 
 type UserDisplay = {
+  avatarUrl?: string | null;
   name: string;
   email?: string;
   isMe: boolean;
@@ -218,9 +220,11 @@ function isUserActive(user: unknown): boolean {
 
 function Avatar({
   name,
+  src,
   size = 'md',
 }: {
   name?: string | null;
+  src?: string | null;
   size?: 'sm' | 'md' | 'lg';
 }) {
   const sizes = {
@@ -233,7 +237,7 @@ function Avatar({
     <div
       className={`${sizes[size]} rounded-xl bg-[var(--accent)] flex items-center justify-center font-semibold text-white shrink-0 select-none`}
     >
-      {getInitials(name)}
+      <ProfilePhoto src={src}>{getInitials(name)}</ProfilePhoto>
     </div>
   );
 }
@@ -401,7 +405,7 @@ function ProjectUserPicker({
                         : 'hover:bg-[var(--hover-2)]'
                     }`}
                   >
-                    <Avatar name={name} size="sm" />
+                    <Avatar name={name} src={option.avatar_url} size="sm" />
 
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-[var(--text-primary)]">
@@ -1182,6 +1186,7 @@ export default function ProjectDetailPage() {
       return {
         name: getUserName(member.user),
         email: member.user.email ?? undefined,
+        avatarUrl: member.user.avatar_url,
         isMe: member.user_id === user?.id,
       };
     }
@@ -1190,6 +1195,7 @@ export default function ProjectDetailPage() {
       return {
         name: user?.full_name || user?.username || user?.email || 'Вы',
         email: user?.email ?? undefined,
+        avatarUrl: user?.avatar_url,
         isMe: true,
       };
     }
@@ -1202,6 +1208,7 @@ export default function ProjectDetailPage() {
       return {
         name: getUserName(directoryUser),
         email: directoryUser.email ?? undefined,
+        avatarUrl: directoryUser.avatar_url,
         isMe: false,
       };
     }
@@ -1219,6 +1226,7 @@ export default function ProjectDetailPage() {
       return {
         name: user?.full_name || user?.username || user?.email || 'Вы',
         email: user?.email ?? undefined,
+        avatarUrl: user?.avatar_url,
         isMe: true,
       };
     }
@@ -1229,6 +1237,7 @@ export default function ProjectDetailPage() {
       return {
         name: getUserName(directoryUser),
         email: directoryUser.email ?? undefined,
+        avatarUrl: directoryUser.avatar_url,
         isMe: false,
       };
     }
@@ -1589,7 +1598,7 @@ const creatorDisplay = project
 
                   {ownerDisplay ? (
                     <div className="flex items-center gap-3">
-                      <Avatar name={ownerDisplay.name} />
+                      <Avatar name={ownerDisplay.name} src={ownerDisplay.avatarUrl} />
 
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
@@ -1632,7 +1641,7 @@ const creatorDisplay = project
 
                   {creatorDisplay ? (
                     <div className="flex items-center gap-3">
-                      <Avatar name={creatorDisplay.name} />
+                      <Avatar name={creatorDisplay.name} src={creatorDisplay.avatarUrl} />
 
                       <div className="min-w-0">
                         <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
@@ -1733,7 +1742,7 @@ const creatorDisplay = project
                           key={member.user_id}
                           className="flex flex-wrap items-center gap-3 px-2 py-4"
                         >
-                          <Avatar name={display.name} />
+                          <Avatar name={display.name} src={display.avatarUrl} />
 
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
@@ -2116,7 +2125,7 @@ const creatorDisplay = project
                               : 'hover:bg-[var(--hover-2)]'
                           }`}
                         >
-                          <Avatar name={name} size="sm" />
+                          <Avatar name={name} src={item.avatar_url} size="sm" />
 
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-semibold text-[var(--text-primary)]">

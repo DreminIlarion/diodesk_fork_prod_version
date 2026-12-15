@@ -17,6 +17,7 @@ import {
   projectsApi,
 } from '../api/client';
 import { attachmentsApi } from '../api/attachments';
+import { ProfilePhoto } from '../components/ui/ProfilePhoto';
 import { useAuthStore } from '../stores/authStore';
 import { useToast } from '../components/ui/use-toast';
 import type {
@@ -31,6 +32,7 @@ import { CommentItem } from '../components/helpers/CommentItem';
 import { HistoryEntry } from '../components/helpers/HistoryEntry';
 import { ConfirmModal } from '../components/helpers/ConfirmModal';
 import { TicketDescriptionContent } from '../components/helpers/TicketDescriptionContent';
+import { TicketMessenger } from '../components/helpers/TicketMessenger';
 import {
   TicketEditor, serializeBlocks, deserializeToBlocks, type DescriptionBlock,
 } from '../components/helpers/TicketEditor';
@@ -318,6 +320,7 @@ export default function TicketDetailPage() {
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const [messageType, setMessageType] = useState<'public' | 'internal'>('public');
 
+  const [actorPhotos, setActorPhotos] = useState<Record<string, string>>({});
   const [supportUsers, setSupportUsers] = useState<SimpleUser[]>([]);
   const [loadingSupports, setLoadingSupports] = useState(false);
 
@@ -480,6 +483,30 @@ export default function TicketDetailPage() {
     if (dd < 7) return `${dd} дн. назад`;
     return new Date(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
   }, []);
+
+  // Не ограничиваемся первой страницей каталога и не запрашиваем профиль на каждый комментарий.
+  const photoIds = [...new Set([
+    ticket?.reporter_id, ticket?.created_by, ticket?.assignee_id,
+    ...Array.from(normalizedComments.byId.values(), comment => comment.author_id),
+  ].filter((id): id is string => !!id && id !== user?.id))].sort().join(',');
+
+  useEffect(() => {
+    setActorPhotos({});
+    if (!photoIds) return;
+    const controller = new AbortController();
+    usersApi.getAvatars(photoIds.split(','), controller.signal)
+      .then(photos => {
+        if (!controller.signal.aborted) setActorPhotos(photos);
+      })
+      .catch(() => { /* Для недоступных фотографий остаются обычные иконки. */ });
+    return () => controller.abort();
+  }, [photoIds, user?.id]);
+
+  const getAvatar = useCallback((id?: string | null) => {
+    if (!id) return;
+    if (id === user?.id) return user?.avatar_url;
+    return actorPhotos[id];
+  }, [user, actorPhotos]);
 
   const getAvatarColor = useCallback((roles: string[] | undefined) => {
     if (hasAnyRole(roles, ['admin', 'support_agent', 'support_manager'])) return 'from-red-800 to-red-700';
@@ -1191,6 +1218,10 @@ export default function TicketDetailPage() {
             </div>
           </div>
 
+          {user && !user.counterparty_id && (
+            <TicketMessenger key={ticket.id} ticket={ticket} />
+          )}
+
           {/* ── Feedback Banner ── */}
           {feedbackBannerState === 'show' && !existingFeedback && (
             <AnimatePresence mode="wait">
@@ -1473,6 +1504,7 @@ export default function TicketDetailPage() {
                             setReplyingTo={setReplyingTo}
                             getAuthorName={getAuthorName}
                             formatRelativeTime={formatRelativeTime}
+                            getAvatar={getAvatar}
                             getAvatarColor={getAvatarColor}
                             handleDownload={handleDownload}
                             ticketId={ticket.id}
@@ -1808,7 +1840,9 @@ export default function TicketDetailPage() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-full bg-gradient-to-br from-red-700 to-red-800 flex items-center justify-center shadow-sm">
-                    <User className="w-6 h-6 text-white" />
+                    <ProfilePhoto src={getAvatar(ticket.assignee_id)}>
+                      <User className="w-6 h-6 text-white" />
+                    </ProfilePhoto>
                   </div>
                   <div>
                     <p className="font-semibold text-[var(--text-primary)] text-base">
@@ -2141,7 +2175,9 @@ export default function TicketDetailPage() {
                 return (
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-xl bg-[var(--accent)] flex items-center justify-center">
-                      <User className="w-6 h-6 text-white" />
+                      <ProfilePhoto src={getAvatar(reporterId || createdById)}>
+                        <User className="w-6 h-6 text-white" />
+                      </ProfilePhoto>
                     </div>
                     <div>
                       <p className="font-semibold text-[var(--text-primary)] text-base">
@@ -2169,7 +2205,9 @@ export default function TicketDetailPage() {
                 return (
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-xl bg-[var(--accent)] flex items-center justify-center">
-                      <User className="w-6 h-6 text-white" />
+                      <ProfilePhoto src={getAvatar(fallbackId)}>
+                        <User className="w-6 h-6 text-white" />
+                      </ProfilePhoto>
                     </div>
                     <div>
                       <p className="font-semibold text-[var(--text-primary)] text-base">
@@ -2187,7 +2225,9 @@ export default function TicketDetailPage() {
                 return (
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-xl bg-[var(--accent)] flex items-center justify-center">
-                      <User className="w-6 h-6 text-white" />
+                      <ProfilePhoto src={user?.avatar_url}>
+                        <User className="w-6 h-6 text-white" />
+                      </ProfilePhoto>
                     </div>
                     <div>
                       <p className="font-semibold text-[var(--text-primary)] text-base">
@@ -2408,7 +2448,9 @@ export default function TicketDetailPage() {
                       className="w-full flex items-center gap-3 p-4 rounded-xl hover:bg-[var(--hover-1)] border border-[var(--border-color)] transition-colors text-left"
                     >
                       <div className="w-10 h-10 rounded-full bg-gradient-to-br from-red-700 to-red-800 flex items-center justify-center flex-shrink-0">
-                        <User className="w-5 h-5 text-white" />
+                        <ProfilePhoto src={emp.avatar_url}>
+                          <User className="w-5 h-5 text-white" />
+                        </ProfilePhoto>
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 min-w-0">

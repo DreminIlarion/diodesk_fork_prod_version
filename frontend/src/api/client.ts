@@ -258,6 +258,11 @@ export const authApi = {
     return response.data;
   },
 
+  removeAvatar: async (): Promise<UserProfile> => {
+    const response = await api.delete<UserProfile>('/api/v1/users/me/avatar');
+    return response.data;
+  },
+
   // Регистрация по приглашению
   register: async (token: string, data: RegisterInput): Promise<User> => {
     const response = await api.post<User>(`/api/v1/auth/register/${token}`, data);
@@ -1012,6 +1017,17 @@ const userByIdCache = new Map<string, SimpleUser>();
 
 // ==== Users API ====
 export const usersApi = {
+  getAvatars: async (ids: string[], signal: AbortSignal): Promise<Record<string, string>> => {
+    const photos: Record<string, string> = {};
+    for (let i = 0; i < ids.length; i += 100) {
+      const params = new URLSearchParams();
+      ids.slice(i, i + 100).forEach(id => params.append('ids', id));
+      const response = await api.get<Record<string, string>>('/api/v1/users/avatars', { params, signal });
+      Object.assign(photos, response.data);
+    }
+    return photos;
+  },
+
   // Получить клиентов (пользователей) контрагента
   getCustomers: async (
     counterpartyId: string,

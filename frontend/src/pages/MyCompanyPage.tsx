@@ -9,6 +9,7 @@ import {
   Globe, X, CheckCircle2, UserPlus, Trash2,
   ChevronLeft, Package, Layers,
 } from 'lucide-react';
+import { ProfilePhoto } from '../components/ui/ProfilePhoto';
 import { useAuthStore } from '@/stores/authStore';
 import { counterpartiesApi, usersApi, ticketsApi, productsApi } from '@/api/client';
 import type { Counterparty, CounterpartyCustomer, TicketListItem } from '@/types';
@@ -106,12 +107,12 @@ function getInitials(name?: string | null): string {
   return name.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 }
 
-function Avatar({ name, size = 'md' }: { name?: string | null; size?: 'sm' | 'md' | 'lg' }) {
+function Avatar({ name, src, size = 'md' }: { name?: string | null; src?: string | null; size?: 'sm' | 'md' | 'lg' }) {
   const cls = { sm: 'w-8 h-8 text-xs', md: 'w-10 h-10 text-sm', lg: 'w-14 h-14 text-base' }[size];
   return (
     <div className={`${cls} rounded-full bg-gradient-to-br from-red-800 to-red-700
                     flex items-center justify-center font-bold text-white flex-shrink-0 select-none`}>
-      {getInitials(name)}
+      <ProfilePhoto src={src}>{getInitials(name)}</ProfilePhoto>
     </div>
   );
 }
@@ -767,7 +768,7 @@ export default function MyCompanyPage() {
                       const isMe = emp.id === user?.user_id;
                       return (
                         <div key={emp.id} className={`flex items-center gap-4 py-4 px-2 rounded-xl ${isMe ? 'bg-red-500/[0.04]' : ''}`}>
-                          <Avatar name={emp.full_name || emp.username} />
+                          <Avatar name={emp.full_name || emp.username} src={emp.avatar_url} />
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
                               <span className="text-[var(--text-primary)] font-semibold text-base truncate">
