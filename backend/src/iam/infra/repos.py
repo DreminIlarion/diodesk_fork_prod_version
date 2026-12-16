@@ -103,8 +103,14 @@ class SqlUserRepository(SqlAlchemyRepository[User, UserOrm]):
 
         return await self._paginate(stmt, pagination)
 
-    async def get_by_email(self, email: Email) -> User:
+    async def get_by_email(self, email: Email) -> User | None:
         stmt = select(self.model).where(self.model.email == email.value)
+        result = await self.session.execute(stmt)
+        model = result.scalar_one_or_none()
+        return None if model is None else self.model_mapper.to_entity(model)
+
+    async def get_by_username(self, username: Username) -> User | None:
+        stmt = select(self.model).where(self.model.username == username.value)
         result = await self.session.execute(stmt)
         model = result.scalar_one_or_none()
         return None if model is None else self.model_mapper.to_entity(model)

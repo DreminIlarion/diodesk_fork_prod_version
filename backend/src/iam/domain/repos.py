@@ -9,7 +9,7 @@ from src.shared.schemas import Page, Pagination
 
 from ..domain.vo import UserRole
 from .entities import Invitation, User
-from .vo import Email
+from .vo import Email, Username
 
 
 @dataclass(frozen=True)
@@ -31,6 +31,8 @@ class UserRepository(Repository[User]):
     ) -> Page[User]: ...
 
     async def get_by_email(self, email: Email) -> User | None: ...
+
+    async def get_by_username(self, username: Username) -> User | None: ...
 
     async def search(
         self,

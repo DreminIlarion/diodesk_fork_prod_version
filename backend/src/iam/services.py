@@ -19,7 +19,7 @@ from .domain.entities import Invitation, User
 from .domain.exceptions import PermissionDeniedError, UnauthorizedError
 from .domain.repos import InvitationRepository, TokenStore, UserRepository
 from .domain.services import register_new_user
-from .domain.vo import Email
+from .domain.vo import Email, Username
 from .mappers import map_invitation_to_response
 from .schemas import InvitationCreate, InvitationResponse, Tokens, UserCreate
 from .security import (
@@ -79,6 +79,13 @@ def build_invitation_mail(invitation: Invitation) -> dict[str, Any]:
     }
 
 
+def parse_credential(credential: str) -> Email | Username:
+    try:
+        return Email(credential)
+    except ValueError:
+        return Username(credential)
+
+
 class AuthService:
     def __init__(
         self,
@@ -136,14 +143,21 @@ class AuthService:
 
         return tokens
 
-    async def authenticate(self, email: str, password: str) -> Tokens:
+    async def authenticate(self, credential: str, password: str) -> Tokens:
         """
         Аутентификация пользователя по его учётным данным.
         """
+        try:
+            identifier = parse_credential(credential)
+        except ValueError as e:
+            raise UnauthorizedError("Invalid credentials") from e
 
-        user = await self.user_repo.get_by_email(Email(email))
+        if isinstance(identifier, Email):
+            user = await self.user_repo.get_by_email(identifier)
+        else:
+            user = await self.user_repo.get_by_username(identifier)
         if user is None:
-            raise UnauthorizedError(f"User not found by email - {email}")
+            raise UnauthorizedError(f"User not found by credential - {credential}")
 
         if (
             not await verify_password_async(password, user.password_hash.get_hashed_value())
