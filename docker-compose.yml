@@ -82,6 +82,7 @@ services:
     ports:
       - "${BACKEND_PORT}:8000"
     environment:
+      APP_TRUSTED_PROXY_HOST: frontend
       SECRET_KEY: ${SECRET_KEY}
       FRONTEND_URL: ${FRONTEND_URL}
       MESSENGER_API_URL: ${MESSENGER_API_URL:-}

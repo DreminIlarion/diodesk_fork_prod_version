@@ -168,6 +168,7 @@ class AppSettings(BaseSettings):
 
     name: str = "ДИО-Консалт"
     port: int = 8000
+    trusted_proxy_host: str | None = None
 
     @property
     def url(self) -> str:

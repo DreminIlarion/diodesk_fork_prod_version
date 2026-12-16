@@ -37,6 +37,7 @@ def test_v1_and_v2_search_contracts_are_separated_in_openapi() -> None:
     tickets_v2 = paths["/api/v2/tickets/search"]["post"]
     tasks_v1 = paths["/api/v1/tasks/kanban"]["post"]
     tasks_v2 = paths["/api/v2/tasks/kanban"]["post"]
+    tasks_search_v2 = paths["/api/v2/tasks/search"]["post"]
 
     assert _non_null_schema(_request_schema(tickets_v1))["$ref"].endswith(
         "/LegacyTicketSearch"
@@ -54,6 +55,8 @@ def test_v1_and_v2_search_contracts_are_separated_in_openapi() -> None:
     assert "overdue_only" in _query_parameters(tasks_v1)
     assert "priorities" not in _query_parameters(tasks_v2)
     assert "overdue_only" not in _query_parameters(tasks_v2)
+    assert _non_null_schema(_request_schema(tasks_search_v2))["$ref"].endswith("/Expression")
+    assert not tasks_search_v2["requestBody"].get("required", False)
 
     legacy_ticket_schema = openapi["components"]["schemas"]["LegacyTicketSearch"]
     assert "type" not in legacy_ticket_schema["properties"]["priorities"]
@@ -62,4 +65,5 @@ def test_v1_and_v2_search_contracts_are_separated_in_openapi() -> None:
     assert {path for path in paths if path.startswith("/api/v2/")} == {
         "/api/v2/tickets/search",
         "/api/v2/tasks/kanban",
+        "/api/v2/tasks/search",
     }

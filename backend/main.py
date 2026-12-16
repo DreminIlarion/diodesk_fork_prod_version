@@ -4,6 +4,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 import uvicorn
+from ddf.ratelimit.redis import RedisRateLimiter
 from fastapi import APIRouter, FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -54,6 +55,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     # Проверка доступности Redis
     await redis_client.ping()
+    app.state.rate_limiter = RedisRateLimiter(redis_client, prefix="diodesk:ratelimit")
 
     # Запуск брокера сообщений
     async with broker_router.lifespan_context(app):

@@ -42,7 +42,7 @@ dependencies = [
     "taskiq>=0.12.4",
     "testcontainers[minio,postgres]>=4.14.2",
     "unidecode>=1.4.0",
-    "py-ddd-framework[sqlalchemy] @ git+https://github.com/Andr171p/py-ddd-framework.git@main",
+    "py-ddd-framework[sqlalchemy] @ git+https://github.com/Andr171p/py-ddd-framework.git@027aa250cf395cbbdc7908dd37fa0eade81df0ff",
 ]
 
 [tool.ruff]

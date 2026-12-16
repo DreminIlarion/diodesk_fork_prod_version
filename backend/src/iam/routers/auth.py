@@ -1,9 +1,21 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, status
+from asyncio import get_running_loop
+from contextlib import suppress
+from datetime import timedelta
+from hashlib import sha256
+from ipaddress import ip_address
+from socket import SOCK_STREAM, gaierror
+
+from ddf.ratelimit.fastapi import rate_limit
+from ddf.ratelimit.models import SlidingWindowPolicy
+from fastapi import APIRouter, Depends, Path, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 
+from src.core.settings import settings
+
 from ..dependencies import AuthServiceDep, CurrentUserDep, oauth2_scheme
+from ..domain.vo import Email
 from ..schemas import CurrentUser, LogoutRequest, RefreshToken, Tokens, UserCreate
 
 router = APIRouter(prefix="/auth", tags=["Авторизация"])
@@ -23,10 +35,46 @@ async def register(
     return await service.register(token, data)  # ✅ Исправлено!
 
 
+async def login_ip(request: Request) -> str:
+    peer = request.client.host if request.client else "unknown"
+    proxy_host = settings.app.trusted_proxy_host
+    forwarded_ip = request.headers.get("X-Real-IP")
+    if proxy_host and forwarded_ip:
+        # Nginx overwrites X-Real-IP with the address of its client.
+        with suppress(gaierror, ValueError):
+            addresses = await get_running_loop().getaddrinfo(proxy_host, None, type=SOCK_STREAM)
+            if any(peer == address[4][0] for address in addresses):
+                return str(ip_address(forwarded_ip))
+    return peer
+
+
+def login_email(form: Annotated[OAuth2PasswordRequestForm, Depends()]) -> str:
+    return sha256(Email(form.username).value.encode()).hexdigest()
+
+
+login_limits = [
+    Depends(
+        rate_limit(
+            "auth:login:ip",
+            SlidingWindowPolicy(limit=30, window=timedelta(minutes=1)),
+            identity=login_ip,
+        )
+    ),
+    Depends(
+        rate_limit(
+            "auth:login:email",
+            SlidingWindowPolicy(limit=5, window=timedelta(minutes=1)),
+            identity=login_email,
+        )
+    ),
+]
+
+
 @router.post(
     path="/login",
     status_code=status.HTTP_200_OK,
     response_model=Tokens,
+    dependencies=login_limits,
     summary="Войти в учётную запись"
 )
 async def login(
