@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { isAxiosError } from 'axios';
 import { authApi } from '@/api/client';
 import type { User } from '@/types';
 
@@ -8,7 +9,7 @@ interface AuthState {
   isLoading: boolean;
   error: string | null;
   
-  login: (email: string, password: string) => Promise<void>;
+  login: (identifier: string, password: string) => Promise<void>;
   logout: () => void;
   fetchUser: () => Promise<void>;
   setUser: (user: User) => void;
@@ -28,10 +29,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isLoading: false,
   error: null,
 
-  login: async (email: string, password: string) => {
+  login: async (identifier: string, password: string) => {
     set({ isLoading: true, error: null });
     try {
-      const tokens = await authApi.login(email, password);
+      const tokens = await authApi.login(identifier, password);
       
       // Сохраняем токены
       localStorage.setItem('access_token', tokens.access_token);
@@ -47,7 +48,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       
       set({ user, isAuthenticated: true, isLoading: false });
     } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Ошибка входа';
+      const status = isAxiosError(error) ? error.response?.status : undefined;
+      const message = status === 429 ? 'Слишком много попыток входа. Попробуйте позже.'
+        : status === 401 ? 'Проверьте логин или электронную почту и пароль.'
+        : 'Не удалось войти. Попробуйте ещё раз.';
       set({ error: message, isLoading: false });
       throw error;
     }

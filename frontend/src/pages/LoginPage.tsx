@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, LogIn, AlertCircle, Loader2, Mail, Lock, CheckCircle, X, ArrowRight, Shield } from 'lucide-react';
+import { Eye, EyeOff, LogIn, AlertCircle, Loader2, Mail, Lock, CheckCircle, X, ArrowRight, Shield, UserRound } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 import React from 'react';
 
@@ -8,7 +8,7 @@ export default function LoginPageV2() {
   const navigate = useNavigate();
   const { login, isLoading } = useAuthStore();
 
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -22,16 +22,17 @@ export default function LoginPageV2() {
     e.preventDefault();
     setError('');
 
-    if (!email || !password) {
+    if (isLoading) return;
+    if (!identifier.trim() || !password) {
       setError('Заполните все поля');
       return;
     }
 
     try {
-      await login(email, password);
+      await login(identifier.trim(), password);
       navigate('/dashboard');
-    } catch (err: any) {
-      setError(err.message || 'Ошибка входа');
+    } catch {
+      setError(useAuthStore.getState().error || 'Не удалось войти. Попробуйте ещё раз.');
     }
   };
 
@@ -118,7 +119,7 @@ export default function LoginPageV2() {
 
             {/* Error Alert */}
             {error && (
-              <div className="p-4 rounded-xl bg-[var(--error)]/10 border border-[var(--error)]/20 flex items-start gap-3 animate-[shake_0.4s_ease-in-out]">
+              <div role="alert" className="p-4 rounded-xl bg-[var(--error)]/10 border border-[var(--error)]/20 flex items-start gap-3 animate-[shake_0.4s_ease-in-out]">
                 <div className="w-8 h-8 rounded-full bg-[var(--error)]/10 flex items-center justify-center flex-shrink-0">
                   <AlertCircle className="w-4 h-4 text-[var(--error)]" />
                 </div>
@@ -130,24 +131,29 @@ export default function LoginPageV2() {
 
             {/* Form */}
             <form onSubmit={handleSubmit} className="space-y-5">
-              {/* Email Field */}
+              {/* Один идентификатор для обоих способов входа */}
               <div className="space-y-2">
-                <label className="flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
-                  <Mail className="w-4 h-4 text-[var(--text-primary)]/60" />
-                  Email адрес
+                <label htmlFor="login-identifier" className="flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
+                  <UserRound className="w-4 h-4 text-[var(--text-primary)]/60" />
+                  Логин или электронная почта
                 </label>
                 <div className="relative">
                   <input
-                    type="email"
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
-                    onFocus={() => setFocusedField('email')}
+                    id="login-identifier"
+                    name="username"
+                    type="text"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    value={identifier}
+                    onChange={e => setIdentifier(e.target.value)}
+                    onFocus={() => setFocusedField('identifier')}
                     onBlur={() => setFocusedField(null)}
-                    placeholder="Введите вашу почту"
+                    placeholder="ivanov или ivanov@example.com"
                     className={`input-field transition-all ${
-                      focusedField === 'email' ? 'ring-2 ring-[var(--primary)]/30 border-[var(--primary)]/50' : ''
+                      focusedField === 'identifier' ? 'ring-2 ring-[var(--primary)]/30 border-[var(--primary)]/50' : ''
                     }`}
-                    autoComplete="email"
+                    autoComplete="username"
                   />
                 </div>
               </div>
@@ -155,7 +161,7 @@ export default function LoginPageV2() {
               {/* Password Field */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
+                  <label htmlFor="login-password" className="flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
                     <Lock className="w-4 h-4 text-[var(--text-primary)]/60" />
                     Пароль
                   </label>
@@ -169,6 +175,8 @@ export default function LoginPageV2() {
                 </div>
                 <div className="relative">
                   <input
+                    id="login-password"
+                    name="password"
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={e => setPassword(e.target.value)}
@@ -187,7 +195,7 @@ export default function LoginPageV2() {
               {/* Submit Button */}
               <button
                 type="submit"
-                disabled={isLoading || !email || !password}
+                disabled={isLoading || !identifier.trim() || !password}
                 className="w-full btn-primary py-4 disabled:opacity-50 disabled:cursor-not-allowed transition-all group mt-6"
               >
                 {isLoading ? (

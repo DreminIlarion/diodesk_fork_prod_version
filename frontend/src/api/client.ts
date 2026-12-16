@@ -139,7 +139,7 @@ api.interceptors.response.use(
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
     // Если ошибка не 401 или запрос уже повторялся - просто отклоняем
-    if (error.response?.status !== 401 || originalRequest._retry) {
+    if (error.response?.status !== 401 || originalRequest._retry || originalRequest.url === '/api/v1/auth/login') {
       return Promise.reject(error);
     }
 
@@ -208,10 +208,10 @@ interface AuthTokens {
 // ==== Auth API ====
 export const authApi = {
   // Вход
-  login: async (email: string, password: string): Promise<AuthTokens> => {
+  login: async (identifier: string, password: string): Promise<AuthTokens> => {
     const formData = new URLSearchParams();
     formData.append('grant_type', 'password');
-    formData.append('username', email);
+    formData.append('username', identifier);
     formData.append('password', password);
     formData.append('scope', '');
     formData.append('client_id', 'string');

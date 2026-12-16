@@ -15,8 +15,9 @@ from fastapi.security import OAuth2PasswordRequestForm
 from src.core.settings import settings
 
 from ..dependencies import AuthServiceDep, CurrentUserDep, oauth2_scheme
-from ..domain.vo import Email
+from ..domain.exceptions import UnauthorizedError
 from ..schemas import CurrentUser, LogoutRequest, RefreshToken, Tokens, UserCreate
+from ..services import parse_credential
 
 router = APIRouter(prefix="/auth", tags=["Авторизация"])
 
@@ -48,8 +49,12 @@ async def login_ip(request: Request) -> str:
     return peer
 
 
-def login_email(form: Annotated[OAuth2PasswordRequestForm, Depends()]) -> str:
-    return sha256(Email(form.username).value.encode()).hexdigest()
+def login_credential(form: Annotated[OAuth2PasswordRequestForm, Depends()]) -> str:
+    try:
+        identifier = parse_credential(form.username)
+    except ValueError as exc:
+        raise UnauthorizedError("Invalid credentials") from exc
+    return sha256(identifier.value.encode()).hexdigest()
 
 
 login_limits = [
@@ -62,9 +67,10 @@ login_limits = [
     ),
     Depends(
         rate_limit(
+            # Preserve existing email counters across deployments.
             "auth:login:email",
             SlidingWindowPolicy(limit=5, window=timedelta(minutes=1)),
-            identity=login_email,
+            identity=login_credential,
         )
     ),
 ]
