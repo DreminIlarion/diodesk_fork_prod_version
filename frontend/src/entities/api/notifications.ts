@@ -1,5 +1,5 @@
 import { fetchEventSource } from '@microsoft/fetch-event-source';
-import api, { tokenStorage } from './transport';
+import api, { API_URL, tokenStorage } from './transport';
 import type { PaginatedResponse } from '@/entities/types';
 
 // ═══ Notifications API ═══
@@ -28,7 +28,7 @@ export interface NotificationStreamPayload {
 function getNotificationStreamUrl() {
   return (
     import.meta.env.VITE_NOTIFICATIONS_STREAM_URL ||
-    `${import.meta.env.VITE_API_URL}/api/v1/notifications/stream`
+    `${API_URL}/api/v1/notifications/stream`
   );
 }
 

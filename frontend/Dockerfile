@@ -5,11 +5,9 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm install
 
-# Принимаем аргументы из docker-compose
-ARG VITE_API_URL
+# nginx проксирует /api/ на backend. Адрес сервера определяет браузер.
 ARG VITE_DIO_COMPANY_ID
-# Делаем их доступными как ENV для процесса сборки
-ENV VITE_API_URL=$VITE_API_URL
+ENV VITE_API_URL="" VITE_NOTIFICATIONS_STREAM_URL=""
 ENV VITE_DIO_COMPANY_ID=$VITE_DIO_COMPANY_ID
 COPY . .
 RUN npm run build
