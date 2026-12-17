@@ -29,6 +29,7 @@ export function useContactsTabModel({
     vk: '',
   });
 
+  const [saveError,setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<any | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -40,6 +41,7 @@ export function useContactsTabModel({
     }));
 
   const resetForm = () => {
+    setSaveError('');
     setForm({
       last_name: '',
       first_name: '',
@@ -82,13 +84,8 @@ export function useContactsTabModel({
   };
 
   const handleSave = async () => {
-    if (
-      !form.last_name.trim() &&
-      !form.first_name.trim() &&
-      !form.middle_name.trim()
-    ) {
-      return;
-    }
+    if (!Object.values(form).some(v=>v.trim())) return;
+    setSaveError('');
 
     if (editingPerson && !editingPerson.id) {
       return;
@@ -146,7 +143,7 @@ export function useContactsTabModel({
       resetForm();
       onRefresh();
     } catch (e) {
-      console.error(e);
+      setSaveError('Не удалось сохранить контакт. Проверьте телефон и электронную почту.');
     } finally {
       setSaving(false);
     }
@@ -171,7 +168,7 @@ export function useContactsTabModel({
 
   return {
     persons, showForm, resetForm, setConfirmDelete, setEditingPerson, setShowForm,
-    editingPerson, form, set, saving, handleSave, confirmDelete, customers, startEdit,
+    editingPerson, form, set, saving, handleSave, saveError, confirmDelete, customers, startEdit,
     deleting, handleDelete,
   };
 }

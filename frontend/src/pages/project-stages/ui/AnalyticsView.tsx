@@ -85,7 +85,7 @@ export function AnalyticsView({ stages, users, onOpen }: {
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
         {[
           { label: 'Выполнено', value: `${progress}%`, desc: `${completed} из ${total} этапов`, icon: CheckCircle2, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
-          { label: 'В работе', value: active, desc: 'Активных этапов', icon: PlayCircle, color: 'text-blue-400', bg: 'bg-blue-500/10' },
+          { label: 'В работе', value: active, desc: 'Активных этапов', icon: PlayCircle, color: 'text-[var(--status-progress-text)]', bg: 'bg-[var(--warning)]/10' },
           { label: 'Просрочено', value: overdue.length, desc: 'Требуют внимания', icon: AlertTriangle, color: 'text-[var(--accent)]', bg: 'bg-[var(--accent-soft)]' },
           { label: 'Средняя длительность', value: `${averageDuration} дн. / ${averageDuration * 8} ч`, desc: 'Плановая', icon: Clock, color: 'text-amber-500', bg: 'bg-amber-500/10' },
         ].map(item => {
@@ -199,7 +199,7 @@ export function AnalyticsView({ stages, users, onOpen }: {
                         </div>
                       </td>
                       <td className="px-6 py-4 text-sm font-semibold text-[var(--text-primary)]">{employee.total}</td>
-                      <td className="px-6 py-4 text-sm text-blue-400">{employee.active}</td>
+                      <td className="px-6 py-4 text-sm text-[var(--status-progress-text)]">{employee.active}</td>
                       <td className="px-6 py-4 text-sm text-emerald-500">{employee.completed}</td>
                       <td className="px-6 py-4 w-[200px]">
                         <div className="h-2 rounded-full bg-[var(--hover-3)] overflow-hidden">

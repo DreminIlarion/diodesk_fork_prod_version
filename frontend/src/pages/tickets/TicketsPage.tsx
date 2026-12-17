@@ -1,9 +1,10 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { DateField } from '@/shared/ui/DateField';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
 import { ActionButton } from '@/shared/ui/ActionButton';
-import { TicketKanbanCard } from './ui/TicketKanbanCard';
-import { Plus, Search, ChevronRight, ChevronLeft, Loader2, Clock, AlertTriangle,
+import './ui/ticketList.css';
+import { UserRoundCheck, PenLine, MessagesSquare, ClipboardCheck, Plus, Search, Loader2, Clock, AlertTriangle,
   CheckCircle2, Calendar, X, SlidersHorizontal, Ticket, LayoutGrid, List } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useTicketsModel } from './model/useTicketsModel';
@@ -43,6 +44,17 @@ function TicketCatalog() {
     showReporterCol, loadTickets, saveScrollState, highlightTicketId, totalPages,
     handlePageChange, page
   } = useTicketsModel();
+  const uid = useAuthStore(s=>s.user?.id || s.user?.user_id);
+  const localDay = (daysAgo:number) => {
+    const d = new Date();
+    d.setDate(d.getDate()-daysAgo);
+    return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  };
+  const fresh = statusFilter.length === 1 && statusFilter[0] === 'new';
+  const progress = statusFilter.length === 2 && statusFilter.includes('in_progress') && statusFilter.includes('open');
+  const summary = viewMode === 'board' ? 'На доске '+shownTickets.length+' из '+totalItems
+    : totalItems ? 'Показаны '+((page-1)*9+1)+'–'+((page-1)*9+shownTickets.length)+' из '+totalItems : 'Совпадений нет';
+
   /* ═══ RENDER ═══ */
 
   if (initialLoad) {
@@ -56,8 +68,8 @@ function TicketCatalog() {
 
 
   return (
-    <div className="desk-section">
-      <SectionHeader title={isClientUser ? 'Мои заявки' : 'Заявки'} count={totalItems} subtitle="Управление обращениями">
+    <div className="desk-section tl-page">
+      <SectionHeader title={isClientUser ? 'Мои заявки' : 'Заявки'} subtitle={isClientUser ? "Обращения и ответы поддержки" : "Обращения клиентов и внутренние заявки"}>
         <ActionButton onClick={() => navigate('/tickets/new', { state: { ticketOrigin: true } })}>
           <Plus size={18}/>Создать заявку
         </ActionButton>
@@ -66,7 +78,7 @@ function TicketCatalog() {
       {/* ── Stats ── */}
       <div className="section-stats">
         <StatCard
-          label="Всего"
+          label="Все заявки" active={!hasActiveFilters}
           value={stats?.total ?? '…'}
           icon={Ticket}
           color="text-[var(--text-secondary)]"
@@ -74,7 +86,7 @@ function TicketCatalog() {
           onClick={resetFilters}
         />
         <StatCard
-          label="Новых"
+          label="Новые" active={fresh}
           value={stats?.new ?? '…'}
           icon={Clock}
           color="text-[var(--status-new-text)]"
@@ -82,7 +94,7 @@ function TicketCatalog() {
           onClick={() => handleStatClick('new')}
         />
         <StatCard
-          label="В работе"
+          label="В работе" active={progress}
           value={stats?.in_progress ?? '…'}
           icon={CheckCircle2}
           color="text-[var(--status-progress-text)]"
@@ -90,7 +102,7 @@ function TicketCatalog() {
           onClick={() => handleStatClick('in_progress')}
         />
         <StatCard
-          label="Критических"
+          label="Критические" active={priorityFilter==='critical'}
           value={stats?.critical ?? '…'}
           icon={AlertTriangle}
           color="text-[var(--priority-critical-text)]"
@@ -99,14 +111,14 @@ function TicketCatalog() {
         />
       </div>
 
-      {/* ── Search + Filters toggle ── */}
+      <section className="tl-controls" aria-label="Поиск и фильтры">
       <div className="flex flex-wrap items-center gap-2.5">
         <div className="relative flex-1 min-w-[180px]">
           <Search size={18}
             className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-primary)]/40 pointer-events-none" />
           <input
             type="text"
-            placeholder="Поиск заявок" aria-label="Поиск по теме или номеру заявки"
+            placeholder="Название или номер заявки" aria-label="Поиск по теме или номеру заявки"
             value={search}
             onChange={e => setSearch(e.target.value)}
             className="section-search"
@@ -171,15 +183,23 @@ function TicketCatalog() {
         </div>
       </div>
 
-      {/* ── Filters Panel ── */}
+      <div className="tl-quick flex flex-wrap gap-2" aria-label="Быстрые фильтры">
+        {uid && showAssigneeFilter && <button className="work-choice" aria-pressed={assigneeFilter===uid}
+          onClick={()=>setAssigneeFilter(assigneeFilter===uid?'':uid)}><UserRoundCheck size={16}/>Назначены мне</button>}
+        {uid && showReporterFilter && <button className="work-choice" aria-pressed={reporterFilter===uid}
+          onClick={()=>setReporterFilter(reporterFilter===uid?'':uid)}><PenLine size={16}/>Я автор</button>}
+        {(['waiting','pending_approval'] as const).map(value=>
+          <button key={value} className="work-choice" aria-pressed={statusFilter.includes(value)}
+            onClick={()=>setStatusFilter(statusFilter.includes(value)?statusFilter.filter(s=>s!==value):[...statusFilter,value])}>
+            {value==='waiting'?<MessagesSquare size={16}/>:<ClipboardCheck size={16}/>}{getStatusLabel(value)}
+          </button>)}
+        {hasActiveFilters && <button className="work-choice" onClick={resetFilters}><X size={14}/>Сбросить всё</button>}
+      </div>
       {showFilters && (
         <div data-filter-panel className="rounded-xl border border-[var(--border-color)] p-3.5 space-y-3
                         animate-in fade-in slide-in-from-top-1 duration-200">
           <div className="flex items-center justify-between">
-            <span className="text-base font-semibold text-[var(--text-primary)]/40
-                             uppercase tracking-widest">
-              Фильтрация
-            </span>
+            <strong>Уточнить выборку</strong>
             {hasActiveFilters && (
               <button onClick={resetFilters}
                 className="text-base text-[var(--accent)] hover:text-[var(--accent-light)]
@@ -209,18 +229,19 @@ function TicketCatalog() {
 
             <FilterDropdown
               label="Тип заявки"
-              options={TICKET_TYPES.map(t => ({ value: t.value, label: t.label }))}
+              options={TICKET_TYPES.map(t => ({ value: t.value, label: t.label, color: t.badge }))}
               value={typeFilter}
               onChange={v => setTypeFilter(v as string)}
               placeholder="Все типы"
             />
 
+            <div className="col-span-full work-muted border-t border-[var(--border-color)] pt-3">Проект и участники</div>
             {showCounterpartyFilter && (
               <FilterDropdown
                 label="Контрагент"
                 options={counterpartyOptions}
                 value={counterpartyFilter}
-                onChange={v => setCounterpartyFilter(v as string)}
+                onChange={v => {setCounterpartyFilter(v as string);setProjectFilter([]);setStageFilter([])}}
                 placeholder="Все контрагенты"
                 searchable
                 loading={loadingCounterparties}
@@ -231,7 +252,7 @@ function TicketCatalog() {
               label="Проект"
               options={projectOptions}
               value={projectFilter}
-              onChange={v => setProjectFilter(Array.isArray(v) ? v : [v])}
+              onChange={v => {setProjectFilter(Array.isArray(v) ? v : [v]);setStageFilter([])}}
               placeholder="Все проекты"
               searchable
               multiple
@@ -275,11 +296,18 @@ function TicketCatalog() {
               />
             )}
 
+            <div className="col-span-full work-row border-t border-[var(--border-color)] pt-3">
+              <div className="flex gap-2 flex-wrap">
+                {[1,7,30].map(n=><button key={n} className="work-choice" aria-pressed={dateFrom===localDay(n-1)&&dateTo===localDay(0)}
+                  onClick={()=>{setDateFrom(localDay(n-1));setDateTo(localDay(0))}}>{n===1?'Сегодня':'За '+n+' дней'}</button>)}
+              </div>
+              <button className="work-choice" onClick={()=>setShowFilters(false)}>Свернуть фильтры</button>
+            </div>
             <div className="sm:col-span-2 xl:col-span-2">
               <label className="text-sm text-[var(--text-primary)]/50 mb-1.5 block font-medium">
                 Дата создания
               </label>
-              <div className="flex items-center gap-2">
+              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
                 <DateField label="Создана с" value={dateFrom} max={dateTo}
                   onChange={date => setDateFrom(date)} />
                 <span className="text-[var(--text-muted)] text-sm shrink-0">—</span>
@@ -325,7 +353,7 @@ function TicketCatalog() {
           {projectFilter.map(p => (
             <FilterTag key={p}
               label={projects.find(proj => proj.id === p)?.name || 'Проект'}
-              onRemove={() => setProjectFilter(projectFilter.filter(f => f !== p))} />
+              onRemove={() => {setProjectFilter(projectFilter.filter(f => f !== p));setStageFilter([])}} />
           ))}
 
           {stageFilter.map(s => (
@@ -357,28 +385,20 @@ function TicketCatalog() {
             <FilterTag label={`По ${new Date(dateTo).toLocaleDateString('ru-RU')}`}
               icon={<Calendar size={12} />} onRemove={() => setDateTo('')} />
           )}
-          <button onClick={resetFilters}
-            className="text-base text-[var(--accent)]/60 hover:text-[var(--accent)]
-                       transition-colors ml-1">
-            Сбросить
-          </button>
+
         </div>
       )}
 
-      {/* ── Loading ── */}
-      {loading && !initialLoad && (
-        <div className="flex justify-center py-2">
-          <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--hover-1)]
-                          border border-[var(--border-color)]">
-            <Loader2 size={18} className="text-[var(--accent)] animate-spin" />
-            <span className="text-base text-[var(--text-muted)]">Загрузка...</span>
-          </div>
-        </div>
-      )}
-
+      </section>
+      <div className="tl-summary" role="status">
+        <strong>{hasActiveFilters?'Результаты отбора':viewMode==='board'?'Доска заявок':'Все заявки'}</strong>
+        <span>{loading?'Обновляем…':summary}</span>
+        {viewMode==='list' && totalPages>1 && !loading && <span>Страница {page} из {totalPages}</span>}
+      </div>
       {/* ── Content ── */}
       {shownTickets.length === 0 && !loading ? (
         <EmptyState
+          onReset={resetFilters}
           hasFilters={hasFilters}
           hasSearch={!!debouncedSearch}
           onCreateClick={() => navigate('/tickets/new', { state: { ticketOrigin: true } })}
@@ -394,7 +414,7 @@ function TicketCatalog() {
               >
                 <div ref={boardInnerRef} className="flex gap-3 w-max min-w-full">
                   <TicketsKanbanColumns
-                    tickets={shownTickets}
+                    tickets={shownTickets} showAssignee={showAssigneeCol} showReporter={showReporterCol}
                     onTicketUpdated={reloadBoard}
                   />
                 </div>
@@ -445,9 +465,9 @@ function TicketCatalog() {
         ) : (
           <>
             {/* Desktop */}
-            <div className="desk-surface ticket-table hidden lg:block rounded-xl border border-[var(--border-color)] relative overflow-visible">
+            <div className="desk-surface ticket-table rounded-xl border border-[var(--border-color)] relative overflow-visible">
               <TableHeader showAssigneeCol={showAssigneeCol || showReporterCol} />
-              <div className="divide-y divide-[var(--border-color)]/40 px-1 py-1">
+              <div className="tl-results">
                 {shownTickets.map(ticket => (
                   <TicketRow
                     key={ticket.id}
@@ -462,61 +482,7 @@ function TicketCatalog() {
               </div>
             </div>
 
-            {/* Mobile */}
-            <div className="lg:hidden space-y-2">
-              {shownTickets.map(ticket => (
-                <TicketKanbanCard key={ticket.id} ticket={ticket} onTicketUpdated={loadTickets}
-                  onNavigate={saveScrollState} showStatus />
-              ))}
-            </div>
-
-            {/* Pagination только для списка */}
-            {totalPages > 1 && (
-              <div className="section-pagination flex items-center justify-center gap-2 pt-4 border-t border-[var(--border-color)]">
-                <button
-                  onClick={() => handlePageChange(Math.max(1, page - 1))}
-                  disabled={page === 1}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl glass-card
-                 border border-[var(--border-color)] hover:bg-[var(--hover-2)]
-                 disabled:opacity-40 disabled:cursor-not-allowed
-                 text-[var(--text-primary)] text-base transition-colors"
-                >
-                  <ChevronLeft className="w-4 h-4" /> Назад
-                </button>
-
-                <div className="flex items-center gap-1.5">
-                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                    const pageNum = Math.max(1, Math.min(page - 2, totalPages - 4)) + i;
-                    if (pageNum > totalPages) return null;
-
-                    return (
-                      <button
-                        key={pageNum}
-                        onClick={() => handlePageChange(pageNum)}
-                        className={`w-10 h-10 rounded-xl text-base font-medium transition-colors
-              ${pageNum === page
-                            ? 'bg-[var(--accent)] text-white'
-                            : 'glass-card text-[var(--text-primary)]/60 border border-[var(--border-color)] hover:bg-[var(--hover-2)]'
-                          }`}
-                      >
-                        {pageNum}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <button
-                  onClick={() => handlePageChange(Math.min(totalPages, page + 1))}
-                  disabled={page === totalPages}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl glass-card
-                 border border-[var(--border-color)] hover:bg-[var(--hover-2)]
-                 disabled:opacity-40 disabled:cursor-not-allowed
-                 text-[var(--text-primary)] text-base transition-colors"
-                >
-                  Вперёд <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            )}
+            <Pagination page={page} totalPages={totalPages} onChange={handlePageChange} label="Страницы заявок" />
           </>
         )
       ) : null}

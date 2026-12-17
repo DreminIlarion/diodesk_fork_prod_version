@@ -15,7 +15,7 @@ export function FeedbackCard({
   ticketMap,
   userMap,
   currentUserId,
-  isStaff,
+  isAdmin, isClient,
   onEdit,
   onDelete,
 }: {
@@ -23,7 +23,7 @@ export function FeedbackCard({
   ticketMap: Map<string, { number: string; title: string }>;
   userMap: Map<string, UserOption>;
   currentUserId?: string;
-  isStaff: boolean;
+  isAdmin: boolean; isClient: boolean;
   onEdit: (feedback: Feedback) => void;
   onDelete: (feedback: Feedback) => void;
 }) {
@@ -31,8 +31,7 @@ export function FeedbackCard({
   const ticket = ticketMap.get(feedback.ticket_id);
 
   const canManage =
-    isStaff ||
-    feedback.author_id === currentUserId;
+    isAdmin || (isClient && feedback.author_id === currentUserId);
 
   const authorName =
     author?.full_name ||
@@ -94,14 +93,14 @@ export function FeedbackCard({
               <Pencil className="h-4 w-4" />
             </button>
 
-            <button
+            {isAdmin && <button
               type="button"
               onClick={() => onDelete(feedback)}
               title="Удалить отзыв"
               className="rounded-lg p-2 text-[var(--text-primary)]/45 hover:bg-red-500/10 hover:text-red-400"
             >
               <Trash2 className="h-4 w-4" />
-            </button>
+            </button>}
           </div>
         )}
       </div>

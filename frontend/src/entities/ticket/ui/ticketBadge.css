@@ -1,0 +1,9 @@
+.ticket-badge {
+  display:inline-flex; align-items:center; justify-self:start; gap:6px; max-width:100%;
+  border-width:1px; border-style:solid; border-radius:8px; padding:4px 10px;
+  font-size:15px; font-weight:550; line-height:1.35; overflow-wrap:anywhere;
+}
+.ticket-badge[data-compact=true] { padding:3px 7px; font-size:13px; }
+.ticket-badge svg,.ticket-badge i { flex:none; }
+.ticket-badge i { width:6px; height:6px; border-radius:50%; background:currentColor; }
+.ticket-badge.priority-critical svg { fill:currentColor; }

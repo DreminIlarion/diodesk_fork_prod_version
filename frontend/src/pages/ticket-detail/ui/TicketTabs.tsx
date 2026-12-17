@@ -15,7 +15,7 @@ export function TicketTabs({ model }: { model: ReturnType<typeof useTicketDetail
     expandedHistory, actorNames, setExpandedHistory, canShowManage,
   } = model;
 
-  const canRate = (status: string) => status === 'closed' && model.user?.id &&
+  const canRate = (status: string) => model.user?.roles?.some(r => ['admin','customer','customer_admin'].includes(r)) && status === 'closed' && model.user?.id &&
     (ticket.created_by === model.user.id || ticket.reporter_id === model.user.id);
 
   return (
@@ -132,7 +132,7 @@ export function TicketTabs({ model }: { model: ReturnType<typeof useTicketDetail
                 </div>
             </div>}
             <button className="td-discuss" onClick={() => setActiveTab('chat')}>
-              <MessageCircle size={18}/>Перейти в чат
+              <MessageCircle size={18}/>Перейти к обсуждению
             </button>
           </div>
         )}

@@ -84,7 +84,8 @@ class FeedbackService:
         permission = self.authz_service.can_view_feedback(current_subject)
         if not permission.allowed:
             raise PermissionDeniedError(permission.reason)
-        return [map_feedback_to_response(f) for f in feedbacks]
+        return [map_feedback_to_response(f) for f in feedbacks
+                if self.authz_service.can_view_feedback(current_subject, f).allowed]
     
     
     

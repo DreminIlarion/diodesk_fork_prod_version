@@ -11,7 +11,7 @@ export function CompleteModal({ task, loading, onClose, onOk }: {
   onClose: () => void;
   onOk: (actualHours: number) => Promise<void>;
 }) {
-  const defaultActual = toNumberOrNull(task.estimated_hours);
+  const defaultActual = toNumberOrNull(task.actual_hours ?? task.estimated_hours);
   const [actual, setActual] = useState(defaultActual != null ? String(defaultActual) : '');
 
   useEffect(() => {
@@ -21,7 +21,7 @@ export function CompleteModal({ task, loading, onClose, onOk }: {
     return () => { document.removeEventListener('keydown', h); document.body.style.overflow = ''; };
   }, [onClose, loading]);
 
-  const actualNum = actual === '' ? null : Number(actual);
+  const actualNum = !actual.trim() ? null : Number(actual.replace(',', '.'));
   const valid = actualNum != null && Number.isFinite(actualNum) && actualNum >= 0;
 
   return (
@@ -48,7 +48,7 @@ export function CompleteModal({ task, loading, onClose, onOk }: {
           </div>
           <div>
             <label className="block text-sm font-medium text-[var(--text-primary)]/70 mb-1.5">Факт (ч) <span className="text-red-400">*</span></label>
-            <input type="number" min="0" step="0.5" value={actual} onChange={(e) => setActual(e.target.value)} className={INP} autoFocus placeholder="Введите фактические трудозатраты" />
+            <input inputMode="decimal" value={actual.replace('.', ',')} onChange={(e) => setActual(e.target.value)} className={INP} autoFocus placeholder="Введите фактические трудозатраты" />
             <p className="mt-1.5 text-xs text-[var(--text-primary)]/40">По умолчанию подставлены плановые трудозатраты.</p>
           </div>
         </div>

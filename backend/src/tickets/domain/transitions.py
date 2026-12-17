@@ -82,7 +82,7 @@ register_transition(
     TicketStatus.RESOLVED,
     action=TicketAction.ASSIGN,
 )
-def on_ticket_assign(ticket: Ticket, assigned_by: UUID, assignee_id: UUID) -> None:
+def on_ticket_assign(ticket: Ticket, assigned_by: UUID, assignee_id: UUID | None) -> None:
     ticket.apply_assignment(assignee_id, assigned_by)
 
 

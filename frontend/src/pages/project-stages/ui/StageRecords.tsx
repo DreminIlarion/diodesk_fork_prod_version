@@ -13,7 +13,7 @@ import { useAuthStore } from '@/entities/session/model/authStore';
 type Entry = { id: string; number: string; title: string; status: string };
 const ticketLabels: Record<string, string> = {
   new: 'Новая', pending_approval: 'На согласовании', open: 'Открыта', in_progress: 'В работе',
-  waiting: 'Ожидает ответа', resolved: 'Решена', closed: 'Закрыта', reopened: 'Переоткрыта',
+  paused: 'На паузе', waiting: 'Ожидает ответа', resolved: 'Решена', closed: 'Закрыта', reopened: 'Переоткрыта',
   rejected: 'Отклонена', canceled: 'Отменена', cancelled: 'Отменена',
 };
 
@@ -73,8 +73,8 @@ export function StageRecords({ projectId, stageId }: { projectId: string; stageI
             {tasks && <div className="st-progress"><progress value={done} max={items.length} />Выполнено {done} из {items.length}</div>}
             {items.map(item => <Link key={item.id} className="st-record" state={{ fromStage: true }}
               to={tasks ? '/tasks/' + item.id : '/tickets/' + item.number}>
-              <div><small>#{item.number}</small><strong>{item.title}</strong></div>
-              <span>{(tasks ? ST_LABEL[item.status as TaskStatus] : ticketLabels[item.status]) ?? item.status}</span>
+              <div><strong>{item.title}</strong><small>#{item.number}</small></div>
+              <span data-state={item.status}>{(tasks ? ST_LABEL[item.status as TaskStatus] : ticketLabels[item.status]) ?? item.status}</span>
               <ArrowUpRight size={17} />
             </Link>)}
           </>}

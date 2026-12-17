@@ -134,7 +134,7 @@ export interface CreateBranchInput {
   okpo?: string;
   phone?: string;
   email?: string;
-  address: string;
+  address?: string;
 }
 
 // Пагинированный ответ
@@ -356,6 +356,9 @@ export interface Ticket {
 
 // Заявка (краткая, из GET /tickets списка)
 export interface TicketListItem {
+  counterparty?: { id: string; name: string } | null;
+  project?: { id: string; key: string; name: string } | null;
+  has_attachments?: boolean;
   reporter?: TicketPerson | null;
   assignee?: TicketPerson | null;
   id: string;
@@ -822,3 +825,27 @@ export type TaskReviewDecision = 'done' | 'to_fix' | 'to_test';
 export interface TaskReviewInput {
   decision: TaskReviewDecision;
 }
+
+export type ApiTicketStatus = 'new'|'pending_approval'|'open'|'in_progress'|'waiting'|'paused'|'resolved'|'closed'|'reopened'|'rejected'|'canceled';
+export interface ContractRate {
+  id?: string;
+  type_rate: string;
+  rate: string | number;
+  unit_measurement_rate: string;
+  hours_subscription: number | null;
+  hours_its: number | null;
+}
+export interface CreateContractInput {
+  counterparty_id: string;
+  project_ids?: string[];
+  name: string;
+  date_start: string;
+  date_end?: string|null;
+  type: string;
+  status: string;
+  period?: string|null;
+  sum?: number|string|null;
+  rates?: ContractRate[];
+}
+export type UpdateContractInput = Partial<Omit<CreateContractInput,'counterparty_id'>>;
+export interface Contract extends CreateContractInput { id:string }

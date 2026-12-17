@@ -1,12 +1,11 @@
 import { Plus, X, Loader2, Search } from 'lucide-react';
 import type { useNewCounterpartyModel } from '../model/useNewCounterpartyModel';
-import { inputCls, envLabel } from '../lib/helpers';
-import { ENVIRONMENTS } from '../model/config';
+import { inputCls } from '../lib/helpers';
 
 export function ProductFields({ model }: { model: ReturnType<typeof useNewCounterpartyModel> }) {
   const {
-    productFilter, setProductFilter, setProductEnv, productEnv, productIsPrimary,
-    setProductIsPrimary, loadingProducts, filteredProducts, setLinkedProducts,
+    productFilter, setProductFilter,
+    loadingProducts, filteredProducts, setLinkedProducts,
     linkedProducts
   } = model;
 
@@ -27,56 +26,7 @@ export function ProductFields({ model }: { model: ReturnType<typeof useNewCounte
         />
       </div>
 
-      <div>
-        <p className="mb-2 text-xs font-medium text-[var(--text-primary)]/40">
-          Среда
-        </p>
-
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-          {ENVIRONMENTS.map(
-            (environment) => (
-              <button
-                key={
-                  environment.value
-                }
-                type="button"
-                onClick={() =>
-                  setProductEnv(
-                    environment.value,
-                  )
-                }
-                className={`px-3 py-2.5 rounded-xl border text-sm ${productEnv ===
-                    environment.value
-                    ? 'border-[var(--accent)]/40 bg-[var(--accent)]/10 text-[var(--text-primary)]'
-                    : 'border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-primary)]/45'
-                  }`}
-              >
-                {
-                  environment.label
-                }
-              </button>
-            ),
-          )}
-        </div>
-      </div>
-
-      <label className="flex items-center gap-2.5 text-sm text-[var(--text-primary)]/60">
-        <input
-          type="checkbox"
-          checked={
-            productIsPrimary
-          }
-          onChange={(event) =>
-            setProductIsPrimary(
-              event.target
-                .checked,
-            )
-          }
-        />
-
-        Основной продукт
-      </label>
-
+      <p className="work-muted">Выберите продукты и укажите серийный номер каждого экземпляра.</p>
       <div className="max-h-60 overflow-y-auto rounded-xl border border-[var(--border-color)]">
         {loadingProducts ? (
           <div className="py-10 flex justify-center">
@@ -84,7 +34,6 @@ export function ProductFields({ model }: { model: ReturnType<typeof useNewCounte
           </div>
         ) : (
           filteredProducts
-            .slice(0, 30)
             .map((product) => (
               <button
                 key={product.id}
@@ -95,10 +44,7 @@ export function ProductFields({ model }: { model: ReturnType<typeof useNewCounte
                       ...prev,
                       {
                         product,
-                        environment:
-                          productEnv,
-                        is_primary:
-                          productIsPrimary,
+                        serial_number: '',
                       },
                     ],
                   )
@@ -143,15 +89,12 @@ export function ProductFields({ model }: { model: ReturnType<typeof useNewCounte
                           .name}
                     </p>
 
-                    <p className="mt-0.5 text-xs text-[var(--text-primary)]/35">
-                      {envLabel(
-                        linked.environment,
-                      )}
-                      {linked.is_primary
-                        ? ' · Основной'
-                        : ''}
-                    </p>
+
                   </div>
+                  <label className="work-label">Серийный номер *
+                    <input className="work-input" value={linked.serial_number}
+                      onChange={e=>setLinkedProducts(prev=>prev.map((p,i)=>i===index?{...p,serial_number:e.target.value}:p))}/>
+                  </label>
 
                   <button
                     type="button"

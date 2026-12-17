@@ -12,6 +12,7 @@ export function ContactFields({ model }: { model: ReturnType<typeof useNewCounte
 
   return (
     <div className="p-6 border-b border-[var(--border-color)] space-y-4">
+      <p className="work-muted">Для каждого контакта укажите имя или способ связи.</p>
       {contactPersons.map(
         (contact, index) => (
           <div

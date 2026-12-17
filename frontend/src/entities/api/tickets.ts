@@ -8,7 +8,7 @@ import type {
   TicketListItem,
   TicketHistoryItem,
   CreateTicketInput,
-  TicketStatus,
+  TicketStatus, ApiTicketStatus,
   TicketPriority,
 } from '@/entities/types';
 
@@ -52,7 +52,7 @@ export const ticketsApi = {
     page: number = 1,
     size: number = 10,
     filters?: {
-      status?: TicketStatus | TicketStatus[];  //  Поддержка массива
+      status?: TicketStatus | ApiTicketStatus | (TicketStatus|ApiTicketStatus)[];  //  Поддержка массива
       priority?: TicketPriority;
       ticket_type?: string;
       tags?: string[];
@@ -221,7 +221,7 @@ export const ticketsApi = {
     return (await collectPages((page, size) => usersApi.getCustomers(counterpartyId, page, size))).items;
   },
   // Назначить исполнителя
-  assignTicket: async (ticketId: string, assigneeId: string): Promise<Ticket> => {
+  assignTicket: async (ticketId: string, assigneeId: string | null): Promise<Ticket> => {
     const response = await api.post<Ticket>(`/api/v1/tickets/${ticketId}/assign`, {
       assignee_id: assigneeId
     });

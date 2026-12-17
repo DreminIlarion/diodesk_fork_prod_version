@@ -71,7 +71,7 @@ export function useTicketActions({
     if (!ticket) return;
     setUpdatingAssignee(true);
     try {
-      const updated = await ticketsApi.assignTicket(ticket.id, aid || '');
+      const updated = await ticketsApi.assignTicket(ticket.id, aid);
       setTicket({ ...ticket, ...updated, history: ticket.history });
       if (aid) {
         const found = supportUsers.find(u => u.id === aid);
@@ -85,7 +85,7 @@ export function useTicketActions({
       setSearchUser('');
       toast({ title: 'Успешно', description: aid ? 'Исполнитель назначен' : 'Исполнитель снят' });
     } catch {
-      toast({ title: 'Ошибка', variant: 'destructive' });
+      toast({ title: aid ? 'Не удалось назначить исполнителя' : 'Не удалось снять исполнителя', variant: 'destructive' });
     } finally {
       setUpdatingAssignee(false);
     }
@@ -217,39 +217,6 @@ export function useTicketActions({
   const formatFileSize = useCallback((b: number) => b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1048576).toFixed(1)} MB`, []);
   const getFileIcon = useCallback((m: string) => m.startsWith('image/') ? <Image className="w-6 h-6" /> : <File className="w-6 h-6" />, []);
 
-  const getStatusColor = useCallback((s: string) => {
-    const map: Record<string, string> = {
-      'new': 'status-new',
-      'pending_approval': 'status-agreement',
-      'open': 'status-open',
-      'in_progress': 'status-progress',
-      'waiting': 'status-waiting',
-      'resolved': 'status-resolved',
-      'closed': 'status-closed',
-      'reopened': 'status-reopened',
-      'rejected': 'status-rejected',
-      'canceled': 'status-closed',
-    };
-    return map[s] || 'status-closed';
-  }, []);
-
-  const getPriorityColor = useCallback((p: string) => {
-    const map: Record<string, string> = {
-      'low': 'priority-low', 'medium': 'priority-medium',
-      'high': 'priority-high', 'critical': 'priority-critical',
-    };
-    return map[p] || 'priority-medium';
-  }, []);
-
-  const getTypeColor = useCallback((t: string) => {
-    const map: Record<string, string> = {
-      'Инцидент': 'type-incident', 'Запрос на услугу': 'type-service', 'Консультация': 'type-consultation',
-      'Жалоба': 'type-complaint', 'Задача': 'type-task', 'Проблема': 'type-problem',
-      'Запрос на изменение': 'type-change', 'Улучшение': 'type-improvement', 'Прочее': 'type-other',
-    };
-    return map[t] || 'type-other';
-  }, []);
-
   const formatDate = useCallback((d: string) => {
     if (!d) return '—';
     const date = new Date(d);
@@ -295,7 +262,7 @@ export function useTicketActions({
   return {
     formatDate, canEdit, editStageId, setEditStageId, openEditModal, handleReply,
     handleDownload, handleReactionUpdated, openPreview, getFileIcon, formatFileSize,
-    getStatusColor, getTypeColor, getPriorityColor, ticketStage, STAGE_STATUS_DOT,
+    ticketStage, STAGE_STATUS_DOT,
     STAGE_STATUS_LABELS, closePreview, handleStatusChange, handleAssign, handleSaveEdit,
     handleArchive,
   };

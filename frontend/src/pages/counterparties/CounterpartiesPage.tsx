@@ -1,3 +1,4 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { FilterTag } from '@/shared/ui/FilterTag';
 import { StatCard } from '@/shared/ui/StatCard';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
@@ -5,8 +6,6 @@ import {
   Plus,
   Search,
   Building2,
-  ChevronRight,
-  ChevronLeft,
   Loader2,
   Users,
   GitBranch,
@@ -227,53 +226,7 @@ export default function CounterpartiesPage() {
         <CounterpartyList model={model} />
       )}
 
-      {/* Pagination only in normal mode */}
-      {!isSearchMode && totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2">
-          <button
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page === 1}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl glass-card border border-[var(--border-color)]
-                       hover:bg-[var(--hover-3)] disabled:opacity-40 disabled:cursor-not-allowed
-                       text-base text-[var(--text-primary)] transition-colors"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            Назад
-          </button>
-
-          <div className="flex items-center gap-1.5">
-            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-              const pageNum = Math.max(1, Math.min(page - 2, totalPages - 4)) + i;
-              if (pageNum > totalPages) return null;
-
-              return (
-                <button
-                  key={pageNum}
-                  onClick={() => setPage(pageNum)}
-                  className={`w-10 h-10 rounded-xl text-base font-medium transition-colors ${
-                    pageNum === page
-                      ? 'bg-[var(--accent)] text-white'
-                      : 'glass-card text-[var(--text-primary)]/60 border border-[var(--border-color)] hover:bg-[var(--hover-3)]'
-                  }`}
-                >
-                  {pageNum}
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page === totalPages}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl glass-card border border-[var(--border-color)]
-                       hover:bg-[var(--hover-3)] disabled:opacity-40 disabled:cursor-not-allowed
-                       text-base text-[var(--text-primary)] transition-colors"
-          >
-            Вперёд
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-      )}
+      {!isSearchMode && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}
     </div>
   );
 }

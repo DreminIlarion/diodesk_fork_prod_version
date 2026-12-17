@@ -95,6 +95,7 @@ export function ClassificationStep({ model }: { model: ReturnType<typeof useNewT
                 <button
                   key={item.value}
                   type="button"
+                  aria-pressed={selected}
                   onClick={() =>
                     setType(item.value as TicketType)
                   }
@@ -103,7 +104,7 @@ export function ClassificationStep({ model }: { model: ReturnType<typeof useNewT
                     rounded-xl border px-4 py-3
                     text-left transition
                     ${selected
-                      ? 'border-[var(--accent)]/50 bg-[var(--accent)]/10'
+                      ? item.badge
                       : 'border-[var(--border-color)] bg-[var(--hover-1)]/40 hover:bg-[var(--hover-1)]'
                     }
                   `}
@@ -147,6 +148,7 @@ export function ClassificationStep({ model }: { model: ReturnType<typeof useNewT
                 <button
                   key={item.value}
                   type="button"
+                  aria-pressed={selected}
                   onClick={() =>
                     setPriority(item.value as TicketPriority)
                   }

@@ -97,7 +97,7 @@ export function CompanyFields({ model }: { model: ReturnType<typeof useNewCounte
               </span>
             </label>
 
-            <input
+            <input maxLength={255}
               value={formData.name}
               onChange={(event) => {
                 clearErrors();
@@ -108,7 +108,7 @@ export function CompanyFields({ model }: { model: ReturnType<typeof useNewCounte
                     event.target.value,
                 }));
               }}
-              placeholder="ООО Ромашка"
+              placeholder="Например, ДИО Консалт"
               className={inputCls()}
             />
           </div>
@@ -121,7 +121,7 @@ export function CompanyFields({ model }: { model: ReturnType<typeof useNewCounte
               </span>
             </label>
 
-            <input
+            <input maxLength={255}
               value={
                 formData.legal_name
               }

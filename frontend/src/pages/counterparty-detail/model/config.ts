@@ -131,10 +131,12 @@ export const TICKET_STATUS_LABELS: Record<string, string> = {
   open: 'Открыт',
   in_progress: 'В работе',
   waiting: 'Ожидает ответа',
+  paused: 'На паузе',
   resolved: 'Решён',
   closed: 'Закрыт',
   reopened: 'Переоткрыт',
   rejected: 'Отклонён',
+  canceled: 'Отменён',
   cancelled: 'Отменён',
 };
 

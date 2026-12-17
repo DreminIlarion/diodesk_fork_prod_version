@@ -1,3 +1,4 @@
+import { TicketBadge } from '@/entities/ticket/ui/TicketBadge';
 import { useState } from 'react';
 import * as Select from '@radix-ui/react-select';
 import { Check, ChevronDown, Loader2 } from 'lucide-react';
@@ -10,12 +11,12 @@ type Model = ReturnType<typeof useTicketDetailModel>;
 export type TicketModel = Model & {ticket: NonNullable<Model['ticket']>};
 
 export function StatusField({model, compact = false}: {model:TicketModel; compact?:boolean}) {
-  const {ticket, availableStatuses, updatingStatus, handleStatusChange, getStatusColor, archiving} = model;
+  const {ticket, availableStatuses, updatingStatus, handleStatusChange, archiving} = model;
   const [picked, setPicked] = useState('');
   const current: string = ticket.status;
   const value = availableStatuses.includes(picked) ? picked : current;
   const changed = current !== value;
-  const badge = <span className={'td-state border ' + getStatusColor(value)}>{STATUS_LABELS[value] ?? value}</span>;
+  const badge = <TicketBadge kind="status" value={value}/>;
   if (!availableStatuses.length) return badge;
   const disabled = updatingStatus || archiving;
 
@@ -30,7 +31,7 @@ export function StatusField({model, compact = false}: {model:TicketModel; compac
           <Select.Viewport>
             {[current, ...availableStatuses].map(status =>
               <Select.Item key={status} value={status} className="ts-option">
-                <Select.ItemText>{STATUS_LABELS[status] ?? status}</Select.ItemText>
+                <Select.ItemText><TicketBadge kind="status" value={status} compact/></Select.ItemText>
                 {status === current && <small>Текущий</small>}
                 <Select.ItemIndicator><Check size={16}/></Select.ItemIndicator>
               </Select.Item>

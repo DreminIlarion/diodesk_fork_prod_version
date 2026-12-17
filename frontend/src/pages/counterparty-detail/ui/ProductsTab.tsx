@@ -1,8 +1,9 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { collectPages } from '@/shared/lib/pagination';
 import { useState, useEffect, useCallback } from 'react';
 import { Building2, Trash2, Loader2, Hash, Package, X, Tag, Link2, Layers, RefreshCcw,
-  ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react';
+  ChevronUp, ChevronDown } from 'lucide-react';
 import { counterpartiesApi, productsApi } from '@/entities/api/client';
 import { catMeta, statusDot, statusMeta, statusLabel, getAttrLabel, formatAttrValue } from '../lib/helpers';
 
@@ -122,13 +123,13 @@ onCountChange?.(res.total_items);
     : allProducts;
 
     const handleLink = async () => {
-    if (!selectedProduct) return;
+    if (!selectedProduct || !serialNumber.trim() || linking) return;
     setLinking(true);
     setLinkError(null);
     try {
       await counterpartiesApi.linkProduct(counterpartyId, {
         product_id: selectedProduct.id,
-        serial_number: serialNumber.trim() || undefined,
+        serial_number: serialNumber.trim(),
       });
       setSelectedProduct(null);
       setFilterQuery('');
@@ -214,190 +215,31 @@ onCountChange?.(res.total_items);
         </div>
       </div>
 
-      {showForm && (
-        <div className="border-b border-[var(--border-color)] bg-[var(--hover-1)] p-6 space-y-5">
-          {linkError && (
-            <div className="p-3 bg-[var(--accent)]/30 border border-red-700/50 rounded-xl text-base text-[var(--accent-hover)] flex items-start gap-2">
-              <X
-                size={16}
-                className="mt-0.5 flex-shrink-0"
-              />
-              {linkError}
-            </div>
-          )}
-
-          <div>
-            <label className="block text-base text-[var(--text-primary)]/60 mb-2">
-              Выберите продукт{' '}
-              <span className="text-[var(--accent)]">*</span>
+      {showForm && <div className="work-panel work-stack">
+        <h3 className="work-heading">Привязать продукт</h3>
+        {linkError && <p role="alert" className="work-error">{linkError}</p>}
+        <div className="work-grid">
+          <section className="work-stack">
+            <label className="work-label">1. Найдите продукт
+              <input type="search" className="work-input" value={filterQuery} onChange={e=>setFilterQuery(e.target.value)} placeholder="Название или производитель"/>
             </label>
-
-            {selectedProduct ? (
-              <div className="flex items-center gap-3 p-4 bg-[var(--hover-2)] border border-[var(--border-color)] rounded-xl">
-                {(() => {
-                  const c = catMeta(
-                    selectedProduct.category,
-                  );
-
-                  const I = c?.icon || Package;
-
-                  return (
-                    <div
-                      className={`w-11 h-11 rounded-xl ${c?.bg || 'bg-[var(--hover-2)]'
-                        } flex items-center justify-center ${c?.color ||
-                        'text-[var(--text-primary)]/40'
-                        } flex-shrink-0`}
-                    >
-                      <I size={20} />
-                    </div>
-                  );
-                })()}
-
-                <div className="flex-1 min-w-0">
-                 <p
-  className="text-base font-medium text-[var(--text-primary)] line-clamp-2 break-words"
-  title={selectedProduct.display_name || selectedProduct.name}
->
-  {selectedProduct.display_name || selectedProduct.name}
-                  </p>
-
-                  <p className="text-sm text-[var(--text-primary)]/40">
-                    {selectedProduct.vendor}
-                  </p>
-                </div>
-
-                <button
-                  onClick={() => {
-                    setSelectedProduct(null);
-                    setFilterQuery('');
-                  }}
-                  className="p-1.5 rounded-lg text-[var(--text-primary)]/40 hover:text-[var(--accent)] transition-colors"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="relative">
-                  <Search
-                    size={16}
-                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-primary)]/40 pointer-events-none"
-                  />
-
-                  <input
-                    value={filterQuery}
-                    onChange={e =>
-                      setFilterQuery(e.target.value)
-                    }
-                    placeholder="Фильтр по названию..."
-                    className="w-full pl-10 pr-4 py-3 bg-[var(--hover-2)] border border-[var(--border-color)] rounded-xl text-base text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]/30 focus:ring-2 focus:ring-[var(--accent-ring)] transition-all"
-                  />
-                </div>
-
-                <div className="max-h-56 overflow-y-auto rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] divide-y divide-[var(--border-color)]">
-                  {loadingAll ? (
-                    <div className="flex justify-center py-10">
-                      <Loader2
-                        size={20}
-                        className="text-[var(--text-primary)]/20 animate-spin"
-                      />
-                    </div>
-                  ) : filtered.length === 0 ? (
-                    <div className="py-10 text-center">
-                      <Package
-                        size={32}
-                        className="mx-auto mb-2 text-[var(--text-primary)]/15"
-                      />
-
-                      <p className="text-base text-[var(--text-primary)]/40">
-                        {filterQuery
-                          ? 'Ничего не найдено'
-                          : 'Нет продуктов'}
-                      </p>
-                    </div>
-                  ) : (
-                    filtered.map(p => {
-                      const c = catMeta(p.category);
-                      const I = c?.icon || Package;
-
-                      return (
-                        <button
-                          key={p.id}
-                          onClick={() => {
-                            setSelectedProduct(p);
-                            setFilterQuery('');
-                          }}
-                          className="w-full flex items-center gap-3 px-4 py-3.5 text-left hover:bg-[var(--hover-2)] transition-colors"
-                        >
-                          <div
-                            className={`w-10 h-10 rounded-lg ${c?.bg ||
-                              'bg-[var(--hover-2)]'
-                              } flex items-center justify-center ${c?.color ||
-                              'text-[var(--text-primary)]/40'
-                              } flex-shrink-0`}
-                          >
-                            <I size={18} />
-                          </div>
-
-                          <div className="flex-1 min-w-0">
-                            <p
-  className="text-base text-[var(--text-primary)] line-clamp-2 break-words"
-  title={p.display_name || p.name}
->
-  {p.display_name || p.name}
-                            </p>
-
-                            <p className="text-sm text-[var(--text-primary)]/40">
-                              {p.vendor}
-                            </p>
-                          </div>
-
-                          <div
-                            className={`w-2 h-2 rounded-full ${statusDot(
-                              p.status,
-                            )} flex-shrink-0`}
-                          />
-                        </button>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-                    {selectedProduct && (
-            <>
-              <div>
-                <label className="block text-base text-[var(--text-primary)]/60 mb-2">
-                  Серийный номер
-                </label>
-                <input
-                  value={serialNumber}
-                  onChange={e => setSerialNumber(e.target.value)}
-                  placeholder="Например, SN-123456789"
-                  className="w-full px-4 py-3 bg-[var(--hover-2)] border border-[var(--border-color)] rounded-xl text-base text-[var(--text-primary)] placeholder-[var(--text-primary)]/40 focus:outline-none focus:border-[var(--accent)]/30 focus:ring-2 focus:ring-[var(--accent-ring)] transition-all"
-                />
-                <p className="mt-2 text-sm text-[var(--text-primary)]/40">
-                  Необязательно. Можно указать позже.
-                </p>
-              </div>
-
-             <ActionButton
-  onClick={handleLink}
-  disabled={linking} className="w-full"
->
-  {linking ? (
-    <Loader2 size={18} className="animate-spin" />
-  ) : (
-    <Link2 size={18} />
-  )}
-  Привязать продукт
-</ActionButton>
-            </>
-          )}
+            <div className="grid gap-1 max-h-60 overflow-auto">
+              {loadingAll?'Загрузка…':!filtered.length?'Нет подходящих продуктов':filtered.map(p=>
+                <button key={p.id} className="work-choice text-left" aria-pressed={p.id===selectedProduct?.id} disabled={linking}
+                  onClick={()=>{setSelectedProduct(p);setLinkError(null);setSerialNumber('')}}>
+                  <span className="flex-1">{p.display_name||p.name}<small className="block work-muted">{p.vendor}</small></span>
+                </button>)}
+            </div>
+          </section>
+          <section className="work-stack rounded-xl bg-[var(--hover-1)] p-4">
+            <strong>{selectedProduct?.display_name || selectedProduct?.name || 'Продукт не выбран'}</strong>
+            <label className="work-label">2. Серийный номер *
+              <input className="work-input" disabled={!selectedProduct||linking} value={serialNumber} onChange={e=>setSerialNumber(e.target.value)} placeholder="SN-123456789"/>
+            </label>
+            <ActionButton onClick={handleLink} disabled={linking||!selectedProduct||!serialNumber.trim()}><Link2 size={16}/>{linking?'Привязываем…':'Привязать продукт'}</ActionButton>
+          </section>
         </div>
-      )}
+      </div>}
 
       <div className="divide-y divide-[var(--border-color)]">
         {loading ? (
@@ -710,37 +552,7 @@ onCountChange?.(res.total_items);
         )}
       </div>
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between px-6 py-4 border-t border-[var(--border-color)]">
-          <span className="text-base text-[var(--text-primary)]/40">
-            Стр. {page} из {totalPages}
-          </span>
-
-          <div className="flex gap-1.5">
-            <button
-              onClick={() =>
-                setPage(p => Math.max(1, p - 1))
-              }
-              disabled={page <= 1}
-              className="p-2 rounded-lg hover:bg-[var(--hover-2)] text-[var(--text-primary)]/40 disabled:opacity-20"
-            >
-              <ChevronLeft size={18} />
-            </button>
-
-            <button
-              onClick={() =>
-                setPage(p =>
-                  Math.min(totalPages, p + 1),
-                )
-              }
-              disabled={page >= totalPages}
-              className="p-2 rounded-lg hover:bg-[var(--hover-2)] text-[var(--text-primary)]/40 disabled:opacity-20"
-            >
-              <ChevronRight size={18} />
-            </button>
-          </div>
-        </div>
-      )}
+      <Pagination page={page} totalPages={totalPages} onChange={setPage} />
     </div>
   );
 }

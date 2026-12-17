@@ -1,10 +1,10 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { collectPages } from '@/shared/lib/pagination';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
 import { useState, useMemo, useRef, useCallback, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
-import { Plus, Loader2, ChevronLeft, ChevronRight,
-  RefreshCw, MessageSquare } from 'lucide-react';
+import { Plus, Loader2, RefreshCw, MessageSquare } from 'lucide-react';
 import { feedbacksApi, ticketsApi, usersApi } from '@/entities/api/client';
 import type { Feedback } from '@/entities/api/client';
 import { useAuthStore } from '@/entities/session/model/authStore';
@@ -32,6 +32,8 @@ export default function FeedbacksPage() {
 
   const presetTicketId = searchParams.get('ticket_id') ?? '';
 
+  const isAdmin = user?.roles?.includes('admin') ?? false;
+  const isClient = user?.roles?.some(role => role === 'customer' || role === 'customer_admin') ?? false;
   const isStaff =
     user?.roles?.some((role) =>
       ['admin', 'support_manager', 'support_agent', 'executor'].includes(role),
@@ -103,8 +105,8 @@ export default function FeedbacksPage() {
   }, []);
 
   useEffect(() => {
-    void loadUsers();
-  }, [loadUsers]);
+    if (!isClient) void loadUsers();
+  }, [loadUsers,isClient]);
 
   /* LOAD TICKET INFO */
 
@@ -221,35 +223,13 @@ export default function FeedbacksPage() {
     !!filterTicketId ||
     !!filterAuthorId;
 
-  const pageNumbers = (() => {
-    const pages: number[] = [];
-    const total = Math.min(totalPages, 7);
-
-    for (let index = 0; index < total; index++) {
-      let number: number;
-
-      if (totalPages <= 7) {
-        number = index + 1;
-      } else if (page <= 4) {
-        number = index + 1;
-      } else if (page >= totalPages - 3) {
-        number = totalPages - 6 + index;
-      } else {
-        number = page - 3 + index;
-      }
-
-      pages.push(number);
-    }
-
-    return pages;
-  })();
 
   /* RENDER */
 
   return (
     <div className="desk-section">
       <SectionHeader title="Отзывы" count={loading ? undefined : totalItems} subtitle="Оценки качества работы по закрытым заявкам">
-        <ActionButton type="button" onClick={() => setShowCreate(true)}><Plus size={18}/>Оставить отзыв</ActionButton>
+        {(isClient || isAdmin) && <ActionButton type="button" onClick={() => setShowCreate(true)}><Plus size={18}/>Оставить отзыв</ActionButton>}
       </SectionHeader>
 
       <section aria-label="Фильтры отзывов" className="grid items-center gap-5 desk-surface rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 text-[var(--text-primary)] sm:grid-cols-[auto_1fr] lg:grid-cols-[auto_1fr_minmax(250px,32%)] sm:p-5">
@@ -368,8 +348,8 @@ export default function FeedbacksPage() {
                       feedback={feedback}
                       ticketMap={ticketMap}
                       userMap={userMap}
-                      currentUserId={user?.user_id}
-                      isStaff={isStaff}
+                      currentUserId={user?.id || user?.user_id}
+                      isAdmin={isAdmin} isClient={isClient}
                       onEdit={setEditFeedback}
                       onDelete={setDeleteFeedback}
                     />
@@ -377,44 +357,7 @@ export default function FeedbacksPage() {
                 </AnimatePresence>
               </div>
 
-              {totalPages > 1 && (
-                <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-                    disabled={page === 1}
-                    className="rounded-xl bg-[var(--hover-2)] p-2.5 text-[var(--text-primary)]/60 disabled:opacity-20"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-
-                  {pageNumbers.map((number) => (
-                    <button
-                      key={number}
-                      type="button"
-                      onClick={() => setPage(number)}
-                      className={`h-10 w-10 rounded-xl text-sm font-medium ${
-                        page === number
-                          ? 'bg-[var(--accent)] text-white'
-                          : 'bg-[var(--hover-2)] text-[var(--text-primary)]/60 hover:bg-[var(--hover-3)]'
-                      }`}
-                    >
-                      {number}
-                    </button>
-                  ))}
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setPage((prev) => Math.min(totalPages, prev + 1))
-                    }
-                    disabled={page === totalPages}
-                    className="rounded-xl bg-[var(--hover-2)] p-2.5 text-[var(--text-primary)]/60 disabled:opacity-20"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </div>
-              )}
+              <Pagination page={page} totalPages={totalPages} onChange={setPage} />
             </>
           )}
         </section>

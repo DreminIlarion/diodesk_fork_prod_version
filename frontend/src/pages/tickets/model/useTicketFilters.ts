@@ -291,7 +291,7 @@ const [dateTo, setDateTo] = useState(initialDateTo);
 
 
   // 1. Читать page из URL
-  const initialPage = parseInt(searchParams.get('page') || '1', 10) || 1;
+  const initialPage = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
   const [page, setPage] = useState(initialPage);
 
 // Синхронизация всех фильтров и страницы с URL
@@ -367,7 +367,7 @@ useEffect(() => {
       .forEach((value) => next.append(key, value));
   };
 
-  setSingleParam('search', search.trim());
+  setSingleParam('search', debouncedSearch.trim());
   setMultiParam('status', statusFilter);
   setSingleParam('priority', priorityFilter);
 
@@ -406,7 +406,7 @@ useEffect(() => {
   setSearchParams,
   storageKey,
   page,
-  search,
+  debouncedSearch,
   statusFilter,
   priorityFilter,
   typeFilter,
@@ -459,9 +459,13 @@ useEffect(() => {
 
   /* ── Debounce поиска ── */
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedSearch(search), 500);
+    if (search === debouncedSearch) return;
+    const t = setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 350);
     return () => clearTimeout(t);
-  }, [search]);
+  }, [search, debouncedSearch]);
 
   /* ── Загрузка проектов для клиентов ── */
   useEffect(() => {
@@ -510,7 +514,7 @@ useEffect(() => {
     const run = async () => {
       if (projectFilter.length === 0) {
         setProjectStages([]);
-        setStageFilter([]);
+        setStageFilter(prev => prev.length ? [] : prev);
         return;
       }
 
@@ -535,7 +539,10 @@ useEffect(() => {
         setProjectStages(allStages);
 
         // Сбросить этапы, которые больше не принадлежат выбранным проектам
-        setStageFilter(prev => prev.filter(id => allStages.some(s => s.id === id)));
+        setStageFilter(prev => {
+          const next = prev.filter(id => allStages.some(s => s.id === id));
+          return next.length === prev.length ? prev : next;
+        });
       } catch (error) {
         if (!cancelled) {
           console.error('Failed to load stages:', error);
@@ -553,16 +560,34 @@ useEffect(() => {
     };
   }, [projectFilter]);
 
+  // Сбрасываем страницу вместе с действием пользователя. Восстановление URL выше
+  // использует исходные сеттеры, чтобы сохранить страницу при возврате из заявки.
+  function filterChange<T>(set: React.Dispatch<React.SetStateAction<T>>) {
+    return (value: React.SetStateAction<T>) => {
+      setPage(1);
+      set(value);
+    };
+  }
+
   return {
     debouncedSearch, statusFilter, priorityFilter, typeFilter, showCounterpartyFilter,
     counterpartyFilter, projectFilter, showAssigneeFilter, assigneeFilter,
     showReporterFilter, reporterFilter, dateFrom, dateTo, stageFilter, setLoading, page,
     setTickets, setTotalPages, setTotalItems, setInitialLoad, viewMode, setBoardTickets,
     setBoardPage, setBoardTotalPages, boardLoadingMore, boardPage, boardTotalPages,
-    setBoardLoadingMore, setPage, setStatusFilter, setPriorityFilter, setTypeFilter,
-    setCounterpartyFilter, setProjectFilter, setStageFilter, setProjectStages,
-    setAssigneeFilter, setReporterFilter, setSearch, setDebouncedSearch, setDateFrom,
-    setDateTo, setStats, loading, boardTickets, setFixedBoardScrollbarStyle,
+    setBoardLoadingMore, setPage, setProjectStages, setSearch,
+    setStatusFilter: filterChange(setStatusFilter),
+    setPriorityFilter: filterChange(setPriorityFilter),
+    setTypeFilter: filterChange(setTypeFilter),
+    setCounterpartyFilter: filterChange(setCounterpartyFilter),
+    setProjectFilter: filterChange(setProjectFilter),
+    setStageFilter: filterChange(setStageFilter),
+    setAssigneeFilter: filterChange(setAssigneeFilter),
+    setReporterFilter: filterChange(setReporterFilter),
+    setDebouncedSearch: filterChange(setDebouncedSearch),
+    setDateFrom: filterChange(setDateFrom),
+    setDateTo: filterChange(setDateTo),
+    setStats, loading, boardTickets, setFixedBoardScrollbarStyle,
     syncBoardScrollbarMetrics, boardScrollRef, boardInnerRef, counterparties, projects,
     projectStages, users, initialLoad, isClientUser, totalItems, navigate, stats,
     search, setShowFilters, showFilters, setViewMode, loadingCounterparties,

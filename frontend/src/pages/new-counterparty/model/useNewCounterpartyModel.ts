@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { counterpartiesApi, productsApi } from '@/entities/api/client';
 import type { CounterpartyType, CreateCounterpartyInput, ContactPersonInput, CreateBranchInput } from '@/entities/types';
 import { type FieldError, type BranchFormData, type LinkedProduct } from './types';
-import { usePhoneMask, isPhoneValid, isPhoneComplete } from '../lib/phone';
+import { usePhoneMask, isPhoneValid } from '../lib/phone';
 import { emptyContactPerson, emptyBranch } from '../lib/helpers';
 import { validateInn, validateKpp, validateOkpo, isEmailValid, findDuplicateEmails,
   parseBackendErrors } from '../lib/validation';
@@ -68,14 +68,6 @@ export function useNewCounterpartyModel() {
 
   const [productFilter, setProductFilter] =
     useState('');
-
-  const [productEnv, setProductEnv] =
-    useState('production');
-
-  const [
-    productIsPrimary,
-    setProductIsPrimary,
-  ] = useState(false);
 
   useEffect(() => {
     if (
@@ -259,7 +251,7 @@ export function useNewCounterpartyModel() {
   );
 
   const isMainValid =
-    !!formData.name.trim() &&
+    !!formData.name.trim() && formData.name.trim().length <= 255 && formData.legal_name.trim().length <= 255 &&
     !!formData.legal_name.trim() &&
     innValidation.valid &&
     (
@@ -273,10 +265,8 @@ export function useNewCounterpartyModel() {
     !includeContacts ||
     contactPersons.every(
       (contact) =>
-        // хотя бы одно из ФИО заполнено
-        (!!contact.last_name?.trim() ||
-         !!contact.first_name?.trim() ||
-         !!contact.middle_name?.trim()) &&
+        (Object.values(contact).some(v => typeof v === "string" && v.trim()) ||
+          Object.values(contact.messengers ?? {}).some(v=>typeof v==='string' && v.trim())) &&
         // телефон либо пустой, либо полный
         isPhoneValid(contact.phone ?? '') &&
         // email либо пустой, либо валидный
@@ -291,8 +281,7 @@ export function useNewCounterpartyModel() {
         !!branch.legal_name.trim() &&
         validateKpp(branch.kpp).valid &&
         validateOkpo(branch.okpo).valid &&
-        isPhoneComplete(branch.phone) &&
-        !!branch.email.trim() &&
+        isPhoneValid(branch.phone) &&
         isEmailValid(branch.email),
     );
 
@@ -313,6 +302,7 @@ export function useNewCounterpartyModel() {
     companyContactsValid &&
     areContactsValid &&
     areBranchesValid &&
+    (!includeProducts || linkedProducts.every(p => p.serial_number.trim())) &&
     duplicates.length === 0;
 
   /* ──────────────────────────────────────
@@ -347,7 +337,7 @@ export function useNewCounterpartyModel() {
         legal_name:
           formData.legal_name.trim(),
         inn: formData.inn,
-        phone: companyPhone.rawValue,
+        phone: companyPhone.isEmpty ? undefined : companyPhone.rawValue,
       };
 
       if (formData.email.trim()) {
@@ -458,8 +448,8 @@ export function useNewCounterpartyModel() {
             legal_name:
               branch.legal_name.trim(),
             kpp: branch.kpp,
-            phone: branch.phone,
-            email: branch.email.trim(),
+            phone: branch.phone || undefined,
+            email: branch.email.trim() || undefined,
           };
 
           if (branch.okpo) {
@@ -478,16 +468,13 @@ export function useNewCounterpartyModel() {
         }
       }
 
-      for (const linked of linkedProducts) {
+      for (const linked of includeProducts ? linkedProducts : []) {
         await counterpartiesApi.linkProduct(
           created.id,
           {
             product_id:
               linked.product.id,
-            environment:
-              linked.environment,
-            is_primary:
-              linked.is_primary,
+            serial_number: linked.serial_number.trim(),
           },
         );
       }
@@ -529,7 +516,7 @@ export function useNewCounterpartyModel() {
     toggleContacts, contactPersons, includeContacts, setContactPersons, updateContact,
     toggleBranches, branches, includeBranches, setBranches, updateBranch,
     setIncludeProducts, linkedProducts, includeProducts, productFilter,
-    setProductFilter, setProductEnv, productEnv, productIsPrimary, setProductIsPrimary,
+    setProductFilter,
     loadingProducts, filteredProducts, setLinkedProducts, isMainValid,
     companyContactsValid, duplicates, handleSubmit, isLoading, isFormValid,
   };

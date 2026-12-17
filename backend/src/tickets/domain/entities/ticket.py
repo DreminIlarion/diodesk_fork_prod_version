@@ -298,7 +298,7 @@ class Ticket(AggregateRoot):
 
         self._perform(TicketAction.APPROVE, approved_by)
 
-    def assign(self, assignee_id: UUID, assigned_by: UUID) -> None:
+    def assign(self, assignee_id: UUID | None, assigned_by: UUID) -> None:
         """
         Назначить исполнителя на тикет.
         """

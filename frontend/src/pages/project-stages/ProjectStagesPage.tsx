@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft, ArrowUpRight, Plus, FolderOpen } from 'lucide-react';
@@ -32,6 +33,15 @@ export default function ProjectStagesPage() {
 
   const draft = pendingDetails?.id === selectedStage?.id ? pendingDetails : null;
   const showEditor = editing || !!draft;
+  useLayoutEffect(() => {
+    if (screen.type !== 'list') window.scrollTo({top:0, behavior:'instant'});
+  }, [screen.type, selectedStage?.id, showEditor]);
+
+  function editStage(stage:NonNullable<typeof selectedStage>) {
+    goDetail(stage);
+    setEditing(true,stage.id);
+  }
+
   function closeEditor() {
     setPendingDetails(null);
     setEditing(false);
@@ -90,12 +100,12 @@ export default function ProjectStagesPage() {
 
         {screen.type === 'list' && (
           <motion.div key="list" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-            className="space-y-5">
+            className="st-stack">
 
             <ViewNavigation view={view} onChange={setView} />
 
-            {view === 'table' && (
-              <TableView stages={stages} users={users} onOpen={goDetail} onCreate={goCreate} />
+            {(view === 'plan' || view === 'table') && (
+              <TableView compact={view==='table'} onToggle={compact=>setView(compact?'table':'plan')} onEdit={editStage} stages={stages} users={users} onOpen={goDetail} onCreate={goCreate} />
             )}
 
             {view === 'overview' && (
@@ -124,7 +134,7 @@ export default function ProjectStagesPage() {
           <motion.div key={`detail-${selectedStage.id}`} initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}>
             {showEditor ? (
-              <StageFormView
+              <StageFormView stages={stages}
                 stage={draft ?? selectedStage}
                 partialSave={!!draft}
                 nextOrder={selectedStage.execution_order}
@@ -134,7 +144,7 @@ export default function ProjectStagesPage() {
                 onCancel={closeEditor}
               />
             ) : (
-              <StageDetail
+              <StageDetail key={selectedStage.id}
                 stage={selectedStage}
                 users={users}
                 currentUserId={user?.id}
@@ -153,7 +163,7 @@ export default function ProjectStagesPage() {
         )}
 
         {screen.type === 'create' && (
-          <StageFormView
+          <StageFormView stages={stages}
             key="create"
             nextOrder={Math.max(0,...stages.map(s => s.execution_order)) + 1}
             users={users}

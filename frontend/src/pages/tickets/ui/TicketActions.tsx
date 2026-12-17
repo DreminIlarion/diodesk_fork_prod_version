@@ -1,15 +1,16 @@
+import { TicketBadge } from '@/entities/ticket/ui/TicketBadge';
+import { CopyValue } from '@/shared/ui/CopyValue';
 import { canViewTasks } from '@/entities/session/model/taskAccess';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { Plus, ChevronRight, Loader2, User, X, ChevronDown, Check, FolderOpen, UserCheck,
-  MoreVertical, Archive, Share2, Copy } from 'lucide-react';
+  MoreVertical, Archive, Copy } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useTicketActionsModel } from '../model/useTicketActionsModel';
-import { STATUS_MAP } from '../model/config';
 
 export function TicketActions(props: Parameters<typeof useTicketActionsModel>[0]) {
   const showTasks = useAuthStore(state => canViewTasks(state.user));
   const {
-    ref, buttonRef, open, handleToggleMenu, menuRef, menuStyle, handleCopyLink,
+    ref, buttonRef, open, handleToggleMenu, menuRef, menuStyle,
     handleCopyTicket, closeMenu, navigate, ticket, availableStatuses, updatingStatus,
     handleStatusChange, setShowAssigneeMenu, showAssigneeMenu, loadingUsers,
     updatingAssignee, handleAssigneeChange, supportUsers, setShowArchiveConfirm,
@@ -64,25 +65,9 @@ export function TicketActions(props: Parameters<typeof useTicketActionsModel>[0]
             {/* ============================================================ */}
 
             <div className="py-1.5">
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  handleCopyLink();
-                }}
-                className="
-      flex w-full items-center gap-3
-      px-4 py-3
-      text-left text-sm
-      text-[var(--text-primary)]/80
-      transition-colors
-      hover:bg-[var(--hover-1)]
-    "
-              >
-                <Share2 size={16} className="shrink-0 text-[var(--text-primary)]/40" />
-                <span>Скопировать ссылку</span>
-              </button>
+              <CopyValue value={window.location.origin+'/tickets/'+ticket.number} label="Скопировать ссылку" className="w-full px-4 py-3 text-sm">
+                <span className="flex-1 text-left">Скопировать ссылку</span>
+              </CopyValue>
             </div>
 
                               <div className="py-1.5">
@@ -198,8 +183,7 @@ export function TicketActions(props: Parameters<typeof useTicketActionsModel>[0]
                       disabled:cursor-not-allowed
                     "
                   >
-                    <span className={`w-2 h-2 rounded-full shrink-0 ${STATUS_MAP[status]?.color || 'status-closed'}`} />
-                    <span className="flex-1 font-medium">{STATUS_MAP[status]?.label || status}</span>
+                    <TicketBadge kind="status" value={status} compact/>
 
                     {updatingStatus ? (
                       <Loader2 size={14} className="animate-spin shrink-0" />
@@ -261,7 +245,7 @@ export function TicketActions(props: Parameters<typeof useTicketActionsModel>[0]
                   </div>
                 ) : (
                   <>
-                    <button
+                    {ticket.assignee?.id && ['open','waiting','resolved','in_progress','reopened'].includes(ticket.status) && <button
                       type="button"
                       disabled={updatingAssignee}
                       onClick={(event) => {
@@ -281,7 +265,7 @@ export function TicketActions(props: Parameters<typeof useTicketActionsModel>[0]
                     >
                       <X size={14} className="shrink-0 text-[var(--text-primary)]/40" />
                       <span>Снять исполнителя</span>
-                    </button>
+                    </button>}
 
                     {supportUsers.map((staffUser) => (
                       <button

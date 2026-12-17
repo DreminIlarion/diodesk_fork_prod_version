@@ -1,3 +1,4 @@
+import { ContactLink } from '@/shared/ui/CopyValue';
 import { Phone, Mail, Trash2, MessageSquare, Loader2, ExternalLink, UserCheck, Globe,
   AlertTriangle, AlertCircle, Pencil } from 'lucide-react';
 import type { useContactsTabModel } from '../model/useContactsTabModel';
@@ -19,7 +20,7 @@ export function ContactForm({ model }: { model: ReturnType<typeof useContactsTab
 
         return (
           <div
-            key={person.id || `${person.full_name}-${i}`}
+            key={person.id || `${person.full_name || person.email || person.phone || 'Контакт без имени'}-${i}`}
             className="
               rounded-2xl
               border border-[var(--border-color)]
@@ -219,7 +220,7 @@ export function ContactForm({ model }: { model: ReturnType<typeof useContactsTab
                   </div>
 
                   <div className="flex items-center gap-2 flex-wrap sm:pl-0 pl-[23px] min-w-0">
-                    <a
+                    <ContactLink
                       href={`tel:${person.phone}`}
                       className="
                         text-sm font-medium
@@ -229,7 +230,7 @@ export function ContactForm({ model }: { model: ReturnType<typeof useContactsTab
                       "
                     >
                       {person.phone}
-                    </a>
+                    </ContactLink>
 
                     {person.extension && (
                       <span
@@ -265,7 +266,7 @@ export function ContactForm({ model }: { model: ReturnType<typeof useContactsTab
                   </div>
 
                   <div className="sm:pl-0 pl-[23px] min-w-0">
-                    <a
+                    <ContactLink
                       href={`mailto:${person.email}`}
                       className="
                         text-sm font-medium
@@ -276,7 +277,7 @@ export function ContactForm({ model }: { model: ReturnType<typeof useContactsTab
                       "
                     >
                       {person.email}
-                    </a>
+                    </ContactLink>
                   </div>
                 </div>
               )}

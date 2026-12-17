@@ -1,3 +1,4 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { canViewTasks } from '@/entities/session/model/taskAccess';
 import { collectPages } from '@/shared/lib/pagination';
 import { StatCard } from '@/shared/ui/StatCard';
@@ -5,7 +6,7 @@ import { Archive, CircleCheck, CirclePause, CirclePlay, CircleX, Folders, Layout
 import { SectionHeader } from '@/shared/ui/SectionHeader';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, Loader2, X, Filter, ChevronRight, ChevronLeft, Building2 } from 'lucide-react';
+import { Plus, Search, Loader2, X, Filter, Building2 } from 'lucide-react';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import type { Project } from '@/entities/types';
 import { projectsApi, counterpartiesApi } from '@/entities/api/client';
@@ -520,51 +521,7 @@ function ProjectCatalog({ storageKey }: { storageKey: string }) {
             customerId={isCustomerOrAdmin ? (account?.id ?? account?.user_id) : undefined}
           />
 
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-4 border-t border-[var(--border-color)]">
-              <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page === 1}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--border-color)]
-                           hover:bg-[var(--hover-2)] disabled:opacity-40 disabled:cursor-not-allowed
-                           text-[var(--text-primary)] text-base transition-colors"
-              >
-                <ChevronLeft className="w-4 h-4" /> Назад
-              </button>
-
-              <div className="flex items-center gap-1.5">
-                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                  const pageNum = Math.max(1, Math.min(page - 2, totalPages - 4)) + i;
-                  if (pageNum > totalPages) return null;
-                  return (
-                    <button
-                      key={pageNum}
-                      onClick={() => setPage(pageNum)}
-                      className={`w-10 h-10 rounded-xl text-base font-medium transition-all
-                        ${
-                          pageNum === page
-                            ? 'bg-[var(--accent)] text-white shadow-lg shadow-red-700/20'
-                            : 'text-[var(--text-secondary)] border border-[var(--border-color)] hover:bg-[var(--hover-2)]'
-                        }`}
-                    >
-                      {pageNum}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page === totalPages}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[var(--border-color)]
-                           hover:bg-[var(--hover-2)] disabled:opacity-40 disabled:cursor-not-allowed
-                           text-[var(--text-primary)] text-base transition-colors"
-              >
-                Вперёд <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-          )}
+          <Pagination page={page} totalPages={totalPages} onChange={setPage} />
         </>
       )}
     </div>

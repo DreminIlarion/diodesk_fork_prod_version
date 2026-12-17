@@ -29,10 +29,3 @@ export const CATEGORIES = [
     icon: Lightbulb,
   },
 ];
-
-export const STAFF_ROLES = [
-  'admin',
-  'support_agent',
-  'support_manager',
-  'executor',
-];

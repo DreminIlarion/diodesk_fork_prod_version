@@ -1,3 +1,4 @@
+import { ContactLink } from '@/shared/ui/CopyValue';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, FileText } from 'lucide-react';
 
@@ -471,12 +472,12 @@ export default function TermsPage() {
 
                 <p className="mt-2">
                   Электронная почта:{' '}
-                  <a
+                  <ContactLink
                     href="mailto:info@diocon.ru"
                     className="text-blue-500 hover:underline"
                   >
                     info@diocon.ru
-                  </a>
+                  </ContactLink>
                 </p>
               </div>
             </section>

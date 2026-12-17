@@ -1,3 +1,4 @@
+import { TicketBadge } from '@/entities/ticket/ui/TicketBadge';
 import { Archive, ChevronDown, UserRound } from 'lucide-react';
 import { StatusGuide } from './StatusGuide';
 import type { TicketModel } from './StatusField';
@@ -22,7 +23,7 @@ export function TicketManagement({model}: {model: TicketModel}) {
       <h3>Статус</h3>
       <div>
         <div className="ts-quick">
-          <span className={'td-state border ' + model.getStatusColor(current)}>{STATUS_LABELS[current] ?? current}</span>
+          <TicketBadge kind="status" value={current}/>
           {availableStatuses.map(status =>
             <button type="button" key={status} disabled={disabled} data-cancel={status === 'canceled'}
               onClick={() => setPicked(status)}>{actions[status] ?? STATUS_LABELS[status]}</button>

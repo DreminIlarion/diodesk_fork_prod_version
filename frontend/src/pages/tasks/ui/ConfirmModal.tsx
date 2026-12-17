@@ -1,3 +1,4 @@
+import { useAuthStore } from '@/entities/session/model/authStore';
 import { useEffect, useState } from 'react';
 import { ArrowDown, Check, Loader2, UserCheck, X } from 'lucide-react';
 import { ActionButton } from '@/shared/ui/ActionButton';
@@ -11,17 +12,21 @@ export function ConfirmModal({ intent, model }: { intent: MoveIntent; model: Ret
   const { task, steps, undo } = intent;
   const { umap, step, submitMove, cancelMove, visibleStatuses } = model;
   const [aid, setAid] = useState(task.assignee_id ?? '');
+  const actorId = useAuthStore(s => s.user?.id);
   const [rid, setRid] = useState('');
   const [hours, setHours] = useState(String(task.actual_hours ?? task.estimated_hours ?? ''));
   const to = steps[steps.length - 1];
   const assign = (!task.assignee_id || task.status === 'cancelled') && needsAssignee(task.status, steps);
   const review = to === 'to_review';
+  const decision = task.status === 'to_review' && steps.length === 1 && !undo
+    ? ({done:'Принять и завершить', to_fix:'Вернуть на доработку', to_test:'Передать на тестирование'} as Record<string,string>)[to]
+    : undefined;
   const complete = to === 'done';
   const options = Array.from(umap.values()).map(u => ({
     value:u.id, label:u.full_name || u.username || u.email, sublabel:u.email,
   }));
   const valid = (!assign || aid) && (!review || (rid && rid !== aid)) &&
-    (!complete || (hours !== '' && Number.isFinite(Number(hours)) && Number(hours) >= 0));
+    (!complete || (/^\d+([.]\d+)?$/.test(hours.trim()) && Number.isFinite(Number(hours)) && Number(hours) >= 0));
   const pending = step ? steps.indexOf(step) : -1;
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -37,7 +42,7 @@ export function ConfirmModal({ intent, model }: { intent: MoveIntent; model: Ret
       <section role="dialog" aria-modal="true" aria-labelledby="move-title" data-filter-panel
         style={{ backgroundColor: 'var(--bg-primary)' }} className="w-full max-w-[470px] max-h-[92dvh] overflow-y-auto rounded-2xl border border-[var(--border-color)] bg-[var(--bg-primary)] p-5 text-[var(--text-primary)] shadow-xl">
         <div className="flex items-center justify-between gap-3">
-          <h2 id="move-title" className="text-xl font-semibold">{undo ? 'Вернуть статус?' : 'Переместить задачу?'}</h2>
+          <h2 id="move-title" className="text-xl font-semibold">{decision ? 'Подтвердить решение?' : undo ? 'Вернуть статус?' : 'Переместить задачу?'}</h2>
           <button autoFocus disabled={!!step} aria-label="Закрыть" onClick={cancelMove} className="p-2 rounded-lg hover:bg-[var(--hover-2)]"><X size={18}/></button>
         </div>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">#{task.number}</p>
@@ -69,20 +74,20 @@ export function ConfirmModal({ intent, model }: { intent: MoveIntent; model: Ret
           </div>}
           {review && <div>
             <p className="mb-1.5">Проверяющий</p>
-            <SelectDD value={rid} onChange={setRid} options={options.filter(u => u.value !== aid)}
+            <SelectDD value={rid} onChange={setRid} options={options.filter(u => u.value !== aid && u.value !== actorId)}
               placeholder="Выберите проверяющего" icon={UserCheck} searchable disabled={!!step}/>
           </div>}
           {complete && <label className="block">Фактические часы
-            <input type="number" min="0" step="any" value={hours} disabled={!!step}
-              onChange={e => setHours(e.target.value)} className="mt-1.5 w-full px-3" placeholder="Например, 2,5"/>
+            <input inputMode="decimal" value={hours.replace('.', ',')} disabled={!!step}
+              onChange={e => setHours(e.target.value.replace(",", "."))} className="mt-1.5 w-full px-3" placeholder="Например, 2,5"/>
           </label>}
         </div>
-        <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
+        <div className="sticky bottom-0 mt-5 flex flex-wrap items-center justify-end gap-3 bg-[var(--bg-primary)] py-2">
           <button onClick={cancelMove} disabled={!!step} className="px-3 py-2 rounded-xl hover:bg-[var(--hover-2)]">Отмена</button>
           <ActionButton type="button" disabled={!valid || !!step}
             onClick={() => submitMove({assignee:aid, reviewer:rid, hours:complete ? Number(hours) : null})}>
             {step ? 'Шаг ' + (pending+1) + ' из ' + steps.length : undo ? 'Вернуть статус' :
-              complete ? 'Завершить' : steps.length > 1 ? 'Пройти все шаги' : 'Переместить'}
+              decision || (complete ? 'Завершить' : steps.length > 1 ? 'Пройти все шаги' : 'Переместить')}
           </ActionButton>
         </div>
       </section>

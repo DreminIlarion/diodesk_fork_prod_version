@@ -1,3 +1,4 @@
+import { useAuthStore } from '@/entities/session/model/authStore';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { ArrowRightLeft, Link2 } from 'lucide-react';
 import { moveRoute } from '../model/moveRoute';
@@ -6,6 +7,7 @@ import { parentIdOf } from '../lib/taskHierarchy';
 import type { TCardProps } from '../model/types';
 
 export function CardActions({task, onMove, visible}: Pick<TCardProps, 'task'|'onMove'|'visible'>) {
+  const actor = useAuthStore(s=>s.user?.id || s.user?.user_id);
   return (
     <Menu.Root modal={false}>
       <Menu.Trigger className="kc-move" title="Сменить статус"
@@ -17,7 +19,7 @@ export function CardActions({task, onMove, visible}: Pick<TCardProps, 'task'|'on
           onClick={e => e.stopPropagation()}>
           <Menu.Label>Переместить из «{ST_LABEL[task.status]}»</Menu.Label>
           {[true,false].map(shown => {
-            const targets = COL_ORDER.filter(to => visible.includes(to) === shown && moveRoute(task.status,to,visible));
+            const targets = COL_ORDER.filter(to => !(task.status==='to_review' && actor!==task.reviewer_id && ['done','to_fix','to_test'].includes(to)) && visible.includes(to) === shown && moveRoute(task.status,to,visible));
             if (!targets.length) return null;
             return <div key={String(shown)} role="group">
               {!shown && <Menu.Label className="p-2 text-sm text-[var(--text-secondary)]">Скрытые колонки</Menu.Label>}
