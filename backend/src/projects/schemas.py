@@ -190,7 +190,7 @@ class ProjectMemberCreate(BaseModel):
     """
 
     user_id: UUID = Field(..., description="ID пользователя, которого нужно добавить")
-    project_roles: set[MemberRole] = Field(..., description="Назначенные роли внутри проекта")
+    project_roles: set[MemberRole] = Field(..., min_length=1, description="Назначенные роли внутри проекта")
 
 
 class ProjectReference(BaseModel):

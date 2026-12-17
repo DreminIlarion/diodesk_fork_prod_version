@@ -1,0 +1,211 @@
+.invitations {
+  --iv-line: 1px solid var(--border-color);
+  --iv-quiet: var(--text-secondary);
+  --iv-red: color-mix(in srgb, var(--accent) 72%, var(--text-primary));
+  container: invites / inline-size;
+}
+.invitations button:not(:disabled), .iv-roles label { cursor: pointer; }
+.invitations button:disabled { opacity: .55; cursor: default; }
+.invitations svg { flex: none; }
+.invitations [data-status] { --tone: var(--iv-red); }
+.invitations [data-status=pending] { --tone: color-mix(in srgb, var(--warning) 75%, var(--text-primary)); }
+.invitations [data-status=used] { --tone: color-mix(in srgb, var(--success) 75%, var(--text-primary)); }
+.invitations [data-status=expired] { --tone: var(--iv-quiet); }
+.invitations .section-stat > span:first-child, .iv-state > span {
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 11%, transparent);
+}
+.invitations .section-stat[aria-pressed=true] {
+  border-color: color-mix(in srgb,var(--tone) 65%,var(--border-color));
+  background: color-mix(in srgb,var(--tone) 7%,var(--bg-card));
+}
+.iv-panel, .iv-dialog {
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: var(--iv-line);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: var(--panel-shadow);
+}
+.iv-tools, .iv-tools h2, .iv-input, .iv-icon, .iv-note, .iv-note button,
+.iv-action, .iv-pages, .iv-pages div, .iv-person, .iv-state > span,
+.iv-dialog header, .iv-dialog footer, .iv-hint, .iv-picker button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.iv-tools, .iv-pages, .iv-dialog header, .iv-dialog footer { padding: 18px 22px; }
+.iv-tools h2 { margin-right: auto; }
+.iv-tools h2 svg, .iv-input, .iv-icon, .iv-pages, .iv-date, .iv-hint, .iv-columns, .iv-note { color: var(--iv-quiet); }
+.iv-input, .iv-icon {
+  min-width: 0;
+  min-height: 42px;
+  border: var(--iv-line);
+  border-radius: 11px;
+  padding-inline: 13px;
+  background: var(--hover-1);
+}
+.iv-input:focus-within { border-color: var(--iv-red); box-shadow: 0 0 0 3px var(--accent-soft); }
+.invitations .iv-input > input {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  border-radius: 0;
+  color: var(--text-primary);
+  padding: 0;
+  height: 40px;
+  font-size: 15px;
+  flex: 1;
+  min-width: 0;
+
+}
+.iv-input input::placeholder { color: var(--text-muted); }
+.iv-tools .iv-input { width: min(390px, 60%); }
+.iv-icon { width: 42px; justify-content: center; flex: none; }
+.iv-icon:hover, .iv-picker button:hover, .iv-action:hover { background: var(--hover-2); color: var(--text-primary); }
+.iv-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 165px 158px 158px;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 22px;
+  border-top: var(--iv-line);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.iv-columns { background: var(--hover-1); font-size: 13px; font-weight: 600; padding-block: 11px; }
+.iv-columns span:last-child { text-align: right; }
+.iv-row:hover { background: var(--hover-1); }
+.iv-person > span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 16px;
+  font-weight: 650;
+  color: var(--iv-quiet);
+  background: var(--hover-2);
+}
+.iv-person strong, .iv-client strong, .iv-dialog legend, .iv-dialog label[for] { font-weight: 600; }
+.iv-row small, .iv-roles small, .iv-picker small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.4;
+  margin-top: 4px;
+  color: var(--iv-quiet);
+}
+.iv-state > span { width: fit-content; padding: 4px 9px; gap: 6px; border-radius: 8px; font-size: 13px; font-weight: 600; }
+.iv-action { justify-self: end; border-radius: 9px; padding: 8px; font-size: 14px; gap: 6px; color: var(--iv-quiet); }
+.iv-action:hover { color: var(--iv-red); }
+.iv-date, .iv-pages, .iv-hint { font-size: 14px; }
+.iv-date span { display: none; }
+.iv-pages, .iv-dialog footer { border-top: var(--iv-line); justify-content: space-between; }
+.iv-pages { padding-block: 12px; }
+.iv-empty { display: grid; place-items: center; align-content: center; gap: 12px; min-height: 240px; padding: 24px; text-align: center; }
+.iv-empty svg { color: var(--iv-quiet); }
+.iv-note { padding: 14px; border-radius: 12px; background: var(--hover-1); flex-wrap: wrap; overflow-wrap: anywhere; }
+.iv-note button, .iv-empty button, .iv-client > button { color: var(--iv-red); font-weight: 650; }
+.iv-note[role=status] button { margin-left: auto; }
+.iv-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(640px, calc(100vw - 24px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  background: var(--bg-card);
+  box-shadow: var(--shadow-lg);
+  padding: 0;
+}
+.iv-dialog[open] { display: flex; flex-direction: column; }
+.iv-dialog::backdrop { background: rgb(0 0 0 / .55); backdrop-filter: blur(5px); }
+.iv-dialog header, .iv-dialog footer { flex: none; }
+.iv-dialog header { border-bottom: var(--iv-line); justify-content: space-between; padding-block: 14px; }
+.iv-dialog footer > button:first-child { padding: 10px; color: var(--iv-quiet); }
+.iv-dialog footer > button:first-child:hover { color: var(--text-primary); }
+.iv-body { padding: 22px; overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere; }
+.iv-dialog fieldset { min-width: 0; }
+.iv-dialog label[for], .iv-client > strong { display: block; margin-bottom: 8px; }
+.iv-dialog .iv-input { min-height: 46px; }
+.iv-dialog [role=alert] { color: var(--iv-red); font-size: 14px; margin-top: 8px; }
+.iv-roles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
+.iv-roles legend { margin-bottom: 10px; }
+.iv-roles label {
+  display: grid;
+  position: relative;
+  grid-template-columns: 21px 1fr 16px;
+  gap: 9px;
+  font-size: 15px;
+  padding: 15px 12px;
+  border: var(--iv-line);
+  border-radius: 12px;
+}
+.iv-roles b { font-weight: 600; }
+.iv-roles label:hover { background: var(--hover-1); }
+.iv-roles input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.iv-roles i { display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid var(--text-muted); border-radius: 50%; margin-top: 3px; }
+.iv-roles label:has(:checked) { background: var(--accent-soft); border-color: var(--iv-red); }
+.iv-roles label:has(:focus-visible) { outline: 2px solid var(--iv-red); outline-offset: 3px; }
+.iv-roles :checked ~ i { background: var(--accent); color: white; border: none; }
+.iv-roles svg { color: var(--iv-quiet); }
+.iv-roles :checked + svg { color: var(--iv-red); }
+.iv-roles i svg { color: white; }
+.iv-client, .iv-hint { margin-top: 20px; }
+.iv-picker > .iv-input > button:first-child { flex: 1; min-height: 44px; text-align: left; }
+.iv-picker button span { flex: 1; }
+.iv-options { margin-top: 8px; border: var(--iv-line); border-radius: 12px; padding: 8px; }
+.iv-options > div:last-child { max-height: 190px; overflow-y: auto; overscroll-behavior: contain; }
+.iv-options button { width: 100%; text-align: left; padding: 10px; font-size: 14px; border-radius: 8px; flex-wrap: wrap; }
+.iv-options button[aria-pressed=true] { background: var(--accent-soft); }
+.iv-options p { padding: 12px; }
+.iv-client [data-menu] { position: static; }
+@container invites (max-width: 1050px) {
+  .iv-grid { grid-template-columns: minmax(0,1.75fr) minmax(0,1fr) 150px 128px 154px; gap: 10px; padding: 14px; }
+  .iv-date { font-size: 13px; }
+  .iv-action { padding-inline: 3px; }
+}
+@container invites (max-width: 910px) {
+  .iv-grid { grid-template-columns: minmax(0,1.6fr) minmax(0,1fr) 155px 154px; gap: 10px; padding-inline: 14px; }
+  .iv-columns span:nth-child(4) { display: none; }
+  .iv-date { grid-area: 2 / 1 / 3 / 3; font-size: 13px; }
+  .iv-date span { display: inline; }
+  .iv-action { grid-area: 1 / 4; }
+  .invitations .section-stat { padding: 12px; grid-template-columns: 36px 1fr; gap: 0 8px; }
+  .invitations .section-stat > span:first-child { height: 36px; }
+  .invitations .section-stat > span:nth-child(3) { font-size: 14px; }
+}
+@container invites (max-width: 800px) {
+  .invitations .section-stats { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .iv-columns, .iv-person > span { display: none; }
+  .iv-row { grid-template-columns: minmax(0,1fr) auto; gap: 7px; }
+  .iv-person { grid-column: 1/-1; }
+  .iv-state { grid-area: 2 / 2 / 4 / 3; text-align: right; }
+  .iv-state > span { margin-left: auto; }
+  .iv-role { grid-area: 2 / 1; font-size: 14px; }
+  .iv-date { grid-area: 3 / 1; }
+  .iv-action { grid-area: 4 / 1 / 5 / 3; justify-self: start; padding-inline: 0; }
+  .iv-tools { flex-wrap: wrap; padding: 14px; gap: 8px; }
+  .iv-tools h2 { width: 100%; }
+  .iv-tools .iv-input { flex: 1; width: auto; }
+  .invitations .iv-tools .iv-input input { font-size: 14px; }
+  .iv-pages { padding-inline: 12px; }
+}
+@container invites (max-width: 420px) {
+  .invitations .section-stat { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .invitations .section-stat > span:first-child { width: 30px; height: 30px; }
+  .invitations .section-stat > span:nth-child(3) { width: 100%; }
+  .iv-input { padding-inline: 9px; gap: 6px; }
+  .iv-tools .iv-input > svg { display: none; }
+  .iv-state { max-width: 118px; }
+  .iv-state small { font-size: 12px; }
+}
+@media (max-width: 580px) {
+  .iv-dialog header, .iv-dialog footer, .iv-body { padding: 14px; }
+  .iv-roles { grid-template-columns: 1fr; }
+  .iv-roles label { padding: 10px; }
+  .iv-dialog footer { flex-wrap: wrap-reverse; gap: 6px; }
+  .iv-dialog footer button.btn-action { flex: 1 1 200px; font-size: 14px; }
+}

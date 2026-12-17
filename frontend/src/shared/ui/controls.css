@@ -1,0 +1,221 @@
+/* Native fields keep their local horizontal padding for leading icons and clear buttons. */
+:root {
+  --field-height: 44px;
+  --field-radius: 12px;
+  --field-edge: color-mix(in srgb, var(--text-primary) 15%, transparent);
+  --field-active: color-mix(in srgb, var(--accent-light) 68%, var(--border-color));
+  --field-focus: color-mix(in srgb, var(--text-primary) 52%, transparent);
+  --field-motion: 180ms cubic-bezier(.2, .7, .3, 1);
+}
+
+:is(input:where(:not([type]), [type=text], [type=search], [type=email], [type=tel],
+    [type=password], [type=url], [type=number], [type=date], [type=time], [type=datetime-local]),
+    textarea, select, [data-control]):not([data-embedded]) {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: var(--field-height);
+  border: 1px solid var(--field-edge);
+  border-radius: var(--field-radius);
+  background-color: var(--field-bg,var(--hover-1));
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  padding-block: 9px;
+  outline: none;
+  transition: background-color var(--field-motion), border-color var(--field-motion),
+    box-shadow var(--field-motion), color var(--field-motion), background-size var(--field-motion);
+
+  &:not(select) {
+    background-image: linear-gradient(var(--field-focus), var(--field-focus));
+    background-repeat: no-repeat;
+    background-size: 0 1px;
+    background-position: center bottom;
+  }
+  &:where(input, select) { height: var(--field-height); }
+  &:where(textarea) { min-height: 84px; }
+  &::placeholder { color: var(--text-muted); opacity: 1; }
+  &:not(:disabled, [aria-disabled=true]):hover {
+    background-color: var(--field-hover,var(--hover-2));
+    border-color: color-mix(in srgb, var(--text-primary) 32%, transparent);
+  }
+  &[data-active=true] {
+    background-color: var(--accent-soft);
+    border-color: color-mix(in srgb, var(--accent-light) 45%, transparent);
+  }
+  &:is(:focus, :focus-within, [aria-expanded=true]) {
+    background-color: var(--field-bg,var(--hover-2));
+    border-color: var(--field-focus);
+    box-shadow: 0 0 0 3px var(--field-ring,var(--hover-2));
+    outline: none;
+  }
+  &:not(select):is(:focus, :focus-within, [aria-expanded=true]) { background-size: 100% 1px; }
+  &:is([aria-invalid=true], :user-invalid, [class~="border-red-500"], [class~="border-red-500/60"], [class~="border-red-500/50"]) {
+    --field-focus: var(--accent-light);
+    border-color: var(--accent-light);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  &:is(:disabled, [aria-disabled=true]) {
+    opacity: .52;
+    cursor: not-allowed;
+  }
+}
+
+[data-control]:has(input[data-embedded]) { padding-block: 0; height: var(--field-height); }
+input[data-embedded]::placeholder { color: var(--text-muted); }
+input:is([type=checkbox],[type=radio]) { accent-color: var(--accent); }
+select option { background: var(--bg-card); color: var(--text-primary); }
+[data-control] > .lucide-chevron-down { transition: rotate var(--field-motion); }
+[data-control][aria-expanded=true] > .lucide-chevron-down:not(.rotate-180) { rotate: 180deg; }
+[data-control] > span.truncate { min-width: 0; }
+[data-control] > span:only-of-type { overflow-wrap: anywhere; }
+[data-control] > svg { flex: none; }
+[data-control] > .lucide-filter, [data-control] > .lucide-list-filter {
+  transition: color var(--field-motion);
+}
+[data-control]:is([aria-expanded=true], [data-active=true]) > :is(.lucide-filter, .lucide-list-filter) {
+  color: var(--accent-light);
+}
+
+/* Use translate separately so menus positioned via transforms retain their coordinates. */
+@keyframes desk-reveal {
+  from { opacity: 0; translate: 0 var(--menu-shift, -5px); }
+  to { opacity: 1; translate: 0 0; }
+}
+[data-menu][data-side=top], [data-menu].bottom-full { --menu-shift: 5px; }
+[data-menu]:not([data-state=closed]), [data-filter-panel], .desk-filter-tag {
+  animation: desk-reveal var(--field-motion);
+}
+[data-menu]:not([data-state=closed]) {
+  border-radius: 15px;
+  border: 1px solid var(--field-edge);
+  background: linear-gradient(var(--bg-card), var(--bg-card)), var(--bg-primary);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-lg);
+  font-size: 15px;
+  max-width: calc(100vw - 24px);
+}
+[data-menu]:not([data-menu=filters]) :is(button, div[role=button], [role^=menuitem], [role=option]) {
+  min-height: 40px;
+  padding-block: 9px;
+  border-radius: 9px;
+  font-size: 15px;
+  transition: background-color var(--field-motion), color var(--field-motion);
+}
+[data-menu]:not([data-menu=filters]) :is(button, div[role=button], [role^=menuitem], [role=option]):is(:hover, :focus-visible, [data-highlighted]) {
+  background: var(--hover-2);
+  color: var(--text-primary);
+}
+[data-menu] :is([aria-selected=true],[data-selected=true],[data-state=checked]) {
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+[data-menu] [data-selected=true] > .lucide-check, [data-menu] [data-state=checked] .lucide-check {
+  color: var(--accent-light);
+}
+[data-menu] [data-selected] { cursor: pointer; }
+[data-menu="portal"] { display: flex; flex-direction: column; }
+[data-menu="portal"] > :first-child { flex: none; }
+[data-menu="portal"] > .overflow-y-auto { min-height: 0; }
+[data-menu] [role=button]:focus-visible { outline: 2px solid var(--field-focus); outline-offset: -2px; }
+[data-menu] input:not([type=checkbox]) { --field-height: 40px; }
+[data-menu=filters] label { transition: background-color var(--field-motion); }
+[data-menu=filters] label:has(input:checked) { background: var(--hover-1); }
+[data-filter-panel] {
+  border-radius: 16px;
+  background: var(--hover-1);
+  border-color: var(--field-edge);
+  padding: 16px;
+}
+[data-filter-panel] > div:first-child > span:first-child {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 17px;
+  color: var(--text-primary);
+}
+[data-filter-panel] label { color: var(--text-secondary); }
+
+.desk-filter { position: relative; min-width: 0; max-width: 100%; }
+.desk-filter-trigger, .desk-filter-tag, .desk-filter-menu [role^=menuitem], .desk-filter-menu [role=status] {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.desk-filter-trigger {
+  width: 100%;
+  padding-inline: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.desk-filter-trigger > .lucide-chevron-down { margin-left: auto; color: var(--text-secondary); }
+.desk-filter-trigger[data-active=true] { padding-right: 40px; }
+.desk-filter-count {
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--hover-3);
+  font-size: 14px;
+}
+.desk-filter-clear {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  translate: 0 -50%;
+  padding: 7px;
+  color: var(--text-secondary);
+  border-radius: 8px;
+}
+.desk-filter-clear:hover { background: var(--hover-3); color: var(--text-primary); }
+.desk-filter-menu {
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  width: max(280px, var(--radix-dropdown-menu-trigger-width));
+  max-height: min(390px, var(--radix-dropdown-menu-content-available-height));
+  overflow: hidden;
+  outline: none;
+}
+.desk-filter-search { position: relative; padding: 10px 10px 4px; }
+.desk-filter-search svg {
+  position: absolute;
+  left: 22px;
+  top: 22px;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+.desk-filter-search input { width: 100%; padding-inline: 36px 12px; }
+.desk-filter-list { overflow-y: auto; overscroll-behavior: contain; padding: 6px; }
+.desk-filter-list [role^=menuitem] {
+  padding-inline: 12px;
+  cursor: pointer;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.desk-filter-list svg { flex: none; }
+.desk-filter-list small { display: block; font-size: 14px; color: var(--text-secondary); }
+.desk-filter-list [role=status] { padding: 18px; justify-content: center; color: var(--text-secondary); }
+.desk-filter-tag {
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  border: 1px solid var(--field-edge);
+  max-width: 100%;
+  transition: border-color var(--field-motion), background-color var(--field-motion);
+}
+.desk-filter-tag:not([class*="status-"], [class*="priority-"]) { background-color: var(--hover-1); }
+.desk-filter-tag:hover { border-color: var(--field-active); background-color: var(--accent-soft); }
+.desk-filter-tag svg { flex: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --field-motion: 0s linear; }
+  [data-menu]:not([data-state=closed]), [data-filter-panel], .desk-filter-tag { animation: none; }
+}
+
+:root[data-theme="light"] {
+  --field-edge:#bec0c8;
+  --field-bg:#fff;
+  --field-hover:#fcfcfd;
+  --field-focus:var(--accent);
+  --field-ring:#b51d3317;
+}

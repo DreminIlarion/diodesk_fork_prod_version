@@ -169,7 +169,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        VITE_API_URL: ${VITE_API_URL:?VITE_API_URL is required}
+        VITE_DIO_COMPANY_ID: ${VITE_DIO_COMPANY_ID:?VITE_DIO_COMPANY_ID is required}
     ports:
       - "${FRONTEND_PORT}:80"
     restart: unless-stopped

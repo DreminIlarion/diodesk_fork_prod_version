@@ -44,6 +44,7 @@ def map_ticket_to_view_response(
     assignee_ref = (
         UserReference(
             id=assignee.id,
+            username=assignee.username.value if assignee.username else None,
             full_name=assignee.full_name.value if assignee.full_name else "",
             email=assignee.email.value if assignee.email else "",
             type=assignee.type,
@@ -73,6 +74,7 @@ def map_ticket_to_view_response(
         updated_at=ticket.updated_at,
         reporter=UserReference(
             id=reporter.id,
+            username=reporter.username.value if reporter.username else None,
             full_name=reporter.full_name.value if reporter.full_name else "",
             email=reporter.email.value if reporter.email else "",
             type=reporter.type,

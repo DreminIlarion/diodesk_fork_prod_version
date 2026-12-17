@@ -13,7 +13,20 @@ export default defineConfig({
   //Указываем, где искать .env (на уровень выше)
   envDir: path.resolve(__dirname, ".."),
 
-  plugins: [react(), tailwindcss(), viteSingleFile()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    viteSingleFile(),
+    {
+      name: "validate-company-id",
+      configResolved({ env }) {
+        const id = env.VITE_DIO_COMPANY_ID?.trim() ?? "";
+        if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)) {
+          throw new Error("Укажите UUID внутреннего контрагента в VITE_DIO_COMPANY_ID в корневом .env");
+        }
+      },
+    },
+  ],
 
   //Разрешаем обращаться к файлам выше папки frontend
   server: {

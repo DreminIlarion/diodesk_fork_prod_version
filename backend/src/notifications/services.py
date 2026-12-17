@@ -40,14 +40,20 @@ class NotificationService:
             except NotificationSendingFailedError:
                 logger.exception("Notification sending failed")
 
-    async def mark_as_read(self, notification_id: UUID, read_by: UUID) -> None:
+    async def mark_as_read(self, notification_id: UUID, read_by: UUID) -> Notification:
         notification = await self.repository.read(notification_id)
         if notification is None:
             raise NotFoundError(f"Notification with ID {notification_id} not found")
 
-        if not notification.read:
-            notification.mark_as_read(read_by)
+        was_read = notification.read
+        notification.mark_as_read(read_by)
+        if not was_read:
             await self.repository.update(notification)
             await self.session.commit()
         else:
             logger.warning("Notification with ID %s already marked as read", notification_id)
+        return notification
+
+    async def mark_all_as_read(self, read_by: UUID) -> None:
+        await self.repository.mark_all_as_read(read_by)
+        await self.session.commit()

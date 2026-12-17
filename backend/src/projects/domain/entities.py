@@ -331,7 +331,7 @@ class Project(AggregateRoot):
 
         member = ProjectMember(
             project_id=self.id,
-            roles=list(roles),
+            roles=unique_roles,
             user_id=user_id,
             created_by=created_by,
         )

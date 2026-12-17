@@ -1,0 +1,179 @@
+import { Link, useLocation } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { ArrowLeft, ArrowUpRight, Plus, FolderOpen } from 'lucide-react';
+import { ActionButton } from '@/shared/ui/ActionButton';
+import { useProjectStagesModel } from './model/useProjectStagesModel';
+import { LoadingState } from './ui/LoadingState';
+import { EmptyState } from './ui/EmptyState';
+import { ViewNavigation } from './ui/ViewNavigation';
+import { TableView } from './ui/TableView';
+import { OverviewView } from './ui/OverviewView';
+import { RoadmapView } from './ui/RoadmapView';
+import { TimelineView } from './ui/TimelineView';
+import { BoardView } from './ui/BoardView';
+import { AnalyticsView } from './ui/AnalyticsView';
+import { StageFormView } from './ui/StageFormView';
+import { StageDetail } from './ui/StageDetail';
+import { DeleteStageModal } from './ui/DeleteStageModal';
+import './stages.css';
+
+/* ═══════════════════════════════════════════════════════════════
+   PROJECT STAGES PAGE
+   ═══════════════════════════════════════════════════════════════ */
+export default function ProjectStagesPage() {
+  const { state } = useLocation();
+  const originLabel = state?.fromTicket ? 'К заявке' : state?.fromTask ? 'К задаче' : state?.fromProject && !state?.stagesOrigin ? 'К проекту' : null;
+  const {
+    loading, projectId, project, navigate, screen, view, goCreate, setView, stages,
+    users, goDetail, moveStage, selectedStage, editing, busy, updateStage, setEditing,
+    user, goList, setDeletingStage, changeStatus, setAssignees, createStage,
+    deletingStage, deleteStage, assignResponsible, pendingDetails, setPendingDetails
+  } = useProjectStagesModel();
+
+  const draft = pendingDetails?.id === selectedStage?.id ? pendingDetails : null;
+  const showEditor = editing || !!draft;
+  function closeEditor() {
+    setPendingDetails(null);
+    setEditing(false);
+  }
+
+  /* LOADING */
+  if (loading) return <LoadingState />;
+
+  if (!projectId || !project) {
+    return (
+      <div className="max-w-[1600px] mx-auto">
+        <EmptyState
+          icon={FolderOpen}
+          title="Проект не найден"
+          description="Не удалось получить данные проекта."
+          action={
+            <ActionButton onClick={() => navigate('/projects')}>
+              <ArrowLeft className="w-4 h-4" /> К проектам
+            </ActionButton>
+          }
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="stages-page">
+      {screen.type === 'list' ? (
+        <header className="st-head">
+          <div className="st-title">
+            {state?.fromProject
+              ? <button aria-label="Вернуться к проекту" onClick={() => navigate(-1)}><ArrowLeft size={22}/></button>
+              : <Link to={'/projects/' + projectId} state={{fromStages: screen.type}} aria-label="Вернуться к проекту"><ArrowLeft size={22}/></Link>}
+            <div>
+              <h1>Этапы проекта <span>{stages.length}</span></h1>
+              <Link to={`/projects/${projectId}`} state={{fromStages: screen.type, stageView: view}}><b>#{project.key}</b> {project.name} <ArrowUpRight size={16}/></Link>
+            </div>
+          </div>
+          <ActionButton onClick={goCreate}><Plus size={18}/>Создать этап</ActionButton>
+        </header>
+      ) : (
+        <nav className="st-path">
+          <button disabled={busy} onClick={() => showEditor ? closeEditor() : originLabel ? navigate(-1) : goList()}>
+            <ArrowLeft size={18}/>{showEditor ? 'К этапу' : originLabel ?? 'Все этапы'}
+          </button>
+          <span>/</span>
+          <Link to={`/projects/${projectId}`} state={{fromStages: screen.type, stageView: view}}>{project.name}</Link>
+          {originLabel && selectedStage && <button onClick={goList}>Все этапы</button>}
+        </nav>
+      )}
+      {screen.type === 'detail' && !selectedStage && (
+        <EmptyState title="Этап не найден" description="Проверьте ссылку или выберите другой этап." icon={FolderOpen}
+          action={<ActionButton onClick={goList}>Все этапы</ActionButton>}/>
+      )}
+      {/* CONTENT */}
+
+        {screen.type === 'list' && (
+          <motion.div key="list" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+            className="space-y-5">
+
+            <ViewNavigation view={view} onChange={setView} />
+
+            {view === 'table' && (
+              <TableView stages={stages} users={users} onOpen={goDetail} onCreate={goCreate} />
+            )}
+
+            {view === 'overview' && (
+              <OverviewView stages={stages} users={users} onOpen={goDetail} onCreate={goCreate} />
+            )}
+
+            {view === 'roadmap' && (
+              <RoadmapView stages={stages} users={users} onOpen={goDetail} />
+            )}
+
+            {view === 'timeline' && (
+              <TimelineView stages={stages} users={users} projectId={projectId} onOpen={goDetail} />
+            )}
+
+            {view === 'board' && (
+              <BoardView stages={stages} users={users} onOpen={goDetail} onMove={moveStage} />
+            )}
+
+            {view === 'analytics' && (
+              <AnalyticsView stages={stages} users={users} onOpen={goDetail} />
+            )}
+          </motion.div>
+        )}
+
+        {screen.type === 'detail' && selectedStage && (
+          <motion.div key={`detail-${selectedStage.id}`} initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}>
+            {showEditor ? (
+              <StageFormView
+                stage={draft ?? selectedStage}
+                partialSave={!!draft}
+                nextOrder={selectedStage.execution_order}
+                users={users}
+                saving={busy}
+                onSave={updateStage}
+                onCancel={closeEditor}
+              />
+            ) : (
+              <StageDetail
+                stage={selectedStage}
+                users={users}
+                currentUserId={user?.id}
+                onAssign={assignResponsible}
+
+                busy={busy}
+                projectId={projectId}
+                stages={stages} onOpen={goDetail}
+                onEdit={() => setEditing(true)}
+                onDelete={() => setDeletingStage(selectedStage)}
+                onAction={action => changeStatus(selectedStage.id, action)}
+                onSetAssignees={ids => setAssignees(selectedStage.id, ids)}
+              />
+            )}
+          </motion.div>
+        )}
+
+        {screen.type === 'create' && (
+          <StageFormView
+            key="create"
+            nextOrder={Math.max(0,...stages.map(s => s.execution_order)) + 1}
+            users={users}
+            saving={busy}
+            onSave={createStage}
+            onCancel={goList}
+          />
+        )}
+
+
+      {/* DELETE CONFIRMATION */}
+      {deletingStage && (
+        <DeleteStageModal
+          stage={deletingStage}
+          loading={busy}
+          onConfirm={deleteStage}
+          onClose={() => setDeletingStage(null)}
+        />
+      )}
+
+    </div>
+  );
+}

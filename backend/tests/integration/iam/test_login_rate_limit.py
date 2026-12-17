@@ -10,6 +10,7 @@ from redis.asyncio import Redis
 
 from src.core.settings import settings
 from src.iam.dependencies import get_auth_service
+from src.iam.domain.exceptions import UnauthorizedError
 from src.iam.routers.auth import router
 from src.iam.schemas import Tokens
 
@@ -29,7 +30,14 @@ async def login_app(redis_url):
         yield app, authenticate
 
 
-async def test_login_limits_normalized_email_across_ips(login_app):
+@pytest.mark.parametrize(
+    ("credential", "equivalent"),
+    [
+        ("user@example.com", "user@EXAMPLE.COM"),
+        ("support.one", " SUPPORT.One "),
+    ],
+)
+async def test_login_limits_normalized_credential_across_ips(login_app, credential, equivalent):
     app, authenticate = login_app
     attempt_limit = 5
     async with (
@@ -42,13 +50,12 @@ async def test_login_limits_normalized_email_across_ips(login_app):
     ):
         for _ in range(attempt_limit):
             response = await first.post(
-                LOGIN, data={"username": "user@example.com", "password": "pass"}
+                LOGIN, data={"username": credential, "password": "pass"}
             )
             assert response.status_code == status.HTTP_200_OK
 
-        limited = await second.post(
-            LOGIN, data={"username": "user@EXAMPLE.COM", "password": "pass"}
-        )
+        authenticate.assert_awaited_with(credential, "pass")
+        limited = await second.post(LOGIN, data={"username": equivalent, "password": "pass"})
         assert limited.status_code == status.HTTP_429_TOO_MANY_REQUESTS
         assert int(limited.headers["Retry-After"]) > 0
         assert authenticate.await_count == attempt_limit
@@ -57,6 +64,14 @@ async def test_login_limits_normalized_email_across_ips(login_app):
             LOGIN, data={"username": "other@example.com", "password": "pass"}
         )
         assert response.status_code == status.HTTP_200_OK
+
+
+async def test_login_rejects_malformed_credential(login_app):
+    app, authenticate = login_app
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        with pytest.raises(UnauthorizedError):
+            await client.post(LOGIN, data={"username": "bad@@login", "password": "pass"})
+    authenticate.assert_not_awaited()
 
 
 async def test_login_limits_client_ip_through_trusted_proxy(login_app, monkeypatch):

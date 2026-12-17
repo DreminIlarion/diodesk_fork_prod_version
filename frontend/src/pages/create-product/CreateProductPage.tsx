@@ -1,0 +1,317 @@
+import { useCallback, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, Loader2, Plus } from 'lucide-react';
+import { productsApi } from '@/entities/api/client';
+import { DynamicAttributesFields } from '@/features/product-attributes/DynamicAttributesFields';
+import { useToast } from '@/shared/ui/use-toast';
+import { ActionButton } from '@/shared/ui/ActionButton';
+import { type ProductForm, type ProductCategory } from './model/types';
+import { EMPTY_FORM, INPUT_CLASS, PRODUCT_CATEGORIES, PRODUCT_STATUSES, ATTRIBUTE_LABELS } from './model/config';
+import { getInitialAttributes, isAttributeFilled, cleanAttributes } from './lib/helpers';
+import { ProductCard } from '@/entities/product/ProductCard';
+import { catMeta, statusMeta } from '@/entities/product/presentation';
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/shared/ui/select';
+import './create-product.css';
+
+/* ═══════════════════════════════════════════════════════════════════
+   MAIN PAGE
+   ═══════════════════════════════════════════════════════════════════ */
+export default function CreateProductPage() {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
+  const [form, setForm] = useState<ProductForm>({
+    ...EMPTY_FORM,
+  });
+
+  const [schema, setSchema] = useState<any | null>(null);
+  const [schemaLoading, setSchemaLoading] = useState(false);
+  const [schemaError, setSchemaError] = useState(false);
+  const [creating, setCreating] = useState(false);
+
+  // Защита от устаревших ответов API
+  const drafts = useRef<Record<string, ProductForm["attributes"]>>({});
+  const categoryRequestRef = useRef(0);
+
+  /* ═══════════════════════════════════════════════════════════════
+     UPDATE FORM
+     ═══════════════════════════════════════════════════════════════ */
+
+  const updateForm = <K extends keyof ProductForm>(
+    key: K,
+    value: ProductForm[K],
+  ) => {
+    setForm(prev => ({
+      ...prev,
+      [key]: value,
+    }));
+  };
+
+  const updateAttribute = (
+    key: string,
+    value: any,
+  ) => {
+    setForm(prev => ({
+      ...prev,
+      attributes: {
+        ...prev.attributes,
+        [key]: value,
+      },
+    }));
+  };
+
+  /* ═══════════════════════════════════════════════════════════════
+     CATEGORY
+     ═══════════════════════════════════════════════════════════════ */
+
+  const handleCategoryChange = useCallback(
+    async (category: ProductCategory) => {
+      const requestId = ++categoryRequestRef.current;
+
+      setForm(prev => ({
+        ...prev,
+        category,
+        attributes: {},
+      }));
+
+      setSchema(null);
+      setSchemaError(false);
+      setSchemaLoading(true);
+
+      try {
+        const response =
+          await productsApi.getCategorySchema(category);
+
+        // Игнорируем ответ предыдущего запроса
+        if (requestId !== categoryRequestRef.current) {
+          return;
+        }
+
+        setSchema(response);
+
+        setForm(prev => {
+          // Дополнительная защита от смены категории
+          if (prev.category !== category) {
+            return prev;
+          }
+
+          return {
+            ...prev,
+            attributes: { ...getInitialAttributes(response), ...drafts.current[category] },
+          };
+        });
+      } catch (error) {
+        if (requestId !== categoryRequestRef.current) {
+          return;
+        }
+
+        setSchemaError(true);
+
+        toast({
+          title: 'Ошибка',
+          description: 'Не удалось загрузить атрибуты категории',
+          variant: 'destructive',
+        });
+      } finally {
+        if (requestId === categoryRequestRef.current) {
+          setSchemaLoading(false);
+        }
+      }
+    },
+    [toast],
+  );
+
+  /* ═══════════════════════════════════════════════════════════════
+     VALIDATION
+     ═══════════════════════════════════════════════════════════════ */
+
+  const requiredAttributes: string[] =
+    schema?.schema?.required || [];
+
+  const totalRequiredAttributes = requiredAttributes.length;
+
+  const filledRequiredAttributes = requiredAttributes.filter(
+    key => isAttributeFilled(form.attributes[key])
+  ).length;
+
+  const basicValid =
+    form.name.trim().length > 0 &&
+    form.vendor.trim().length > 0 &&
+    form.category !== '';
+
+  const attributesValid =
+    form.category !== '' &&
+    !schemaLoading &&
+    !schemaError &&
+    schema !== null &&
+    filledRequiredAttributes === totalRequiredAttributes;
+
+  const formValid = basicValid && attributesValid;
+
+  const invalidUsers = form.attributes.max_concurrent_users != null &&
+    (!Number.isSafeInteger(form.attributes.max_concurrent_users) || form.attributes.max_concurrent_users < 0);
+  const canCreate = formValid && !creating && !invalidUsers;
+
+  /* ═══════════════════════════════════════════════════════════════
+     CREATE
+     ═══════════════════════════════════════════════════════════════ */
+
+  const handleCreate = async () => {
+    if (!canCreate) return;
+
+    setCreating(true);
+
+    try {
+      await productsApi.createProduct({
+        name: form.name.trim(),
+        vendor: form.vendor.trim(),
+        category: form.category,
+        description: form.description.trim() || undefined,
+        version: form.version.trim() || undefined,
+        status: form.status,
+        attributes: cleanAttributes(
+          form.attributes,
+          requiredAttributes,
+        ),
+      });
+
+      toast({
+        variant: 'success',
+        title: 'Продукт создан',
+        description: 'Продукт успешно добавлен в каталог',
+      });
+
+      navigate('/products');
+    } catch (error: any) {
+      const message =
+        error?.response?.data?.error?.public_message ||
+        error?.response?.data?.error?.message ||
+        error?.response?.data?.detail ||
+        'Не удалось создать продукт';
+
+      toast({
+        title: 'Ошибка создания',
+        description:
+          typeof message === 'string'
+            ? message
+            : 'Проверьте заполненные данные',
+        variant: 'destructive',
+      });
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  /* ═══════════════════════════════════════════════════════════════
+     RENDER
+     ═══════════════════════════════════════════════════════════════ */
+
+  const missing = [
+    !form.name.trim() && 'Название',
+    !form.vendor.trim() && 'Вендор',
+    !form.category && 'Категория',
+    ...requiredAttributes.filter(key => !isAttributeFilled(form.attributes[key]))
+      .map(key => ATTRIBUTE_LABELS[key] || schema.schema.properties[key]?.title || key),
+  ].filter(Boolean);
+
+  return (
+    <div className="desk-section product-editor">
+      <header className="section-heading">
+        <div className="section-heading-title">
+          <button data-control aria-label="К продуктам" onClick={() => navigate('/products')} disabled={creating}>
+            <ArrowLeft size={19}/>
+          </button>
+          <h1>Новый продукт</h1>
+        </div>
+      </header>
+      <div className="product-layout">
+        <div className="product-fields">
+          <section className="desk-surface">
+            <h2>Основная информация</h2>
+            <div className="product-basics">
+              <label>Название <em>*</em>
+                <input required className={INPUT_CLASS} value={form.name} placeholder="Например, Бухгалтерия"
+                  onChange={e => updateForm('name', e.target.value)}/>
+              </label>
+              <label>Вендор <em>*</em>
+                <input required className={INPUT_CLASS} value={form.vendor} placeholder="Название компании"
+                  onChange={e => updateForm('vendor', e.target.value)}/>
+              </label>
+            </div>
+            <div className="product-basics">
+              <div>
+                <label htmlFor="product-category">Категория <em>*</em></label>
+                <Select required value={form.category} onValueChange={value => {
+                  if (!value || value === form.category) return;
+                  if (form.category && schema) drafts.current[form.category] = form.attributes;
+                  handleCategoryChange(value as ProductCategory);
+                }}>
+                  <SelectTrigger id="product-category" aria-label="Категория"><SelectValue placeholder="Выберите категорию"/></SelectTrigger>
+                  <SelectContent>
+                    {PRODUCT_CATEGORIES.map(({ value, label, icon: Icon }) => (
+                      <SelectItem key={value} value={value}>
+                        <span className="flex items-center gap-2"><Icon size={17} className={catMeta(value)?.color}/>{label}</span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <label>Версия
+                <input className={INPUT_CLASS} value={form.version} placeholder="1.0.0"
+                  onChange={e => updateForm('version', e.target.value)}/>
+              </label>
+            </div>
+              <fieldset>
+                <legend>Статус</legend>
+                <div className="product-choices">
+                  {PRODUCT_STATUSES.map(({ value, label }) => (
+                    <button type="button" key={value} aria-pressed={form.status === value}
+                      onClick={() => updateForm('status', value)}>
+                      <span className={statusMeta(value)?.color}>●</span>{label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            <label>Описание
+              <textarea rows={3} className={INPUT_CLASS} value={form.description}
+                placeholder="Для чего нужен продукт и как его используют"
+                onChange={e => updateForm('description', e.target.value)}/>
+            </label>
+          </section>
+          <section id="product-specification" className="desk-surface product-attributes">
+            <h2>Характеристики</h2>
+            {!form.category ? <p>Выберите категорию продукта, чтобы увидеть её характеристики.</p> : schemaLoading ? <p role="status">Загружаем характеристики…</p> : schemaError ? (
+              <div role="alert">Не удалось загрузить характеристики.{' '}
+                <button data-control onClick={() => form.category && handleCategoryChange(form.category)}>Повторить</button>
+              </div>
+            ) : Object.keys(schema?.schema?.properties ?? {}).length ? (
+              <DynamicAttributesFields category={form.category} key={form.category} schemaResponse={schema} values={form.attributes}
+                onChange={updateAttribute} labels={ATTRIBUTE_LABELS}/>
+            ) : <p>Для этой категории нет дополнительных полей.</p>}
+          </section>
+        </div>
+        <aside className="product-side">
+          <div className="product-preview">
+          <h2>В каталоге</h2>
+          <ProductCard product={form}/>
+          </div>
+        <div className="product-submit desk-surface">
+          {form.category && schema && <button className="attr-jump" onClick={() =>
+            document.getElementById('product-specification')?.scrollIntoView({ block: 'start' })}>
+            Характеристики <span>{Object.keys(schema.schema.properties ?? {}).filter(key => isAttributeFilled(form.attributes[key])).length} из {Object.keys(schema.schema.properties ?? {}).length}</span>
+          </button>}
+          <p aria-live="polite">{schemaLoading ? 'Загружаем характеристики…' : schemaError ?
+            'Повторите загрузку характеристик' : invalidUsers ? 'Лимит пользователей должен быть целым числом от 0' : missing.length ? 'Заполните поля «' + missing.join('», «') + '»' : 'Обязательные поля заполнены'}</p>
+          <div className="section-actions">
+            <button disabled={creating} onClick={() => navigate('/products')}>Отмена</button>
+            <ActionButton disabled={!canCreate} onClick={handleCreate}>
+              {creating ? <Loader2 className="animate-spin" size={18}/> : <Plus size={18}/>}
+              {creating ? 'Создаём…' : 'Создать продукт'}
+            </ActionButton>
+          </div>
+        </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

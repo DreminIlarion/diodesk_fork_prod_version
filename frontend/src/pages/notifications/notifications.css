@@ -1,0 +1,76 @@
+.nf-page { container:feed / inline-size; }
+.nf-page button { cursor:pointer; transition:background .16s, color .16s, border-color .16s; }
+.nf-page button:disabled { cursor:default; }
+.nf-tabs,.nf-tabs button,.nf-read,.nf-done,.nf-pages,.nf-pages button,.nf-meta,.nf-event,.nf-row {
+  display:flex; align-items:center;
+}
+.nf-tabs { gap:4px; border-bottom:1px solid var(--border-color); }
+.nf-tabs button {
+  gap:9px; font-size:16px; font-weight:550; color:var(--text-secondary);
+  padding:12px 19px; border-radius:12px 12px 0 0; border-bottom:2px solid transparent;
+  &:hover { background:var(--hover-1); }
+  &[aria-pressed=true] { border-color:var(--accent-light); background:var(--accent-soft); color:var(--text-primary); }
+}
+.nf-tabs b,.nf-number { font-weight:550; font-size:14px; background:var(--hover-2); padding:2px 8px; border-radius:7px; }
+.nf-feed { border:1px solid var(--border-color); border-radius:18px; overflow:hidden; background:var(--bg-card); }
+.nf-page .nf-feed h2 {
+  margin:0; padding:11px 22px; background:var(--hover-2); font-size:15px; font-weight:650;
+  color:var(--text-secondary); letter-spacing:normal;
+}
+.nf-row {
+  position:relative; gap:24px; padding-right:22px; border-top:1px solid var(--border-color);
+  transition:background .18s;
+  &[data-unread=true] { background:color-mix(in srgb,var(--accent-soft) 40%,transparent); }
+  &:hover { background:var(--hover-1); }
+}
+.nf-event {
+  text-align:left; gap:16px; padding:17px 0 17px 22px; min-width:0; flex:1;
+  &:focus-visible { outline-offset:-3px !important; }
+}
+.nf-icon {
+  display:grid; place-items:center; flex:none; width:42px; height:42px; border-radius:13px;
+  color:color-mix(in srgb,var(--nf-color) 73%,var(--text-primary)); background:color-mix(in srgb,var(--nf-color) 13%,transparent);
+  &[data-tone=gold] { --nf-color:#eaa724; }
+  &[data-tone=purple] { --nf-color:#a27bf6; }
+  &[data-tone=green] { --nf-color:#20bc90; }
+  &[data-tone=blue] { --nf-color:#5499eb; }
+}
+.nf-copy { min-width:0; flex:1; display:grid; gap:5px; overflow-wrap:anywhere; }
+.nf-meta { gap:9px; flex-wrap:wrap; color:var(--text-secondary); font-size:14px; }
+.nf-dot { width:8px; height:8px; border-radius:50%; background:var(--accent-light); }
+.nf-meta time { margin-left:auto; font-variant-numeric:tabular-nums; }
+.nf-copy strong { font-size:17px; font-weight:550; line-height:1.4; }
+.nf-row[data-unread=true] strong { font-weight:700; }
+.nf-description { color:var(--text-secondary); font-size:15px; line-height:1.5; }
+.nf-arrow { flex:none; color:var(--text-secondary); transition:transform .18s; }
+.nf-event:hover .nf-arrow { transform:translate(2px,-2px); color:var(--text-primary); }
+.nf-read,.nf-done,.nf-pages button {
+  justify-content:center; gap:7px; flex:none; min-width:128px; font-size:14px; font-weight:550;
+  padding:9px 12px; border-radius:11px;
+}
+.nf-read,.nf-pages button {
+  background:var(--hover-1); border:1px solid var(--border-strong);
+  &:enabled:hover { background:var(--hover-3); }
+  &:disabled { opacity:.5; }
+}
+.nf-done { color:var(--text-secondary); }
+.nf-done svg { color:color-mix(in srgb,#1abb8a 76%,var(--text-primary)); }
+.nf-empty { display:grid; justify-items:center; text-align:center; gap:14px; padding:60px 20px; font-size:17px; font-weight:550; }
+.nf-pages { justify-content:center; gap:16px; }
+.nf-pages button { min-width:40px; }
+@container feed (max-width:720px) {
+  .nf-row { display:block; padding:0 14px 12px; }
+  .nf-event { width:100%; align-items:start; padding:15px 0 8px; gap:10px; }
+  .nf-icon { width:32px; height:32px; border-radius:10px; }
+  .nf-icon svg { width:17px; }
+  .nf-meta { gap:5px 8px; font-size:13px; }
+  .nf-number { order:3; font-size:13px; }
+  .nf-copy strong { font-size:16px; }
+  .nf-read,.nf-done { margin-left:auto; padding:7px 10px; min-width:0; }
+  .nf-arrow { display:none; }
+  .nf-tabs button { font-size:15px; padding:11px 10px; gap:6px; justify-content:center; flex:auto; }
+  .nf-page .nf-feed h2 { padding:10px 14px; }
+  .nf-page .section-actions { width:100%; flex-wrap:nowrap; }
+  .nf-page .section-actions .btn-action { flex:1; }
+  .nf-page .section-actions button:first-child { width:44px; flex:none; }
+}
