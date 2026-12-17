@@ -1,3 +1,5 @@
+import { canViewTasks } from '@/entities/session/model/taskAccess';
+import { useAuthStore } from '@/entities/session/model/authStore';
 import { Plus, ChevronRight, Loader2, User, X, ChevronDown, Check, FolderOpen, UserCheck,
   MoreVertical, Archive, Share2, Copy } from 'lucide-react';
 import { createPortal } from 'react-dom';
@@ -5,6 +7,7 @@ import { useTicketActionsModel } from '../model/useTicketActionsModel';
 import { STATUS_MAP } from '../model/config';
 
 export function TicketActions(props: Parameters<typeof useTicketActionsModel>[0]) {
+  const showTasks = useAuthStore(state => canViewTasks(state.user));
   const {
     ref, buttonRef, open, handleToggleMenu, menuRef, menuStyle, handleCopyLink,
     handleCopyTicket, closeMenu, navigate, ticket, availableStatuses, updatingStatus,
@@ -106,6 +109,7 @@ export function TicketActions(props: Parameters<typeof useTicketActionsModel>[0]
 
             <div className="mx-3 h-px bg-[var(--border-color)]" />
             {/* ============================================================ */}
+            {showTasks && <>
             {/* Задачи */}
             {/* ============================================================ */}
 
@@ -155,6 +159,7 @@ export function TicketActions(props: Parameters<typeof useTicketActionsModel>[0]
 
             <div className="mx-3 h-px bg-[var(--border-color)]" />
 
+            </>}
             {/* ============================================================ */}
             {/* Статус */}
             {/* ============================================================ */}

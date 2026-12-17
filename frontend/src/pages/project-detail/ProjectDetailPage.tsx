@@ -35,7 +35,9 @@ import { AddMembersModal } from './ui/AddMembersModal';
 export default function ProjectDetailPage() {
   const model = useProjectDetailModel();
   const navigate = useNavigate();
-  const { fromTicket, fromTask, fromStages, stageView } = useLocation().state ?? {};
+  const { fromTicket, fromTask, fromTaskBoard, fromStages } = useLocation().state ?? {};
+  const backLabel = fromTaskBoard ? 'Назад к задачам' : fromTask ? 'Назад к задаче' :
+    fromTicket ? 'Назад к заявке' : fromStages ? (fromStages === 'detail' ? 'К этапу' : 'Все этапы') : '';
   const {
     loading,
     project,
@@ -102,16 +104,8 @@ export default function ProjectDetailPage() {
       <div className="pd-content" data-tab={activeTab}>
         <div className="pd-main">
           <header className="pd-header">
-            {fromStages ? (
-              <button className="pd-back" aria-label="Все этапы" title="Все этапы"
-                onClick={() => fromStages === 'list' ? navigate(-1) :
-                  navigate(`/projects/${project.id}/stages${stageView && stageView !== 'table' ? '?view=' + encodeURIComponent(stageView) : ''}`, {replace:true})}>
-                <ArrowLeft size={22} />
-              </button>
-            ) : fromTicket ? (
-              <button className="pd-back" onClick={() => navigate(-1)} aria-label="Назад к заявке" title="Назад к заявке"><ArrowLeft size={22}/></button>
-            ) : fromTask ? (
-              <button className="pd-back" onClick={() => navigate(-1)} aria-label="Назад к задаче" title="Назад к задаче">
+            {backLabel ? (
+              <button className="pd-back" onClick={() => navigate(-1)} aria-label={backLabel} title={backLabel}>
                 <ArrowLeft size={22} />
               </button>
             ) : (
@@ -198,16 +192,19 @@ export default function ProjectDetailPage() {
             )}
           </header>
           <nav className="pd-shortcuts" aria-label="Действия проекта">
-            <Link to={`/projects/${project.id}/stages`}>
+            <Link state={{ fromProject: true }} to={`/projects/${project.id}/stages`}>
               <Milestone size={16} />
               Этапы{stages.length > 0 && <span>{stages.length}</span>}
               <ArrowUpRight size={14} />
             </Link>
-            <Link to={`/tasks?project_id=${project.id}`}>
+            {model.showTasks && <Link state={{ fromProject: true }} to={`/tasks?project_id=${project.id}`}>
               <Layers size={16} />
               Задачи
+              {model.taskCounts && <span title="Активные задачи / всего задач">
+                {model.taskCounts.active} из {model.taskCounts.total}
+              </span>}
               <ArrowUpRight size={14} />
-            </Link>
+            </Link>}
             {canEdit && isActive && (
               <ActionLink className="pd-create" state={{ ticketOrigin: true }} to={`/tickets/new?project_id=${project.id}`}>
                 <Plus size={17} />
@@ -241,6 +238,8 @@ export default function ProjectDetailPage() {
           company={counterparty}
           owner={model.ownerDisplay}
           creator={model.creatorDisplay}
+          contributors={members.filter(member => member.roles.includes('contributor'))
+            .map(member => ({ id: member.user_id, ...model.resolveDisplay(member) }))}
         />
       </div>
       {/* MODALS */}

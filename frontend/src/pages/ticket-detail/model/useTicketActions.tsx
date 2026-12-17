@@ -1,4 +1,4 @@
-import { useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Image, File } from 'lucide-react';
 import { ticketsApi } from '@/entities/api/client';
 import { attachmentsApi } from '@/entities/api/attachments';
@@ -13,7 +13,7 @@ export function useTicketActions({
   setShowAssigneeModal, setSearchUser, setArchiving, setShowArchiveConfirm,
   setEditTitle, setEditDescBlocks, setEditPriority, setEditTags, setShowEditModal,
   setSavingEdit, editDescBlocks, editTitle, editPriority, editTags,
-  activeTab, previewsLoaded, setImagePreviews, setPreviewsLoaded,
+  activeTab, setImagePreviews, setPreviewErrors,
   ticketNumber, loadTicketByNumber, setPreviewFile, project
 }: ReturnType<typeof useTicketData>) {
 
@@ -106,8 +106,10 @@ export function useTicketActions({
     }
   }, [ticket, toast]);
 
+  const [editStageId, setEditStageId] = useState('');
   const openEditModal = useCallback(() => {
     if (!ticket) return;
+    setEditStageId(ticket.stage_id ?? '');
     setEditTitle(ticket.title);
     setEditDescBlocks(deserializeToBlocks(ticket.description || ''));
     setEditPriority(ticket.priority);
@@ -156,6 +158,7 @@ export function useTicketActions({
         description: finalDesc,
         priority: editPriority as any,
         tags: editTags,
+        ...(editStageId && editStageId !== ticket.stage_id ? { stage_id: editStageId } : {}),
       });
       setTicket({ ...ticket, ...updated, history: ticket.history });
       setShowEditModal(false);
@@ -165,7 +168,7 @@ export function useTicketActions({
     } finally {
       setSavingEdit(false);
     }
-  }, [ticket, editTitle, editDescBlocks, editPriority, editTags, toast]);
+  }, [ticket, editTitle, editDescBlocks, editPriority, editTags, editStageId, toast]);
 
   /* ═══════════════════════════════════════════════════════════════════
      FEEDBACK SUBMIT
@@ -176,29 +179,36 @@ export function useTicketActions({
      ═══════════════════════════════════════════════════════════════════ */
 
   useEffect(() => {
-    if (activeTab !== 'details' || previewsLoaded || !ticket?.attachments) return;
+    if (activeTab !== 'details' || !ticket?.attachments) return;
     const ac = new AbortController();
+    const urls: Record<string, string> = {};
+    const errors: Record<string, string> = {};
+    setImagePreviews({});
+    setPreviewErrors({});
     (async () => {
       const imgs = ticket.attachments.filter(f => f.mime_type.startsWith('image/'));
-      const results: { fileId: string; url: string }[] = [];
       for (let i = 0; i < imgs.length; i += 3) {
         if (ac.signal.aborted) break;
         const batch = imgs.slice(i, i + 3);
-        const br = await Promise.all(batch.map(async file => {
+        await Promise.all(batch.map(async file => {
           try {
-            const { download_url } = await attachmentsApi.getPresignedDownloadUrl(file.id);
-            const url = download_url.replace(/http:\/\/(minio|maildev):9000/g, 'http://localhost:9900');
-            const r = await fetch(url, { signal: ac.signal }); if (!r.ok) throw new Error();
-            return { fileId: file.id, url: URL.createObjectURL(await r.blob()) };
-          } catch { return null; }
+            const blob = await attachmentsApi.getImageBlob(file.id, ac.signal);
+            if (!ac.signal.aborted) urls[file.id] = URL.createObjectURL(blob);
+          } catch (err) {
+            errors[file.id] = err instanceof Error && err.message === 'IMAGE_MISSING'
+              ? 'Изображение не найдено в хранилище' : 'Не удалось загрузить изображение';
+          }
         }));
-        br.forEach(r => { if (r) results.push(r); });
+        if (ac.signal.aborted) return;
+        setImagePreviews({ ...urls });
+        setPreviewErrors({ ...errors });
       }
-      setImagePreviews(p => { const n = { ...p }; results.forEach(({ fileId, url }) => { n[fileId] = url; }); return n; });
-      setPreviewsLoaded(true);
     })();
-    return () => { ac.abort(); };
-  }, [activeTab, ticket?.attachments, previewsLoaded]);
+    return () => {
+      ac.abort();
+      Object.values(urls).forEach(url => URL.revokeObjectURL(url));
+    };
+  }, [activeTab, ticket?.attachments, setImagePreviews, setPreviewErrors]);
 
   useEffect(() => { if (ticketNumber) loadTicketByNumber(ticketNumber); }, [ticketNumber, loadTicketByNumber]);
 
@@ -259,7 +269,7 @@ export function useTicketActions({
      ЭТАП ЗАЯВКИ
      ═══════════════════════════════════════════════════════════════════ */
 
-  const ticketStageId = (ticket as any)?.stage_id as string | undefined;
+  const ticketStageId = ticket?.stage_id;
 
   const ticketStage = useMemo(() => {
     if (!ticketStageId || !project?.stages) return null;
@@ -283,7 +293,7 @@ export function useTicketActions({
   };
 
   return {
-    formatDate, canEdit, openEditModal, handleReply,
+    formatDate, canEdit, editStageId, setEditStageId, openEditModal, handleReply,
     handleDownload, handleReactionUpdated, openPreview, getFileIcon, formatFileSize,
     getStatusColor, getTypeColor, getPriorityColor, ticketStage, STAGE_STATUS_DOT,
     STAGE_STATUS_LABELS, closePreview, handleStatusChange, handleAssign, handleSaveEdit,

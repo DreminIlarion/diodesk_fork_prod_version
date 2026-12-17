@@ -21,7 +21,8 @@ import './stages.css';
    PROJECT STAGES PAGE
    ═══════════════════════════════════════════════════════════════ */
 export default function ProjectStagesPage() {
-  const fromTask = useLocation().state?.fromTask;
+  const { state } = useLocation();
+  const originLabel = state?.fromTicket ? 'К заявке' : state?.fromTask ? 'К задаче' : state?.fromProject && !state?.stagesOrigin ? 'К проекту' : null;
   const {
     loading, projectId, project, navigate, screen, view, goCreate, setView, stages,
     users, goDetail, moveStage, selectedStage, editing, busy, updateStage, setEditing,
@@ -61,7 +62,9 @@ export default function ProjectStagesPage() {
       {screen.type === 'list' ? (
         <header className="st-head">
           <div className="st-title">
-            <Link to={`/projects/${projectId}`} state={{fromStages: screen.type, stageView: view}} aria-label="Вернуться к проекту"><ArrowLeft size={22}/></Link>
+            {state?.fromProject
+              ? <button aria-label="Вернуться к проекту" onClick={() => navigate(-1)}><ArrowLeft size={22}/></button>
+              : <Link to={'/projects/' + projectId} state={{fromStages: screen.type}} aria-label="Вернуться к проекту"><ArrowLeft size={22}/></Link>}
             <div>
               <h1>Этапы проекта <span>{stages.length}</span></h1>
               <Link to={`/projects/${projectId}`} state={{fromStages: screen.type, stageView: view}}><b>#{project.key}</b> {project.name} <ArrowUpRight size={16}/></Link>
@@ -71,12 +74,12 @@ export default function ProjectStagesPage() {
         </header>
       ) : (
         <nav className="st-path">
-          <button disabled={busy} onClick={() => showEditor ? closeEditor() : fromTask && selectedStage ? navigate(-1) : goList()}>
-            <ArrowLeft size={18}/>{showEditor ? 'К этапу' : fromTask && selectedStage ? 'К задаче' : 'Все этапы'}
+          <button disabled={busy} onClick={() => showEditor ? closeEditor() : originLabel ? navigate(-1) : goList()}>
+            <ArrowLeft size={18}/>{showEditor ? 'К этапу' : originLabel ?? 'Все этапы'}
           </button>
           <span>/</span>
           <Link to={`/projects/${projectId}`} state={{fromStages: screen.type, stageView: view}}>{project.name}</Link>
-          {fromTask && selectedStage && <button onClick={goList}>Все этапы</button>}
+          {originLabel && selectedStage && <button onClick={goList}>Все этапы</button>}
         </nav>
       )}
       {screen.type === 'detail' && !selectedStage && (

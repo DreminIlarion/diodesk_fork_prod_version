@@ -1,3 +1,4 @@
+import { canViewTasks } from '@/entities/session/model/taskAccess';
 import { collectPages } from '@/shared/lib/pagination';
 import { StatCard } from '@/shared/ui/StatCard';
 import { Archive, CircleCheck, CirclePause, CirclePlay, CircleX, Folders, LayoutGrid, List } from 'lucide-react';
@@ -27,6 +28,15 @@ const views = [
 ] as const;
 
 export default function ProjectsPage() {
+  const accountId = useAuthStore(s => s.user?.id || s.user?.user_id);
+  return accountId ? <ProjectCatalog key={accountId} storageKey={'projects:filters:' + accountId}/> : null;
+}
+
+function ProjectCatalog({ storageKey }: { storageKey: string }) {
+  const [saved] = useState(() => {
+    try { return new URLSearchParams(localStorage.getItem(storageKey) ?? ''); }
+    catch { return new URLSearchParams(); }
+  });
   const { user } = useAuthStore();
   const navigate = useNavigate();
 
@@ -44,16 +54,30 @@ export default function ProjectsPage() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [search, setSearch] = useState(saved.get('search') ?? '');
+  const [debouncedSearch, setDebouncedSearch] = useState(search);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
-  const [projectRole, setProjectRole] = useState<ProjectRole>('all');
+  const [projectRole, setProjectRole] = useState<ProjectRole>(() =>
+    isCustomer ? ROLE_OPTIONS.find(r => r.value === saved.get('role'))?.value ?? 'all' : 'all');
   const [showFilters, setShowFilters] = useState(false);
 
-  const [statusFilters, setStatusFilters] = useState<ProjectStatus[]>([]);
-  const [counterpartyFilter, setCounterpartyFilter] = useState<string>('');
+  const [statusFilters, setStatusFilters] = useState<ProjectStatus[]>(() =>
+    STATUS_OPTIONS.filter(option => saved.getAll('status').includes(option.value)).map(option => option.value));
+  const [counterpartyFilter, setCounterpartyFilter] = useState(isCustomerOrAdmin ? '' : saved.get('company') ?? '');
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (search.trim()) next.set('search', search.trim());
+    if (projectRole !== 'all') next.set('role', projectRole);
+    if (counterpartyFilter) next.set('company', counterpartyFilter);
+    statusFilters.forEach(status => next.append('status', status));
+    try {
+      if (next.size) localStorage.setItem(storageKey, next.toString());
+      else localStorage.removeItem(storageKey);
+    } catch { /* Фильтрация доступна и без локального хранилища. */ }
+  }, [storageKey, search, projectRole, counterpartyFilter, statusFilters]);
   const [counterparties, setCounterparties] = useState<{ id: string; name: string }[]>([]);
   const [view, setView] = useState<'grid' | 'list'>(() =>
     localStorage.getItem('desk.projects.view') === 'list' ? 'list' : 'grid',
@@ -492,7 +516,7 @@ export default function ProjectsPage() {
             view={view}
             projects={projects}
             companies={counterparties}
-            showTasks={!isCustomerOrAdmin && (canCreateProject || roles.includes('executor'))}
+            showTasks={canViewTasks(user)}
             customerId={isCustomerOrAdmin ? (account?.id ?? account?.user_id) : undefined}
           />
 

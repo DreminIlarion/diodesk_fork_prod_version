@@ -1,8 +1,9 @@
+import { canViewTasks } from '@/entities/session/model/taskAccess';
 import { collectPages } from '@/shared/lib/pagination';
 import { useEntryState } from '@/shared/hooks/useEntryState';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { contractsApi, projectsApi, ticketsApi, counterpartiesApi, usersApi } from '@/entities/api/client';
+import { tasksApi, contractsApi, projectsApi, ticketsApi, counterpartiesApi, usersApi } from '@/entities/api/client';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { useToast } from '@/shared/ui/use-toast';
 import type {
@@ -34,6 +35,24 @@ export function useProjectDetailModel() {
 
   const [projectTickets, setProjectTickets] = useState<TicketListItem[]>([]);
   const [loadingTickets, setLoadingTickets] = useState(false);
+  const [taskCounts, setTaskCounts] = useState<{ active: number; total: number } | null>(null);
+  const showTasks = canViewTasks(account);
+  useEffect(() => {
+    setTaskCounts(null);
+    if (!id || !showTasks) return;
+    let cancelled = false;
+    tasksApi.getKanban({ type: 'project', project_id: id }, { page: 1, size: 1 })
+      .then(({ columns, total_tasks }) => {
+        if (cancelled) return;
+        // «На паузе» (paused) и «Приостановлено» (blocked) — разные статусы доски.
+        const active = columns.reduce((count, column) =>
+          ['blocked', 'cancelled', 'done'].includes(column.status) ? count : count + column.tasks.total_items, 0);
+        setTaskCounts({ active, total: total_tasks });
+      })
+      .catch(() => { if (!cancelled) setTaskCounts(null); });
+    return () => { cancelled = true; };
+  }, [id, showTasks]);
+
   const [contractsCount, setContractsCount] = useState(0);
 
   const [stages, setStages] = useState<ProjectStageResponse[]>([]);
@@ -387,7 +406,7 @@ export function useProjectDetailModel() {
     setShowArchiveModal,
     members,
     projectTickets,
-    contractsCount,
+    showTasks, taskCounts, contractsCount,
     setActiveTab,
     activeTab,
     stages,

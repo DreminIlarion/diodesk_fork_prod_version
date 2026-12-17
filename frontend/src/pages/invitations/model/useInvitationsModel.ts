@@ -1,208 +1,187 @@
 import { useLocation } from 'react-router-dom';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { isAxiosError } from 'axios';
 import { collectPages } from '@/shared/lib/pagination';
-import { useState, useEffect, useRef, useCallback } from 'react';
 import { invitationsApi, counterpartiesApi } from '@/entities/api/client';
 import type { Counterparty, Invitation, UserRole } from '@/entities/types';
-import { type InvitationContactPerson } from './types';
+import { roleLabel, searchKey, statusOf } from '../lib/helpers';
 import { ROLES } from './config';
 
+type Status = 'all' | ReturnType<typeof statusOf>;
+const PAGE_SIZE = 15;
+
+function errorMessage(error: unknown, fallback: string) {
+  if (!isAxiosError(error)) return fallback;
+  const data = error.response?.data;
+  const message = data?.error?.public_message ?? data?.detail;
+  return typeof message === 'string' ? message : fallback;
+}
+
 export function useInvitationsModel() {
-  const [activeTab, setActiveTab] = useState<'send' | 'history'>('send');
-
-  const {state} = useLocation();
-  const projectCounterparty = typeof state?.counterpartyId === 'string' ? state.counterpartyId : '';
-  // Форма
+  const { state } = useLocation();
+  const projectCompanyId = typeof state?.counterpartyId === 'string' ? state.counterpartyId : '';
+  const [formOpen, setFormOpen] = useState(Boolean(projectCompanyId || state?.fromProject));
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState<UserRole | ''>(projectCounterparty ? 'customer' : '');
-  const [counterpartyId, setCounterpartyId] = useState(projectCounterparty);
+  const [role, setRole] = useState<UserRole | ''>(projectCompanyId ? 'customer' : '');
+  const [counterpartyId, setCounterpartyId] = useState<string>(projectCompanyId);
   const [contactPersonId, setContactPersonId] = useState('');
-const [contactPersons, setContactPersons] = useState<InvitationContactPerson[]>([]);
-const [contactPersonsLoading, setContactPersonsLoading] = useState(false);
-const [contactPersonsError, setContactPersonsError] = useState<string | null>(null);
-
-const contactRequestSeq = useRef(0);
+  const [contactPersons, setContactPersons] = useState<NonNullable<Counterparty['contact_persons']>>([]);
+  const [contactPersonsLoading, setContactPersonsLoading] = useState(false);
+  const [contactPersonsError, setContactPersonsError] = useState<string | null>(null);
   const [counterparties, setCounterparties] = useState<Counterparty[]>([]);
+  const [companyError, setCompanyError] = useState(false);
+  const [companyLoading, setCompanyLoading] = useState(true);
   const [sending, setSending] = useState(false);
-  const [success, setSuccess] = useState(false);
+  const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
-
-  // История
   const [invitations, setInvitations] = useState<Invitation[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [historyError, setHistoryError] = useState('');
   const [page, setPage] = useState(1);
-  const [totalItems, setTotalItems] = useState(0);
-  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'used' | 'expired'>('all');
-
+  const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<Status>('all');
   const [revokeTarget, setRevokeTarget] = useState<Invitation | null>(null);
   const [revoking, setRevoking] = useState(false);
+  const [now, setNow] = useState(Date.now);
+  const needsCounterparty = ROLES.find(r => r.value === role)?.group === 'client';
+  const companies = useMemo(() => new Map(counterparties.map(c => [c.id, c])), [counterparties]);
+  const historyRequest = useRef(0);
+  const contactRequest = useRef(0);
 
-  const selectedRole = ROLES.find(r => r.value === role);
-  const needsCounterparty = selectedRole?.group === 'client';
-  const clientRoles = ROLES.filter(r => r.group === 'client');
-  const staffRoles = ROLES.filter(r => r.group === 'staff');
+  const loadCounterparties = useCallback(async () => {
+    setCompanyLoading(true);
+    setCompanyError(false);
+    try {
+      const result = await collectPages((page, size) => counterpartiesApi.getAll(page, size));
+      setCounterparties(result.items);
+    } catch { setCompanyError(true); }
+    finally { setCompanyLoading(false); }
+  }, []);
 
-  useEffect(() => { loadCounterparties(); }, []);
+  const loadInvitations = useCallback(async () => {
+    const request = ++historyRequest.current;
+    setLoading(true);
+    setHistoryError('');
+    try {
+      const { items } = await collectPages(invitationsApi.getAll);
+      if (request !== historyRequest.current) return;
+      setNow(Date.now());
+      setInvitations(items.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)));
+    } catch (e) {
+      if (request === historyRequest.current) setHistoryError(errorMessage(e, 'Не удалось загрузить приглашения'));
+    } finally {
+      if (request === historyRequest.current) setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    if (activeTab === 'history') loadInvitations();
-  }, [activeTab]);
+    void loadCounterparties();
+    void loadInvitations();
+    const timer = window.setInterval(() => setNow(Date.now()), 30000);
+    return () => window.clearInterval(timer);
+  }, [loadCounterparties, loadInvitations]);
 
-  const loadCounterparties = async () => {
-    try {
-      const res = await collectPages((page, size) => counterpartiesApi.getAll(page, size));
-      setCounterparties(res.items);
-    } catch (e) { console.error(e); }
-  };
-
-  const loadInvitations = async () => {
-    setLoading(true);
-    try {
-      const res = await collectPages(invitationsApi.getAll);
-      setInvitations(res.items);
-      setTotalItems(res.total_items);
-    } catch (e) { console.error(e); }
-    finally { setLoading(false); }
-  };
-
-  const loadContactPersons = useCallback(async (id: string) => {
-  const requestId = ++contactRequestSeq.current;
-
-  setContactPersonsLoading(true);
-  setContactPersonsError(null);
-
-  try {
-    const counterparty = await counterpartiesApi.getById(id);
-
-    if (requestId !== contactRequestSeq.current) return;
-
-    setContactPersons(
-      (counterparty.contact_persons ?? []).map(person => ({
-        id: person.id,
-        full_name: person.full_name,
-        user_id: person.user_id ?? null,
-        position: person.position ?? null,
-      })),
-    );
-  } catch {
-    if (requestId !== contactRequestSeq.current) return;
-
+  const loadContactPersons = useCallback(async () => {
+    const request = ++contactRequest.current;
     setContactPersons([]);
-    setContactPersonsError('Не удалось загрузить контактные лица');
-  } finally {
-    if (requestId === contactRequestSeq.current) {
-      setContactPersonsLoading(false);
+    setContactPersonsError(null);
+    setContactPersonsLoading(Boolean(counterpartyId));
+    if (!counterpartyId) return;
+    try {
+      const company = await counterpartiesApi.getById(counterpartyId);
+      if (request === contactRequest.current) setContactPersons(company.contact_persons ?? []);
+    } catch {
+      if (request === contactRequest.current) setContactPersonsError('Не удалось загрузить контактные лица');
+    } finally {
+      if (request === contactRequest.current) setContactPersonsLoading(false);
     }
+  }, [counterpartyId]);
+
+  useEffect(() => {
+    void loadContactPersons();
+    return () => { contactRequest.current++; };
+  }, [loadContactPersons]);
+
+  function selectCompany(id: string) {
+    setCounterpartyId(id);
+    setContactPersonId('');
+    setError('');
   }
-}, []);
 
-useEffect(() => {
-  setContactPersonId('');
-  setContactPersons([]);
-  setContactPersonsError(null);
-
-  if (!counterpartyId) {
-    contactRequestSeq.current += 1;
-    setContactPersonsLoading(false);
-    return;
+  function selectRole(next: UserRole) {
+    setRole(next);
+    if (ROLES.find(r => r.value === next)?.group === 'staff') selectCompany('');
+    setError('');
   }
 
-  void loadContactPersons(counterpartyId);
+  function openForm(previous?: Invitation) {
+    const previousRole = previous?.granted_roles?.[0] ?? previous?.assigned_role;
+    setEmail(previous?.email ?? '');
+    setRole(previousRole && ROLES.some(r => r.value === previousRole) ? previousRole : projectCompanyId && !previous ? 'customer' : '');
+    selectCompany(previous ? previous.counterparty_id ?? '' : projectCompanyId);
+    setNotice('');
+    setFormOpen(true);
+  }
 
-  return () => {
-    contactRequestSeq.current += 1;
-  };
-}, [counterpartyId, loadContactPersons]);
+  const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const isFormValid = validEmail && !!role &&
+    (!needsCounterparty || companies.has(counterpartyId));
 
-useEffect(() => {
-  setContactPersonId('');
-}, [role]);
-
-  const handleSend = async () => {
-    if (!email || !role) return;
-    if (needsCounterparty && !counterpartyId) return;
-
+  async function handleSend() {
+    if (!isFormValid || !role || sending) return;
     setSending(true);
     setError('');
-    setSuccess(false);
-
     try {
-      // 🔥 Исправлено: отправляем массив ролей
       await invitationsApi.send({
-  email,
-  granted_roles: [role as UserRole],
-  counterparty_id: needsCounterparty ? counterpartyId : undefined,
-  contact_person_id:
-    needsCounterparty && contactPersonId
-      ? contactPersonId
-      : undefined,
-});
-setSuccess(true);
-setEmail('');
-setRole('');
-setCounterpartyId('');
-setContactPersonId('');
-setContactPersons([]);
-setContactPersonsError(null);
-      setTimeout(() => setSuccess(false), 4000);
-    } catch (e: any) {
-      setError(e.response?.data?.detail || 'Ошибка отправки приглашения');
-    } finally {
-      setSending(false);
-    }
-  };
+        email: email.trim(), granted_roles: [role],
+        counterparty_id: needsCounterparty ? counterpartyId : undefined,
+        contact_person_id: needsCounterparty && contactPersonId ? contactPersonId : undefined,
+      });
+      setNotice('Приглашение создано для ' + email.trim());
+      setFormOpen(false);
+      setStatusFilter('all');
+      setQuery('');
+      setPage(1);
+      void loadInvitations();
+    } catch (e) { setError(errorMessage(e, 'Не удалось отправить приглашение')); }
+    finally { setSending(false); }
+  }
 
-  const handleRevoke = async () => {
-    if (!revokeTarget) return;
+  async function handleRevoke() {
+    if (!revokeTarget || revoking) return;
     setRevoking(true);
+    setError('');
     try {
       await invitationsApi.delete(revokeTarget.id);
+      setNotice('Приглашение для ' + revokeTarget.email + ' отозвано');
       setRevokeTarget(null);
-      loadInvitations();
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setRevoking(false);
-    }
-  };
+      void loadInvitations();
+    } catch (e) { setError(errorMessage(e, 'Не удалось отозвать приглашение')); }
+    finally { setRevoking(false); }
+  }
 
-  // Фильтрация истории на клиенте
+  const stats = { all: invitations.length, pending: 0, used: 0, expired: 0 };
+  const search = searchKey(query);
   const matching = invitations.filter(inv => {
-    if (statusFilter === 'all') return true;
-    if (statusFilter === 'used') return inv.is_used;
-    if (statusFilter === 'expired') return !inv.is_used && new Date(inv.expires_at) < new Date();
-    if (statusFilter === 'pending') return !inv.is_used && new Date(inv.expires_at) >= new Date();
-    return true;
+    const status = statusOf(inv, now);
+    stats[status]++;
+    if (statusFilter !== 'all' && status !== statusFilter) return false;
+    const company = companies.get(inv.counterparty_id ?? '');
+    return !search || [inv.email, roleLabel(inv), company?.name, company?.inn].some(value => value && searchKey(value).includes(search));
   });
-
-  const totalPages = Math.max(1, Math.ceil(matching.length / 15));
-  useEffect(() => setPage(1), [statusFilter]);
+  const totalPages = Math.max(1, Math.ceil(matching.length / PAGE_SIZE));
   useEffect(() => setPage(p => Math.min(p, totalPages)), [totalPages]);
-  const filteredInvitations = matching.slice((page - 1) * 15, page * 15);
-
-  const isFormValid = email && role && (!needsCounterparty || counterpartyId);
-
-  const formatDate = (d: string) =>
-    new Date(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
-
-  const formatDateTime = (d: string) =>
-    new Date(d).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-
-  // Статистика
-  const stats = {
-    total: invitations.length,
-    pending: invitations.filter(i => !i.is_used && new Date(i.expires_at) >= new Date()).length,
-    used: invitations.filter(i => i.is_used).length,
-    expired: invitations.filter(i => !i.is_used && new Date(i.expires_at) < new Date()).length,
-  };
+  const rows = matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return {
-    activeTab, loadInvitations, totalItems, setActiveTab, success, error, email,
-    setEmail, clientRoles, role, setRole, staffRoles, setCounterpartyId,
-    needsCounterparty, counterpartyId, setContactPersonId, setContactPersons,
-    setContactPersonsError, counterparties, contactPersonId, contactPersons,
-    contactPersonsLoading, contactPersonsError, loadContactPersons, isFormValid,
-    handleSend, sending, setStatusFilter, statusFilter, loading, filteredInvitations,
-    formatDateTime, formatDate, setRevokeTarget, totalPages, page, setPage, invitations,
-    stats, revokeTarget, revoking, handleRevoke,
+    formOpen, openForm, setFormOpen, error, setError, email, setEmail, role, selectRole,
+    needsCounterparty, selectCompany, counterpartyId, companies, counterparties,
+    companyError, companyLoading, loadCounterparties, contactPersonId, setContactPersonId,
+    contactPersons, contactPersonsLoading, contactPersonsError, loadContactPersons,
+    validEmail, isFormValid, handleSend, sending, notice, setNotice, query, setQuery, statusFilter,
+    setStatusFilter, loading, historyError, loadInvitations, rows, totalPages, page,
+    setPage, stats, now, matched: matching.length, revokeTarget, setRevokeTarget, revoking, handleRevoke,
   };
 }
+
+export type InvitationsModel = ReturnType<typeof useInvitationsModel>;

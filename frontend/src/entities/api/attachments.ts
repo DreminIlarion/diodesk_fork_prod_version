@@ -87,6 +87,13 @@ export const attachmentsApi = {
   await api.delete(`/api/v1/attachments/${attachmentId}`);
 },
 
+  async getImageBlob(id: string, signal?: AbortSignal): Promise<Blob> {
+    const response = await fetch(await this.getFileUrl(id), { signal });
+    if (response.status === 404) throw new Error('IMAGE_MISSING');
+    if (!response.ok) throw new Error('Image request failed: ' + response.status);
+    return response.blob();
+  },
+
   async getFileUrl(id: string): Promise<string> {
     const { download_url } = await this.getPresignedDownloadUrl(id);
     return download_url.replace(/^http:\/\/(minio|maildev):9000\//, 'http://localhost:9900/');

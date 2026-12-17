@@ -1,3 +1,4 @@
+import { useAuthStore } from '@/entities/session/model/authStore';
 import { DateField } from '@/shared/ui/DateField';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
 import { ActionButton } from '@/shared/ui/ActionButton';
@@ -17,6 +18,11 @@ import { TicketRow } from './ui/TicketRow';
 
 /* ═══ ОСНОВНОЙ КОМПОНЕНТ ═══ */
 export default function TicketsPage() {
+  const accountId = useAuthStore(s => s.user?.id || s.user?.user_id);
+  return accountId ? <TicketCatalog key={accountId}/> : null;
+}
+
+function TicketCatalog() {
   const {
     initialLoad, isClientUser, totalItems, navigate, stats, resetFilters,
     handleStatClick, search, setSearch, loading, setDebouncedSearch, setShowFilters,

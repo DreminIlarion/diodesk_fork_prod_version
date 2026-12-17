@@ -12,13 +12,36 @@ function Company({ company }: { company: Counterparty }) {
     const timer = setTimeout(() => setFeedback(''), 2200);
     return () => clearTimeout(timer);
   }, [feedback]);
-  async function copyInn() {
+  async function copy(value: string, label: string) {
     try {
-      await navigator.clipboard.writeText(company.inn);
-      setFeedback('Скопировано');
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(value);
+      } else {
+        // В локальной сети приложение может открываться по HTTP без Clipboard API.
+        const input = document.createElement('textarea');
+        input.value = value;
+        input.style.cssText = 'position:fixed;left:-10000px;top:0';
+        const previous = document.activeElement;
+        document.body.appendChild(input);
+        try {
+          input.select();
+          if (!document.execCommand('copy')) throw new Error();
+        } finally {
+          input.remove();
+          if (previous instanceof HTMLElement) previous.focus({preventScroll:true});
+        }
+      }
+      setFeedback(label + ' скопирован');
     } catch {
-      setFeedback('Выделите ИНН и скопируйте вручную');
+      setFeedback('Не удалось скопировать. Выделите текст и скопируйте вручную.');
     }
+  }
+
+  function phone(number: string) {
+    return <button type="button" className="pd-contact pd-phone" title="Скопировать телефон"
+      onClick={() => void copy(number, 'Телефон')}>
+      <Phone/><span>{number}</span><Copy aria-hidden="true"/>
+    </button>;
   }
   const contacts = company.contact_persons?.length
     ? company.contact_persons
@@ -49,8 +72,8 @@ function Company({ company }: { company: Counterparty }) {
               <dt>ИНН</dt>
               <dd>
                 {company.inn}
-                <button type="button" aria-label="Скопировать ИНН" title="Скопировать ИНН" onClick={copyInn}>
-                  {feedback === 'Скопировано' ? <Check size={15} /> : <Copy size={15} />}
+                <button type="button" aria-label="Скопировать ИНН" title="Скопировать ИНН" onClick={() => void copy(company.inn, 'ИНН')}>
+                  {feedback === 'ИНН скопирован' ? <Check size={15} /> : <Copy size={15} />}
                 </button>
               </dd>
             </div>
@@ -64,12 +87,7 @@ function Company({ company }: { company: Counterparty }) {
         </dl>
       )}
       {feedback && <small role="status">{feedback}</small>}
-      {company.phone && (
-        <a className="pd-contact" href={'tel:' + company.phone}>
-          <Phone />
-          {company.phone}
-        </a>
-      )}
+      {company.phone && phone(company.phone)}
       {company.email && (
         <a className="pd-contact" href={'mailto:' + company.email}>
           <Mail />
@@ -95,12 +113,7 @@ function Company({ company }: { company: Counterparty }) {
                   {c.email}
                 </a>
               )}
-              {c.phone && (
-                <a className="pd-contact" href={'tel:' + c.phone}>
-                  <Phone />
-                  {c.phone}
-                </a>
-              )}
+              {c.phone && phone(c.phone)}
             </div>
           ))}
         </details>
@@ -133,11 +146,13 @@ export function ProjectSidebar({
   company,
   owner,
   creator,
+  contributors,
 }: {
   project: Project;
   company: Counterparty | null;
   owner: UserDisplay | null;
   creator: UserDisplay | null;
+  contributors: (UserDisplay & { id: string })[];
 }) {
   const same = project.owner_id === project.created_by;
   return (
@@ -154,6 +169,10 @@ export function ProjectSidebar({
         <h2><Users size={20} />Команда проекта</h2>
         <Person user={owner} role={same ? 'Владелец и создатель' : 'Владелец'} />
         {!same && <Person user={creator} role="Создатель" />}
+        {contributors.length > 0 && <details className="pd-contributors">
+          <summary>Участники · {contributors.length}</summary>
+          {contributors.map(member => <Person key={member.id} user={member} role="Участник"/>)}
+        </details>}
       </section>
     </aside>
   );

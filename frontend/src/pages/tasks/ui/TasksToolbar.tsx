@@ -1,11 +1,14 @@
 import './taskPriority.css';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
-import { Plus, Search, Filter, Loader2, X, Check, RefreshCw, Layers } from 'lucide-react';
+import { ArrowLeft, Plus, Search, Filter, Loader2, X, Check, RefreshCw, Layers } from 'lucide-react';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import type { useTasksModel } from '../model/useTasksModel';
 import { PRI_LIST, COL_ORDER, CM, ST_LABEL } from '../model/config';
 
 export function TasksToolbar({ model }: { model: ReturnType<typeof useTasksModel> }) {
+  const { state } = useLocation();
+  const navigate = useNavigate();
   const {
     loading,
     total,
@@ -36,6 +39,8 @@ export function TasksToolbar({ model }: { model: ReturnType<typeof useTasksModel
     <>
       <SectionHeader
         title="Задачи"
+        badge={state?.fromProject && <button type="button" className="inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm hover:bg-[var(--hover-2)]"
+          onClick={() => navigate(-1)}><ArrowLeft size={16}/>К проекту</button>}
         subtitle={
           <>
             {loading ? (
@@ -194,7 +199,9 @@ export function TasksToolbar({ model }: { model: ReturnType<typeof useTasksModel
                   </span>
                   <button
                     type="button"
-                    onClick={() => setVisibleStatuses([...COL_ORDER])}
+                    aria-pressed={visibleStatuses.length === COL_ORDER.length}
+                    title={visibleStatuses.length === COL_ORDER.length ? 'Снять все отметки' : 'Выбрать все статусы'}
+                    onClick={() => setVisibleStatuses(prev => prev.length === COL_ORDER.length ? [] : [...COL_ORDER])}
                     className="text-xs text-[var(--text-primary)] hover:underline"
                   >
                     Все

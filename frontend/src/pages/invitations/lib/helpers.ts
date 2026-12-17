@@ -1,12 +1,21 @@
-import { CheckCircle2, Clock, XCircle } from 'lucide-react';
 import type { Invitation } from '@/entities/types';
-import { ROLES } from '../model/config';
+import { ROLE_LABELS } from '@/entities/types';
 
-export const getRoleMeta = (v: string) => ROLES.find(r => r.value === v);
-
-// ─── Статус приглашения ──────────────────────────────────────────────────────
-export function getInvitationStatus(inv: Invitation) {
-  if (inv.is_used) return { label: 'Принято', cls: 'bg-green-500/15 text-[var(--success)] border border-green-500/20', Icon: CheckCircle2 };
-  if (new Date(inv.expires_at) < new Date()) return { label: 'Истекло', cls: 'bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]/15', Icon: XCircle };
-  return { label: 'Ожидает', cls: 'bg-yellow-500/15 text-[var(--warning)] border border-yellow-500/20', Icon: Clock };
+export function statusOf(inv: Invitation, now: number) {
+  if (inv.is_used) return 'used';
+  return Date.parse(inv.expires_at) > now ? 'pending' : 'expired';
 }
+
+export function roleLabel(inv: Invitation) {
+  const roles = inv.granted_roles?.length ? inv.granted_roles : inv.assigned_role ? [inv.assigned_role] : [];
+  return roles.map(role => ROLE_LABELS[role] ?? role).join(', ') || 'Без роли';
+}
+
+const date = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', year: 'numeric' });
+const time = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' });
+export function formatDate(value: string) {
+  const at = new Date(value);
+  return date.format(at) + ', ' + time.format(at);
+}
+
+export const searchKey = (text: string) => text.toLowerCase().replace(/\s+/g, '');

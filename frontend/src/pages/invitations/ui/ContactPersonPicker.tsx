@@ -49,6 +49,7 @@ export function ContactPersonPicker({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
         setOpen(false);
         setQuery('');
         triggerRef.current?.focus();
@@ -197,7 +198,7 @@ export function ContactPersonPicker({
                     setActiveIndex(0);
                   }}
                   onKeyDown={event => {
-                    if (event.key === 'ArrowDown') {
+                    if (event.key === 'ArrowDown' || event.key === 'Enter') {
                       event.preventDefault();
                       focusOption(0);
                     }

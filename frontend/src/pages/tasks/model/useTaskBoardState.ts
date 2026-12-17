@@ -1,6 +1,7 @@
+import { canViewTasks } from '@/entities/session/model/taskAccess';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import React from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { projectsApi } from '@/entities/api/client';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { useToast } from '@/shared/ui/use-toast';
@@ -14,6 +15,7 @@ export function useTaskBoardState() {
   const { toast } = useToast();
 
 
+  const { state } = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const setFilter = useCallback((patch: Record<string, string | null>) => {
@@ -24,8 +26,8 @@ export function useTaskBoardState() {
         else next.set(k, v);
       });
       return next;
-    }, { replace: true });
-  }, [setSearchParams]);
+    }, { replace: true, state });
+  }, [setSearchParams, state]);
 
   const up = searchParams.get('project_id');
   const ua = searchParams.get('assignee_id');
@@ -56,9 +58,7 @@ export function useTaskBoardState() {
     display: 'none',
   });
 
-  const staff = (user?.roles ?? []).some((r) =>
-    ['admin', 'support_manager', 'support_agent', 'executor'].includes(r),
-  );
+  const staff = canViewTasks(user);
 
 
 

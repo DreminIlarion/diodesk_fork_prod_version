@@ -29,28 +29,22 @@ export function LocalImage({file}: {file: File}) {
 export function RemoteImage({ attachmentId }: { attachmentId: string }) {
   const [src, setSrc] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
 
   useEffect(() => {
+    setLoading(true);
+    setFailed(null);
     let active = true;
     let objectUrl: string | null = null;
 
     (async () => {
       try {
-        const { download_url } = await attachmentsApi.getPresignedDownloadUrl(attachmentId);
-        let finalUrl = download_url;
-        if (finalUrl.includes('minio:9000') || finalUrl.includes('maildev:9000')) {
-          finalUrl = finalUrl.replace(/http:\/\/(minio|maildev):9000/g, 'http://localhost:9900');
-        }
-        const res = await fetch(finalUrl);
-        if (!res.ok) throw new Error('Failed');
-        const blob = await res.blob();
+        const blob = await attachmentsApi.getImageBlob(attachmentId);
         if (!active) return;
         objectUrl = URL.createObjectURL(blob);
         if (active) { setSrc(objectUrl); setLoading(false); }
       } catch (err) {
-        console.error('Remote image load failed:', attachmentId, err);
-        if (active) { setFailed(true); setLoading(false); }
+        if (active) { setFailed(err instanceof Error && err.message === 'IMAGE_MISSING' ? 'Изображение не найдено в хранилище' : 'Не удалось загрузить изображение'); setLoading(false); }
       }
     })();
 
@@ -67,7 +61,7 @@ export function RemoteImage({ attachmentId }: { attachmentId: string }) {
   if (failed || !src) return (
     <div className="my-4 flex items-center gap-2 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20">
       <ImageOff className="w-4 h-4 text-red-400" />
-      <span className="text-sm text-red-400">Не удалось загрузить изображение</span>
+      <span className="text-sm text-red-400">{failed ?? 'Не удалось загрузить изображение'}</span>
     </div>
   );
 

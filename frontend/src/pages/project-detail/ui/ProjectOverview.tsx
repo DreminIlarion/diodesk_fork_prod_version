@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { FileText, Milestone, Ticket, ArrowUpRight, Check, Pause, SkipForward } from 'lucide-react';
+import { FileText, ChevronDown, Milestone, Ticket, ArrowUpRight, Check, Pause, SkipForward } from 'lucide-react';
 import type { Project, ProjectStageResponse } from '@/entities/types';
 import type { useProjectDetailModel } from '../model/useProjectDetailModel';
 import { TICKET_STATUS_LABELS } from '../model/config';
@@ -39,7 +39,7 @@ export function ProjectOverview({
       <section className="pd-panel">
         <div className="pd-between">
           <h2><Milestone size={20} />Этапы проекта</h2>
-          <Link to={`/projects/${project.id}/stages`}>
+          <Link state={{ fromProject: true }} to={`/projects/${project.id}/stages`}>
             Все этапы <ArrowUpRight size={15} />
           </Link>
         </div>
@@ -68,7 +68,7 @@ export function ProjectOverview({
                     )}
                   </span>
                   <div>
-                    <strong><Link className="hover:underline underline-offset-4" to={`/projects/${project.id}/stages?stage_id=${s.id}`}>{s.name} <ArrowUpRight size={14} className="inline opacity-60"/></Link></strong>
+                    <strong><Link className="hover:underline underline-offset-4" state={{ fromProject: true }} to={`/projects/${project.id}/stages?stage_id=${s.id}`}>{s.name} <ArrowUpRight size={14} className="inline opacity-60"/></Link></strong>
                     <small>{dates(s)}</small>
                   </div>
                   <small className={s.is_overdue ? 'pd-late' : ''}>
@@ -82,9 +82,9 @@ export function ProjectOverview({
         )}
       </section>
       {!!tickets.length && !loadingTickets && (
-        <section className="pd-panel">
+        <details className="pd-panel pd-recent">
+          <summary><Ticket size={19}/>Последние заявки <ChevronDown size={17}/></summary>
           <div className="pd-between">
-            <h2><Ticket size={20} />Последние заявки</h2>
             <button onClick={() => setActiveTab('tickets')}>
               Все заявки <ArrowUpRight size={15} />
             </button>
@@ -100,7 +100,7 @@ export function ProjectOverview({
               <span className={`pd-badge ${model.statusClass(t.status)}`}>{TICKET_STATUS_LABELS[t.status] ?? t.status}</span>
             </Link>
           ))}
-        </section>
+        </details>
       )}
     </div>
   );

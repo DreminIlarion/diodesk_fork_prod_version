@@ -1,3 +1,4 @@
+import { canViewTasks } from '@/entities/session/model/taskAccess';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ListChecks, Loader2, Plus, Ticket } from 'lucide-react';
@@ -16,11 +17,12 @@ const ticketLabels: Record<string, string> = {
   rejected: 'Отклонена', canceled: 'Отменена', cancelled: 'Отменена',
 };
 
-function useRecords(projectId: string, stageId: string, tasks: boolean) {
+function useRecords(projectId: string, stageId: string, tasks: boolean, enabled = true) {
   const [items, setItems] = useState<Entry[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [retry, setRetry] = useState(0);
   useEffect(() => {
+    if (!enabled) return;
     let stale = false;
     setState('loading');
     collectPages<Entry>(async (page, size) => {
@@ -33,25 +35,27 @@ function useRecords(projectId: string, stageId: string, tasks: boolean) {
       setState('ready');
     }).catch(() => { if (!stale) setState('error'); });
     return () => { stale = true; };
-  }, [projectId, stageId, tasks, retry]);
+  }, [projectId, stageId, tasks, retry, enabled]);
   return { items, state, reload: () => setRetry(n => n + 1) };
 }
 
 export function StageRecords({ projectId, stageId }: { projectId: string; stageId: string }) {
-  const [tasks, setTasks] = useState(true);
+  const [showTasks, setTasks] = useState(true);
   const { user } = useAuthStore();
+  const allowed = canViewTasks(user);
+  const tasks = allowed && showTasks;
   const isSupport = (user?.roles ?? []).some((role) =>
     ['support_manager', 'support_agent'].includes(role),
   );
-  const taskData = useRecords(projectId, stageId, true);
+  const taskData = useRecords(projectId, stageId, true, allowed);
   const ticketData = useRecords(projectId, stageId, false);
   const { items, state, reload } = tasks ? taskData : ticketData;
   const done = taskData.items.filter(item => item.status === 'done').length;
   return <section className="st-panel st-links">
     <div className="st-between">
       <div className="st-views st-record-tabs">
-        <button aria-pressed={tasks} onClick={() => setTasks(true)}><ListChecks size={18} />Задачи
-          {taskData.state === 'ready' && <b>{taskData.items.length}</b>}</button>
+        {allowed && <button aria-pressed={tasks} onClick={() => setTasks(true)}><ListChecks size={18} />Задачи
+          {taskData.state === 'ready' && <b>{taskData.items.length}</b>}</button>}
         <button aria-pressed={!tasks} onClick={() => setTasks(false)}><Ticket size={18} />Заявки
           {ticketData.state === 'ready' && <b>{ticketData.items.length}</b>}</button>
       </div>

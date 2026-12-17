@@ -3,27 +3,37 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { counterpartiesApi, projectsApi, usersApi } from '@/entities/api/client';
 import { useAuthStore } from '@/entities/session/model/authStore';
-import type { TicketListItem, Counterparty, Project, SimpleUser } from '@/entities/types';
+import type { TicketListItem, Counterparty, Project, ProjectStageResponse, SimpleUser } from '@/entities/types';
 import { type TicketsViewMode } from './types';
 import { sameStringArray, toItems } from '../lib/helpers';
+
+const filterKeys = new Set([
+  'search', 'status', 'priority', 'ticket_type', 'type', 'counterparty_id', 'project_id',
+  'stage_id', 'assignee_id', 'reporter_id', 'created_after', 'created_before', 'page',
+]);
+
+function getMultiParam(params: URLSearchParams, key: string) {
+  return params.getAll(key).flatMap(value => value.split(',')).map(value => value.trim()).filter(Boolean);
+}
 
 export function useTicketFilters() {
 
 
   const navigate = useNavigate();
   const { user } = useAuthStore();
-const [searchParams, setSearchParams] = useSearchParams();
-const lastSyncedQueryRef = useRef(searchParams.toString());
-
-const getMultiParam = useCallback(
-  (key: string) =>
-    searchParams
-      .getAll(key)
-      .flatMap((value) => value.split(','))
-      .map((value) => value.trim())
-      .filter(Boolean),
-  [searchParams],
-);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const lastSyncedQueryRef = useRef(searchParams.toString());
+  const userId = user?.id || user?.user_id;
+  const storageKey = userId ? 'tickets:filters:' + userId : null;
+  // Явная ссылка из проекта или дашборда имеет приоритет над сохранёнными фильтрами.
+  const [initialParams] = useState(() => {
+    if (searchParams.toString() || !storageKey) return searchParams;
+    try {
+      return new URLSearchParams(localStorage.getItem(storageKey) ?? '');
+    } catch {
+      return searchParams;
+    }
+  });
 
   const [stats, setStats] = useState<{
     total: number; new: number; in_progress: number; critical: number;
@@ -211,18 +221,18 @@ const getMultiParam = useCallback(
     });
   }, []);
   /* ── State ── */
-const initialSearch = searchParams.get('search') || '';
-const initialStatus = getMultiParam('status');
-const initialPriority = searchParams.get('priority') || '';
+const initialSearch = initialParams.get('search') || '';
+const initialStatus = getMultiParam(initialParams, 'status');
+const initialPriority = initialParams.get('priority') || '';
 const initialType =
-  searchParams.get('ticket_type') || searchParams.get('type') || '';
-const initialCounterparty = searchParams.get('counterparty_id') || '';
-const initialProjects = getMultiParam('project_id');
-const initialStages = getMultiParam('stage_id');
-const initialAssignee = searchParams.get('assignee_id') || '';
-const initialReporter = searchParams.get('reporter_id') || '';
-const initialDateFrom = searchParams.get('created_after') || '';
-const initialDateTo = searchParams.get('created_before') || '';
+  initialParams.get('ticket_type') || initialParams.get('type') || '';
+const initialCounterparty = initialParams.get('counterparty_id') || '';
+const initialProjects = getMultiParam(initialParams, 'project_id');
+const initialStages = getMultiParam(initialParams, 'stage_id');
+const initialAssignee = initialParams.get('assignee_id') || '';
+const initialReporter = initialParams.get('reporter_id') || '';
+const initialDateFrom = initialParams.get('created_after') || '';
+const initialDateTo = initialParams.get('created_before') || '';
 
   const [tickets, setTickets] = useState<TicketListItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -294,13 +304,13 @@ useEffect(() => {
     lastSyncedQueryRef.current = currentQuery;
 
     const urlSearch = searchParams.get('search') || '';
-    const urlStatus = getMultiParam('status');
+    const urlStatus = getMultiParam(searchParams, 'status');
     const urlPriority = searchParams.get('priority') || '';
     const urlType =
       searchParams.get('ticket_type') || searchParams.get('type') || '';
     const urlCounterparty = searchParams.get('counterparty_id') || '';
-    const urlProjects = getMultiParam('project_id');
-    const urlStages = getMultiParam('stage_id');
+    const urlProjects = getMultiParam(searchParams, 'project_id');
+    const urlStages = getMultiParam(searchParams, 'stage_id');
     const urlAssignee = searchParams.get('assignee_id') || '';
     const urlReporter = searchParams.get('reporter_id') || '';
     const urlDateFrom = searchParams.get('created_after') || '';
@@ -342,7 +352,7 @@ useEffect(() => {
   }
 
   // Фильтры изменились в интерфейсе — записываем их в URL.
-  const next = new URLSearchParams(searchParams);
+  const next = new URLSearchParams();
 
   const setSingleParam = (key: string, value: string) => {
     if (value) next.set(key, value);
@@ -362,7 +372,6 @@ useEffect(() => {
   setSingleParam('priority', priorityFilter);
 
   // ticket_type — основное имя параметра; type удаляем как старый вариант.
-  next.delete('type');
   setSingleParam('ticket_type', typeFilter);
 
   setSingleParam('counterparty_id', counterpartyFilter);
@@ -372,6 +381,17 @@ useEffect(() => {
   setSingleParam('reporter_id', reporterFilter);
   setSingleParam('created_after', dateFrom);
   setSingleParam('created_before', dateTo);
+  // Запоминаем только фильтры, без номера страницы и посторонних параметров.
+  if (storageKey) {
+    try {
+      const filters = next.toString();
+      if (filters) localStorage.setItem(storageKey, filters);
+      else localStorage.removeItem(storageKey);
+    } catch { /* Синхронизация URL работает и при недоступном хранилище. */ }
+  }
+  for (const [key, value] of searchParams) {
+    if (!filterKeys.has(key)) next.append(key, value);
+  }
   setSingleParam('page', page > 1 ? String(page) : '');
 
   const nextQuery = next.toString();
@@ -384,7 +404,7 @@ useEffect(() => {
 }, [
   searchParams,
   setSearchParams,
-  getMultiParam,
+  storageKey,
   page,
   search,
   statusFilter,
@@ -457,7 +477,7 @@ useEffect(() => {
 
   /* ── Загрузка справочников при открытии фильтров ── */
   useEffect(() => {
-    if (!showFilters) return;
+    if (!showFilters && !counterpartyFilter && !projectFilter.length && !assigneeFilter && !reporterFilter) return;
 
     if (showCounterpartyFilter && counterparties.length === 0) {
       setLoadingCounterparties(true);
@@ -482,7 +502,7 @@ useEffect(() => {
         .catch(() => setUsers([]))
         .finally(() => setLoadingUsers(false));
     }
-  }, [showFilters]);
+  }, [showFilters, counterpartyFilter, projectFilter, assigneeFilter, reporterFilter]);
 
   useEffect(() => {
     let cancelled = false;
@@ -510,9 +530,7 @@ useEffect(() => {
 
         if (cancelled) return;
 
-        const sorted = allStages
-          .sort((a, b) => a.execution_order - b.execution_order)
-          .filter(s => !stageFilter.length || stageFilter.includes(s.id));
+        allStages.sort((a, b) => a.execution_order - b.execution_order);
 
         setProjectStages(allStages);
 

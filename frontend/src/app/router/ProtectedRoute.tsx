@@ -1,3 +1,4 @@
+import { canViewTasks } from '@/entities/session/model/taskAccess';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/entities/session/model/authStore';
 
@@ -12,7 +13,6 @@ const ROUTE_PERMISSIONS: Record<string, UserRole[]> = {
   '/invitations': ['support_agent', 'support_manager', 'executor', 'admin'],
   '/products': ['support_agent', 'support_manager', 'executor', 'admin'],
   '/products/new': ['support_agent', 'support_manager', 'executor', 'admin'],
-  '/tasks': ['support_agent', 'support_manager', 'executor', 'admin'],
 };
 
 // Хелпер для проверки наличия хотя бы одной роли из списка
@@ -27,6 +27,10 @@ export default function ProtectedRoute({ children }: ProtectedRouteProps) {
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (/^\/tasks(?:\/|$)/i.test(location.pathname) && !canViewTasks(user)) {
+    return <Navigate to="/dashboard" replace />;
   }
 
   const requiredRoles = ROUTE_PERMISSIONS[location.pathname];

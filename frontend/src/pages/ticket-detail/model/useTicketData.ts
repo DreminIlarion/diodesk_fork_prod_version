@@ -19,7 +19,7 @@ function personName(person?: {full_name?: string | null; username?: string | nul
 export function useTicketData() {
 
   const [imagePreviews, setImagePreviews] = useState<Record<string, string>>({});
-  const [previewsLoaded, setPreviewsLoaded] = useState(false);
+  const [previewErrors, setPreviewErrors] = useState<Record<string, string>>({});
   const [previewFile, setPreviewFile] = useState<any>(null);
 
   const [normalizedComments, setNormalizedComments] = useState<NormalizedComments>({
@@ -531,7 +531,7 @@ export function useTicketData() {
     setShowAssigneeModal, setSearchUser, setArchiving, setShowArchiveConfirm,
     setEditTitle, setEditDescBlocks, setEditPriority, setEditTags, setShowEditModal,
     setSavingEdit, editDescBlocks, editTitle, editPriority, editTags,
-    activeTab, previewsLoaded, setImagePreviews, setPreviewsLoaded,
+    activeTab, previewErrors, setImagePreviews, setPreviewErrors,
     ticketNumber, loadTicketByNumber, setPreviewFile, project, loading, navigate, user,
     isStaff, tabs, setActiveTab, commentsTotalItems, setCommentSortOrder,
     commentSortOrder, canWriteInternal, message, setMessage, handleSendMessage, sending,

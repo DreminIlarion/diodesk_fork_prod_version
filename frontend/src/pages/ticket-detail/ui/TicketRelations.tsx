@@ -32,7 +32,7 @@ export function TicketRelations({model}: {model: TicketModel}) {
         </span>
         <ChevronRight size={17}/>
       </Link>
-      {stage && <Link to={'/projects/' + project.id + '/stages'}>
+      {stage && <Link to={'/projects/' + project.id + '/stages?stage_id=' + stage.id} state={{fromTicket: true}}>
         <Milestone size={19}/>
         <span><strong>Этап {stage.execution_order}</strong>
           <span className="td-relation-name">{stage.name}</span>

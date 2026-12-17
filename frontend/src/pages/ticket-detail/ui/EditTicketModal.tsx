@@ -1,3 +1,4 @@
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { Loader2, X, Plus } from 'lucide-react';
 import { TicketEditor } from '@/features/ticket-editor/TicketEditor';
@@ -7,9 +8,10 @@ export function EditTicketModal({ model }: { model: ReturnType<typeof useTicketD
   const {
     savingEdit, setShowEditModal, ticket, editTitle, setEditTitle, editDescBlocks,
     setEditDescBlocks, setEditPriority, editPriority, editTags, setEditTags, editNewTag,
-    setEditNewTag, handleSaveEdit
+    setEditNewTag, handleSaveEdit, project, loadingProject, editStageId, setEditStageId
   } = model;
 
+  const stages = [...(project?.stages ?? [])].sort((a, b) => a.execution_order - b.execution_order);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
@@ -50,6 +52,29 @@ export function EditTicketModal({ model }: { model: ReturnType<typeof useTicketD
               className="w-full px-4 py-3 bg-[var(--hover-2)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] text-base focus:outline-none focus:border-[var(--accent)]/30 focus:ring-2 focus:ring-[var(--accent-ring)]"
             />
           </div>
+
+          {ticket.project_id && (
+            <div>
+              <label htmlFor="edit-ticket-stage" className="block text-base font-medium mb-2">Этап проекта</label>
+              <Select value={editStageId || 'none'} onValueChange={value => setEditStageId(value === 'none' ? '' : value)}
+                disabled={savingEdit || loadingProject || !stages.length}>
+                <SelectTrigger id="edit-ticket-stage" className="h-12 rounded-xl px-4 text-base">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent position="popper" className="z-[100] max-h-64 w-[var(--radix-select-trigger-width)]">
+                  {!ticket.stage_id && <SelectItem value="none">Без этапа</SelectItem>}
+                  {ticket.stage_id && !stages.some(stage => stage.id === ticket.stage_id) &&
+                    <SelectItem value={ticket.stage_id}>Текущий этап</SelectItem>}
+                  {stages.map(stage => <SelectItem key={stage.id} value={stage.id}>
+                    {stage.execution_order}. {stage.name}
+                  </SelectItem>)}
+                </SelectContent>
+              </Select>
+              {!stages.length && <p className="mt-2 text-sm text-[var(--text-secondary)]">
+                {loadingProject ? 'Загружаем этапы…' : project ? 'В проекте пока нет этапов.' : 'Не удалось загрузить этапы проекта.'}
+              </p>}
+            </div>
+          )}
 
           <div>
             <label className="block text-base font-medium text-[var(--text-primary)]/70 mb-2">

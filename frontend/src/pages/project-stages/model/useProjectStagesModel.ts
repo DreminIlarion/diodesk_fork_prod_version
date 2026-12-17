@@ -35,7 +35,7 @@ export function useProjectStagesModel() {
     }
     const state = next.has('stage_id') || next.has('create')
       ? { ...location.state, stagesOrigin: !replace || location.state?.stagesOrigin }
-      : { ...location.state, fromTask: undefined, stagesOrigin: undefined };
+      : { ...location.state, fromTask: undefined, fromTicket: undefined, stagesOrigin: undefined };
     setParams(next, {replace, state});
   }
   const setView = (value: ViewType) => updateParams({view:value === 'table' ? '' : value});

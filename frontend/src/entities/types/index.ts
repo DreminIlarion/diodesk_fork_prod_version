@@ -328,6 +328,7 @@ interface TicketPerson {
 }
 
 export interface Ticket {
+  stage_id?: string | null;
   reporter?: TicketPerson | null;
   assignee?: TicketPerson | null;
   id: string;

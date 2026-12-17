@@ -1,3 +1,4 @@
+import { canViewTasks } from '@/entities/session/model/taskAccess';
 import type { User as DeskUser } from '@/entities/types';
 import { Bell, Building2, CheckSquare, CircleHelp, FolderOpen, LayoutDashboard,
   Package, Star, Ticket, User, UserPlus, type LucideIcon } from 'lucide-react';
@@ -29,5 +30,5 @@ export function navigation(user: DeskUser | null) {
   const roles = accountRoles(user);
   const customer = roles.some(r => ['customer','customer_admin'].includes(r));
   const staff = roles.some(r => ['support_agent','support_manager','executor','admin'].includes(r));
-  return entries.filter(item => (!item.staff || staff) && (item.customer === undefined || item.customer === customer));
+  return entries.filter(item => item.to === '/tasks' ? canViewTasks(user) : (!item.staff || staff) && (item.customer === undefined || item.customer === customer));
 }

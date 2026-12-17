@@ -82,7 +82,7 @@ export function TicketTabs({ model }: { model: ReturnType<typeof useTicketDetail
                     return (
                       <div
                         key={file.id}
-                        onClick={() => openPreview(file)}
+                        onClick={() => { if (!isImage || imagePreviews[file.id]) openPreview(file); }}
                         className="bg-[var(--hover-1)] border border-[var(--border-color)] rounded-2xl overflow-hidden group hover:border-[var(--border-color)] transition-all cursor-pointer"
                       >
                         <div className="h-52 bg-zinc-950 flex items-center justify-center relative overflow-hidden">
@@ -92,6 +92,10 @@ export function TicketTabs({ model }: { model: ReturnType<typeof useTicketDetail
                               alt={file.original_filename}
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                             />
+                          ) : model.previewErrors[file.id] ? (
+                            <span role="status" className="px-4 pb-8 text-center text-sm text-zinc-200">
+                              {model.previewErrors[file.id]}
+                            </span>
                           ) : isImage ? (
                             <Loader2 className="w-8 h-8 text-[var(--text-primary)]/40 animate-spin" />
                           ) : (

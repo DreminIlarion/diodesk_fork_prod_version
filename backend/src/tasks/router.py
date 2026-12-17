@@ -3,6 +3,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, status
 
 from src.iam.dependencies import CurrentSubjectDep, get_current_subject
+from src.iam.domain.exceptions import PermissionDeniedError
+from src.iam.domain.vo import UserRole
 from src.shared.dependencies import PaginationDep
 from src.shared.schemas import Page
 
@@ -29,8 +31,18 @@ from .schemas import (
     TaskViewResponse,
 )
 
-router = APIRouter(prefix="/tasks", tags=["Задания сотрудникам"])
-v2_router = APIRouter(prefix="/tasks", tags=["Задания сотрудникам v2"])
+
+def require_task_staff(subject: CurrentSubjectDep) -> None:
+    if not subject.roles or any(role not in UserRole.staff_roles() for role in subject.roles):
+        raise PermissionDeniedError("Tasks are restricted to staff")
+
+
+router = APIRouter(
+    prefix="/tasks", dependencies=[Depends(require_task_staff)], tags=["Задания сотрудникам"]
+)
+v2_router = APIRouter(
+    prefix="/tasks", dependencies=[Depends(require_task_staff)], tags=["Задания сотрудникам v2"]
+)
 
 
 @router.post(

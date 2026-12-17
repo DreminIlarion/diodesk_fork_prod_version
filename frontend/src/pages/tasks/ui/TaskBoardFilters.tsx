@@ -76,7 +76,7 @@ export function TaskBoardFilters({ model }: { model: ReturnType<typeof useTasksM
             {selP && (
               <button
                 type="button"
-                onClick={() => navigate(`/projects/${selP}`)}
+                onClick={() => navigate(`/projects/${selP}`, { state: { fromTaskBoard: true } })}
                 title="Перейти к проекту"
                 className="flex h-[42px] w-[42px] shrink-0 items-center justify-center
                            rounded-xl border border-[var(--border-color)]

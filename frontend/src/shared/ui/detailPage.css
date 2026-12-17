@@ -423,3 +423,22 @@
   .pd-menu { left: 36px; top: calc(100% + 5px); }
   .pd-head { position: relative; }
 }
+
+.pd-company button.pd-phone {
+  text-align: left;
+  cursor: pointer;
+  user-select: text;
+}
+.pd-company .pd-phone:hover { color: var(--text-primary); }
+.pd-phone svg:last-child { opacity: .7; }
+.pd-contributors { margin-top: 16px; }
+.pd-contributors summary, .pd-recent summary { cursor: pointer; }
+.pd-recent summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 650;
+}
+.pd-recent summary svg:last-child { margin-left: auto; }
+.pd-recent[open] summary svg:last-child { transform: rotate(180deg); }
+.pd-recent .pd-between { margin-top: 12px; justify-content: flex-end; }

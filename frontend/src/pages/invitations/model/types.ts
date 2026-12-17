@@ -6,8 +6,6 @@ export interface RoleOption {
   label: string;
   desc: string;
   icon: React.ReactNode;
-  color: string;
-  borderColor: string;
   group: 'client' | 'staff';
 }
 

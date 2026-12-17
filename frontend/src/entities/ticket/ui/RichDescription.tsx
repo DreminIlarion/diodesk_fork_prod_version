@@ -47,30 +47,25 @@ function parseDescription(text: string): Segment[] {
 
 function InlineImage({ attachmentId }: { attachmentId: string }) {
   const [url, setUrl] = useState<string | null>(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    setLoading(true);
+    setError(null);
     let cancelled = false;
     let objectUrl: string | null = null;
 
     (async () => {
       try {
-        const { download_url } = await attachmentsApi.getPresignedDownloadUrl(attachmentId);
-        const finalUrl = download_url.replace(
-          /http:\/\/(minio|maildev):9000/g,
-          'http://localhost:9900'
-        );
-        const response = await fetch(finalUrl);
-        if (!response.ok) throw new Error('Failed to fetch');
-        const blob = await response.blob();
+        const blob = await attachmentsApi.getImageBlob(attachmentId);
         if (!cancelled) {
           objectUrl = URL.createObjectURL(blob);
           setUrl(objectUrl);
           setLoading(false);
         }
-      } catch {
-        if (!cancelled) { setError(true); setLoading(false); }
+      } catch (err) {
+        if (!cancelled) { setError(err instanceof Error && err.message === 'IMAGE_MISSING' ? 'Изображение не найдено в хранилище' : 'Не удалось загрузить изображение'); setLoading(false); }
       }
     })();
 
@@ -95,7 +90,7 @@ function InlineImage({ attachmentId }: { attachmentId: string }) {
       <div className="inline-flex items-center gap-2 my-2 px-3 py-2
                       bg-red-500/10 rounded-lg border border-red-500/20">
         <ImageOff size={16} className="text-red-400" />
-        <span className="text-sm text-red-400">Не удалось загрузить изображение</span>
+        <span className="text-sm text-red-400">{error ?? 'Не удалось загрузить изображение'}</span>
       </div>
     );
   }
