@@ -2,7 +2,7 @@
 
 interface ImportMetaEnv {
   readonly VITE_API_URL: string;
-  // добавьте другие переменные при необходимости
+  readonly VITE_DIO_COMPANY_ID: string;
 }
 
 interface ImportMeta {

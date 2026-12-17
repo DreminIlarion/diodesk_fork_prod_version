@@ -132,4 +132,4 @@ export const CAN_SELECT_COUNTERPARTY_ROLES = [
   'executor',
 ];
 
-export const DIO_COMPANY_ID = '257a8c2a-0535-47b4-9094-a1e133bb00c9';
+export const DIO_COMPANY_ID = import.meta.env.VITE_DIO_COMPANY_ID.trim().toLowerCase();
