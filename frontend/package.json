@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "check:layers": "node scripts/check-layers.mjs",
     "build": "vite build",
     "preview": "vite preview"
   },

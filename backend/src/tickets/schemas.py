@@ -54,6 +54,7 @@ class CommentResponse(BaseModel):
     updated_at: datetime = Field(..., description="Дата обновления")
     ticket_id: UUID = Field(..., description="ID тикета к которому оставлен комментарий")
     author_id: UUID = Field(..., description="ID автора (тот кто написал комментарий)")
+    author_full_name: str | None = None
     author_role: UserRole | None = None
     text: str = Field(..., description="Текст комментария")
     type: CommentType = Field(..., description="Тип комментария")

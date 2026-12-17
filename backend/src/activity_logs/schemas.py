@@ -10,6 +10,7 @@ class ActivityLogResponse(BaseModel):
     aggregate_type: str = Field(description="Тип агрегата для которого записан лог")
     aggregate_id: UUID = Field(description="Идентификатор агрегата")
     action: str = Field(description="Бизнес действие которое было над агрегатом")
+    actor_full_name: str | None = None
     actor_id: UUID = Field(description="Субъект, который выполнил действие")
     occurred_on: datetime = Field(description="Время когда произошло действие")
 

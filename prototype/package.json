@@ -1,0 +1,19 @@
+{
+  "name": "dio-design-preview",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "npm run build && node server.mjs"
+  },
+  "dependencies": {
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "lucide-react": "0.577.0",
+    "@fontsource-variable/mulish": "5.2.8"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.3",
+    "playwright-core": "1.56.1"
+  }
+}

@@ -1,0 +1,147 @@
+import { ticketsApi } from '@/entities/api/client';
+import { attachmentsApi } from '@/entities/api/attachments';
+import { serializeBlocks, type DescriptionBlock } from '@/features/ticket-editor/TicketEditor';
+import type { useTicketForm } from './useTicketForm';
+import type { useTicketDraft } from './useTicketDraft';
+import { useState } from 'react';
+import { DIO_COMPANY_ID } from './config';
+
+export function useTicketSubmission({
+  discardDraft,
+  returnToOrigin,
+  submitting,
+  setSubmitting,
+  descriptionBlocks,
+  title,
+  priority,
+  type,
+  tags,
+  actualReporter,
+  selectedProject,
+  selectedStage,
+  ticketViewType,
+  isCustomer,
+  customerCounterparty,
+  selectedCounterparty,
+  workType,
+  generalFiles,
+  selectionType,
+}: ReturnType<typeof useTicketForm> & ReturnType<typeof useTicketDraft>) {
+  // =============================================================================
+  const [submitError, setSubmitError] = useState('');
+  const handleSubmit = async () => {
+    if (submitting) return;
+
+    if (selectionType === 'project' && !selectedProject) {
+      setSubmitError('Выберите проект на первом шаге.');
+      return;
+    }
+    setSubmitError('');
+    setSubmitting(true);
+
+    try {
+      const textOnlyDescription = descriptionBlocks
+        .filter((block): block is Extract<DescriptionBlock, { type: 'text' }> => block.type === 'text')
+        .map((block) => block.value.trim())
+        .filter(Boolean)
+        .join('\n\n');
+
+      const data: any = {
+        title: title.trim(),
+
+        description: textOnlyDescription || '(описание с изображениями)',
+
+        priority,
+        type,
+
+        tags: tags.map((tag) => ({
+          name: tag.name,
+          color: tag.color || '#64748b',
+        })),
+
+        reporter_id: actualReporter?.id,
+      };
+
+      if (selectedProject) {
+        // Если выбран проект — counterparty_id НЕ шлём, backend возьмёт его из проекта
+        data.project_id = selectedProject.id;
+
+        if (selectedStage) {
+          data.stage_id = selectedStage.id;
+        }
+      } else if (ticketViewType === 'company') {
+        // Компания без проекта → просто counterparty
+        data.counterparty_id = DIO_COMPANY_ID;
+      } else if (isCustomer && customerCounterparty) {
+        data.counterparty_id = customerCounterparty.id;
+      } else if (selectedCounterparty) {
+        data.counterparty_id = selectedCounterparty.id;
+      }
+
+      const normalizedWorkType = workType.trim();
+
+      if (normalizedWorkType) {
+        data.work_type = normalizedWorkType;
+      }
+
+      const ticket = await ticketsApi.create(data);
+      const imageBlocks = descriptionBlocks.filter(
+        (block): block is Extract<DescriptionBlock, { type: 'image' }> =>
+          block.type === 'image' && Boolean(block.localFile),
+      );
+
+      const uploadMap: Record<string, string> = {};
+
+      for (const block of imageBlocks) {
+        try {
+          const attachment = await attachmentsApi.uploadAttachment(block.localFile!, 'ticket', ticket.id);
+
+          uploadMap[block.id] = attachment.id;
+        } catch (error) {
+          console.error('Image upload failed:', block.id, error);
+        }
+      }
+
+      if (imageBlocks.length > 0) {
+        let finalDescription = serializeBlocks(descriptionBlocks);
+
+        for (const [blockId, attachmentId] of Object.entries(uploadMap)) {
+          finalDescription = finalDescription.replaceAll(
+            `![image](local:${blockId})`,
+            `![image](media://${attachmentId})`,
+          );
+        }
+
+        finalDescription = finalDescription.replace(/!\[image\]\(local:[a-f0-9-]+\)\n*/gi, '');
+
+        await ticketsApi.update(ticket.id, {
+          description: finalDescription,
+        });
+      }
+
+      for (const file of generalFiles.filter((item) => item.status === 'pending')) {
+        try {
+          await attachmentsApi.uploadAttachment(file.file, 'ticket', ticket.id);
+        } catch (error) {
+          console.error('File upload failed:', file.file.name, error);
+        }
+      }
+
+      discardDraft();
+      returnToOrigin();
+    } catch (error: any) {
+      setSubmitError(
+        error?.response?.data?.error?.public_message ||
+          'Не удалось сохранить заявку. Проверьте данные и повторите попытку.',
+      );
+      console.error('Submit failed:', error?.response?.data || error);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return {
+    handleSubmit,
+    submitError,
+  };
+}

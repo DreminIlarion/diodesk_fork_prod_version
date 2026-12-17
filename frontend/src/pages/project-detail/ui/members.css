@@ -1,0 +1,27 @@
+.pm-shade { position:fixed; inset:0; z-index:100; background:#0007; }
+.pm-dialog { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); width:min(600px,calc(100vw - 24px)); max-height:90dvh; display:flex; flex-direction:column; z-index:101; background:var(--bg-primary); color:var(--text-primary); border:1px solid var(--border-color); border-radius:18px; box-shadow:var(--shadow-lg); font-size:16px; }
+.pm-dialog :is(header,footer,.pm-person,.pm-picked>div) { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.pm-dialog header,.pm-dialog footer { padding:16px 20px; }
+.pm-dialog h2 { font-size:20px; font-weight:700; }
+.pm-dialog small,.pm-dialog p { display:block; font-size:14px; color:var(--text-secondary); }
+.pm-dialog [role=alert] { color:var(--error); }
+.pm-dialog button:enabled { cursor:pointer; }
+.pm-dialog button:disabled { opacity:.55; }
+.pm-dialog header div,.pm-person span,.pm-picked strong { min-width:0; overflow-wrap:anywhere; }
+.pm-query { margin:0 20px 12px; position:relative; }
+.pm-query svg { position:absolute; top:13px; left:12px; color:var(--text-secondary); }
+.pm-query input { padding-left:40px; width:100%; }
+.pm-list { overflow:auto; padding:0 14px 12px; overscroll-behavior:contain; }
+.pm-list > p { padding:12px; }
+.pm-dialog footer { border-top:1px solid var(--border-color); flex-wrap:wrap; }
+.pm-person,.pm-picked { padding:12px; border-radius:12px; width:100%; text-align:left; }
+.pm-person:hover,.pm-picked { background:var(--hover-2); }
+.pm-picked { margin-bottom:8px; }
+.pm-picked > small { margin:6px 0; }
+.pm-dialog .pm-picked [role=group] { flex-wrap:wrap; gap:6px; justify-content:flex-start; }
+.pm-picked [aria-pressed] { display:flex; align-items:center; gap:4px; padding:6px 9px; font-size:14px; border:1px solid var(--border-strong); border-radius:9px; }
+.pm-picked [aria-pressed=true] { border-color:var(--success); background:var(--status-resolved-bg); color:var(--status-resolved-text); }
+.pm-invite { padding:12px 20px; border-top:1px solid var(--border-color); }
+.pm-invite a { display:inline-block; font-weight:650; text-decoration:underline; text-underline-offset:3px; margin-bottom:5px; }
+.pm-dialog footer small { flex:1; min-width:140px; }
+.pm-list { min-height:90px; }

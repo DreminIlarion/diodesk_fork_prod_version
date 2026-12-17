@@ -65,7 +65,15 @@ async def mark_as_read(
         current_user: CurrentUserDep,
         service: NotificationServiceDep,
 ) -> NotificationResponse:
-    return await service.mark_as_read(notification_id, read_by=current_user.id)
+    notification = await service.mark_as_read(notification_id, read_by=current_user.id)
+    return map_notification_to_response(notification)
+
+
+@router.patch("/read-all", status_code=status.HTTP_204_NO_CONTENT)
+async def mark_all_as_read(
+        current_user: CurrentUserDep, service: NotificationServiceDep
+) -> None:
+    await service.mark_all_as_read(current_user.id)
 
 
 @broker_router.subscriber(

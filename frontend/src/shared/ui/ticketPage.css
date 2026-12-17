@@ -1,0 +1,7 @@
+.nt-page,.td-page {
+  --ticket-gold:color-mix(in srgb,#eca923 70%,var(--text-primary));
+  container:ticket / inline-size; color:var(--text-primary); padding:12px clamp(4px,1vw,18px) 48px;
+  scroll-margin-top:88px; font-size:16px;
+  & button:enabled { cursor:pointer; }
+  & button:focus-visible { outline:2px solid var(--field-focus); outline-offset:2px; }
+}

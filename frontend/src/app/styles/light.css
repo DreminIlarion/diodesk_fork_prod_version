@@ -1,0 +1,191 @@
+[data-theme="light"] {
+  color-scheme: light;
+
+  --workspace-bg: #f3f3f4;
+  --rating-active: #047454;
+  --rating-empty: #56776d;
+  --bg-primary: #ffffff;
+  --bg-secondary: #f8f8f9;
+  --bg-tertiary: #e9eaed;
+  --bg-card: #ffffff;
+  --bg-card-hover: #fafafb;
+  --bg-sidebar: #ffffff;
+  --bg-sidebar-inner: #f7f7f8;
+  --bg-all: #000000;
+  --panel-shadow: 0 1px 2px #20202708, 0 3px 8px #20202704;
+
+  --border-color: #dedfe3;
+  --border-hover: #b8bbc3;
+  --border-strong: #a9adb7;
+  --text-primary: #222328;
+  --text-secondary: #50535c;
+  --text-muted: #616570;
+  --text-disabled: #777b85;
+
+  --accent: #b51d33;
+  --accent-light: #bb2036;
+  --accent-dark: #98142a;
+  --accent-glow: #bd243623;
+  --accent-soft: #fbecef;
+  --success: #047455;
+  --warning: #975506;
+  --error: #b51a2c;
+  --info: #235db8;
+
+  --hover-1: rgb(36 38 46 / 4%);
+  --hover-2: rgb(36 38 46 / 7%);
+  --hover-3: rgb(36 38 46 / 11%);
+
+  --grid-color: rgb(47 50 59 / 7%);
+  --dot-color: rgb(47 50 59 / 16%);
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.10), 0 2px 4px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.12), 0 6px 12px rgba(0, 0, 0, 0.10);
+
+  --scroll-thumb:       rgba(148, 163, 184, 0.50);
+  --scroll-thumb-hover: rgba(148, 163, 184, 0.75);
+
+  --status-new-bg: #eaf1ff;
+  --status-new-text: #244e91;
+  --status-new-border: #c3d6f4;
+
+  --status-agreement-bg: #f3f4f6;
+  --status-agreement-text: #4b5563;
+  --status-agreement-border: #d1d5db;
+
+  --status-open-bg: #eaf1ff;
+  --status-open-text: #244e91;
+  --status-open-border: #c3d6f4;
+
+  --status-progress-bg: #fff4d8;
+  --status-progress-text: #92400e;
+  --status-progress-border: #e9c579;
+
+  --status-waiting-bg: #f3f4f6;
+  --status-waiting-text: #4b5563;
+  --status-waiting-border: #d1d5db;
+
+  --status-resolved-bg: #e3f5ec;
+  --status-resolved-text: #066342;
+  --status-resolved-border: #accfbc;
+
+  --status-closed-bg: #f3f4f6;
+  --status-closed-text: #4b5563;
+  --status-closed-border: #d1d5db;
+
+  --status-reopened-bg: #fee2e2;
+  --status-reopened-text: #b91c1c;
+  --status-reopened-border: #fca5a5;
+
+  --status-rejected-bg: #f3f4f6;
+  --status-rejected-text: #4b5563;
+  --status-rejected-border: #d1d5db;
+
+  --priority-low-bg: #d1fae5;
+  --priority-low-text: #047857;
+  --priority-low-border: #b0d7c6;
+
+  --priority-medium-bg: #fff4dc;
+  --priority-medium-text: #92400e;
+  --priority-medium-border: #eac88d;
+
+  --priority-high-bg: #fff0e3;
+  --priority-high-text: #9a3412;
+  --priority-high-border: #edc39d;
+
+  --priority-critical-bg: #ffebed;
+  --priority-critical-text: #a5132c;
+  --priority-critical-border: #f3bfc7;
+
+  --type-incident-bg: #fee2e2;
+  --type-incident-text: #b91c1c;
+  --type-incident-border: #fca5a5;
+
+  --type-service-bg: #dbeafe;
+  --type-service-text: #1e40af;
+  --type-service-border: #93c5fd;
+
+  --type-consultation-bg: #f3f4f6;
+  --type-consultation-text: #4b5563;
+  --type-consultation-border: #d1d5db;
+
+  --type-complaint-bg: #ffedd5;
+  --type-complaint-text: #9a3412;
+  --type-complaint-border: #fdba74;
+
+  --type-task-bg: #d1fae5;
+  --type-task-text: #047857;
+  --type-task-border: #6ee7b7;
+
+  --type-problem-bg: #fef3c7;
+  --type-problem-text: #92400e;
+  --type-problem-border: #fcd34d;
+
+  --type-change-bg: #dbeafe;
+  --type-change-text: #1e40af;
+  --type-change-border: #93c5fd;
+
+  --type-improvement-bg: #d1fae5;
+  --type-improvement-text: #047857;
+  --type-improvement-border: #6ee7b7;
+
+  --type-other-bg: #f3f4f6;
+  --type-other-text: #4b5563;
+  --type-other-border: #d1d5db;
+}
+
+[data-theme="light"] {
+  & #main-content, & .shell-side, & .shell-drawer, & .shell-header {
+    background:var(--workspace-bg);
+  }
+  & .shell-caption { color:var(--text-muted); font-weight:650; }
+  & .shell-nav a[aria-current=page] { background:var(--accent-soft); color:var(--accent-dark); font-weight:700; }
+  & .shell-nav a[aria-current=page]::before { background:var(--accent); }
+  & .shell-nav a:not([aria-current]):hover { background:var(--hover-2); }
+  & .section-heading h1 { letter-spacing:-.03em; }
+  & .section-count { background:#e4e4e8; color:#464852; }
+  & .section-subtitle { color:var(--text-muted); }
+  & .section-actions > .btn-action[data-action=default] {
+    background:#292a30;
+    border-color:#292a30;
+    color:white;
+    --action-trace:#f996a3;
+    box-shadow:0 2px 4px #17181d18;
+  }
+  & .section-actions > .btn-action[data-action=default]:hover { background:#383941; }
+  & .section-actions > button:not(.btn-action):not(:hover) { background:var(--bg-card); }
+  & :is(.desk-surface,.td-sidebar > div,.td-panel,.pd-panel,.project-tile,.nt-topic,
+        .nt-context,.nt-next,.mc-card,.mc-main > div,.task-links,.task-list,.nf-feed,.section-stat) {
+    background-color:var(--bg-card);
+    box-shadow:var(--panel-shadow);
+  }
+  & button.section-stat:hover, & .project-tile:hover {
+    border-color:var(--border-hover);
+    box-shadow:0 3px 12px #24252b0b;
+  }
+  & button.section-stat[aria-pressed=true] {
+    background:var(--bg-card);
+    border-color:#d58b98;
+    box-shadow:inset 3px 0 var(--accent),var(--panel-shadow);
+  }
+  & .section-stat[aria-pressed=true] > span:first-child { color:var(--accent); background:var(--accent-soft); }
+  & .project-track { background:#e4e5e9; }
+  & .project-tile-top [data-status=active] { color:var(--status-resolved-text); font-weight:600; }
+  & .ticket-table > :first-child { background:var(--bg-secondary); border-radius:12px 12px 0 0; color:var(--text-secondary); font-weight:650; }
+  & .desk-section .section-search:not(:focus) { background-color:var(--bg-card); }
+  & :is(.td-title,.pd-actions) .btn-action:not(:hover) { background:var(--bg-card); box-shadow:var(--panel-shadow); }
+  & :is(.td-page,.nt-page) { --ticket-gold:#885008; }
+  & :is(.td-switch,.nf-tabs,.mc-tabs,.pd-tabs,.inv-tabs) button[aria-pressed=true] {
+    color:var(--accent-dark); background:var(--accent-soft); border-color:var(--accent); font-weight:650;
+  }
+  & :is(.desk-section,.td-page,.nt-page,.pd-page,.pm-dialog) :is(
+    [class~="text-[var(--text-primary)]/20"],[class~="text-[var(--text-primary)]/25"],
+    [class~="text-[var(--text-primary)]/30"],[class~="text-[var(--text-primary)]/35"],
+    [class~="text-[var(--text-primary)]/40"],[class~="text-[var(--text-primary)]/45"],
+    [class~="text-[var(--text-primary)]/50"],[class~="text-[var(--text-primary)]/55"]
+  ):not(:disabled):not(:hover) { color:var(--text-muted); }
+  & .feedback-stars .lucide-star { color:var(--rating-empty); }
+  & .feedback-stars .lucide-star.fill-emerald-500 { color:var(--rating-active); fill:currentColor; }
+  & .td-tag { color:color-mix(in srgb, var(--tag-color) 45%, #182237); }
+}

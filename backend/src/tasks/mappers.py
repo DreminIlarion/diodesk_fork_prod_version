@@ -95,6 +95,10 @@ def map_task_view_to_response(
         completed_at=task.completed_at,
         working_since=task.working_since,
         project_id=task.project_id,
+        stage_name=(
+            next((stage.name for stage in project.stages if stage.id == task.stage_id), None)
+            if project is not None and task.stage_id is not None else None
+        ),
         stage_id=task.stage_id,
         ticket_id=task.ticket_id,
         attachments=attachments,

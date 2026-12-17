@@ -20,6 +20,8 @@ venv/
 ENV/
 env/
 
+prototype/
+
 # Дистрибуция и установка
 build/
 develop-eggs/

@@ -1,0 +1,20 @@
+.td-sidebar > .td-relations { padding:5px; }
+.td-relations > a, .td-relations > p { padding:12px; color:var(--text-secondary); font-size:14px; }
+.td-relations > a { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:start; gap:10px; border-radius:12px; transition:background .16s; }
+.td-relations > a:not(:first-child) { box-shadow:0 -1px var(--border-color); }
+.td-relations > a:hover, .td-relations > a:focus-visible { background:var(--hover-2); }
+.td-relations svg { flex:none; }
+.td-relations > a svg:first-child { color:var(--ticket-gold); }
+.td-relations > a svg:last-child { align-self:center; transition:transform .16s; }
+.td-relations > a:hover svg:last-child { color:var(--ticket-gold); transform:translateX(3px); }
+.td-relations strong { color:var(--text-primary); font-size:17px; font-weight:650; line-height:20px; margin-bottom:4px; }
+.td-relations .td-relation-name { color:var(--text-primary); font-size:16px; font-weight:500; }
+.td-relations > a:hover .td-relation-name { text-decoration:underline; text-underline-offset:3px; }
+.td-sidebar > div > h3 { font-size:17px; font-weight:650; }
+.td-relations span { display:grid; gap:3px; }
+.td-contacts { display:flex; flex-wrap:wrap; gap:6px 16px; padding:0 12px 12px 41px; }
+.td-contacts a { display:flex; gap:7px; align-items:center; font-size:14px; color:var(--text-secondary); }
+.td-contacts a:hover { color:var(--text-primary); text-decoration:underline; }
+.td-sidebar .td-info h3 { margin-bottom:5px; }
+.td-info > .space-y-4 > div { margin-block:0; padding-block:6px; }
+.td-info > .space-y-4 > div:last-child { padding-bottom:0; }

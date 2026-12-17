@@ -9,6 +9,7 @@ from src.activity_logs.schemas import ActivityLogResponse
 from src.iam.dependencies import (
     CurrentSubjectDep,
     CurrentUserDep,
+    UserRepoDep,
     get_current_subject,
 )
 from src.shared.dependencies import PaginationDep
@@ -21,6 +22,7 @@ from .dependencies import (
     ReactionServiceDep,
     TicketQueryServiceDep,
     TicketServiceDep,
+    TicketRepoDep,
     get_ticket_or_404,
 )
 from .domain.activity_logs import AGGREGATE_TYPE
@@ -166,6 +168,35 @@ async def delete_ticket(
     return await service.archive(ticket_id=ticket_id, current_subject=current_subject)
 
 
+async def _ticket_author_names(
+    ticket_id: UUID,
+    viewer_id: UUID,
+    ids: set[UUID],
+    users: UserRepoDep,
+    tickets: TicketRepoDep,
+) -> dict[UUID, str]:
+    """Resolve only authors on this page, within the viewer's ticket scope."""
+    if not ids:
+        return {}
+    viewer = await users.read(viewer_id)
+    if not viewer or not viewer.is_active:
+        return {}
+    if not (viewer.is_staff and viewer.counterparty_id is None):
+        ticket = await tickets.read(ticket_id)
+        if not (viewer.is_customer and viewer.counterparty_id and ticket
+                and ticket.counterparty_id == viewer.counterparty_id):
+            return {}
+    authors = await users.get_by_ids(list(ids))
+    names = {}
+    for user in authors:
+        name = user.full_name.value.strip() if user.full_name else ""
+        if not name or name == "None":
+            name = user.username.value.strip() if user.username else ""
+        if name:
+            names[user.id] = name
+    return names
+
+
 @router.get(
     path="/{ticket_id}/history",
     status_code=status.HTTP_200_OK,
@@ -176,9 +207,18 @@ async def delete_ticket(
 )
 async def get_ticket_history(
     ticket_id: UUID,
+    viewer: CurrentUserDep,
+    users: UserRepoDep,
+    tickets: TicketRepoDep,
     paginator: ActivityLogPaginatorFunc = Depends(get_activity_logs_paginator),
 ) -> Page[ActivityLogResponse]:
-    return await paginator(AGGREGATE_TYPE, ticket_id)
+    page = await paginator(AGGREGATE_TYPE, ticket_id)
+    names = await _ticket_author_names(
+        ticket_id, viewer.id, {item.actor_id for item in page.items}, users, tickets,
+    )
+    for item in page.items:
+        item.actor_full_name = names.get(item.actor_id)
+    return page
 
 
 @router.get(
@@ -192,16 +232,26 @@ async def get_ticket_comments(
     pagination: PaginationDep,
     current_user: CurrentUserDep,
     service: CommentServiceDep,
+    users: UserRepoDep,
+    tickets: TicketRepoDep,
     include_internal: Annotated[
         bool, Query(..., description="Видеть внутренние комментарии (только для поддержки)")
     ] = False,
 ) -> Page[CommentWithReactionsResponse]:
-    return await service.get_comments(
+    page = await service.get_comments(
         ticket_id=ticket_id,
         pagination=pagination,
         current_subject=current_user,
         include_internal=include_internal,
     )
+    if page.items:
+        names = await _ticket_author_names(
+            page.items[0].ticket_id, current_user.id,
+            {item.author_id for item in page.items}, users, tickets,
+        )
+        for item in page.items:
+            item.author_full_name = names.get(item.author_id)
+    return page
 
 
 @router.get(
@@ -215,16 +265,26 @@ async def get_comment_replies(
     pagination: PaginationDep,
     current_user: CurrentUserDep,
     service: CommentServiceDep,
+    users: UserRepoDep,
+    tickets: TicketRepoDep,
     include_internal: Annotated[
         bool, Query(..., description="Видеть внутренние комментарии (только для поддержки)")
     ] = False,
 ) -> Page[CommentWithReactionsResponse]:
-    return await service.get_comment_replies(
+    page = await service.get_comment_replies(
         comment_id=comment_id,
         pagination=pagination,
         current_subject=current_user,
         include_internal=include_internal,
     )
+    if page.items:
+        names = await _ticket_author_names(
+            page.items[0].ticket_id, current_user.id,
+            {item.author_id for item in page.items}, users, tickets,
+        )
+        for item in page.items:
+            item.author_full_name = names.get(item.author_id)
+    return page
 
 
 @router.post(

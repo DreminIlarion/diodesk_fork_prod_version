@@ -1,0 +1,710 @@
+import { ProfilePhoto } from '@/shared/ui/ProfilePhoto';
+import { ChatAttachment, type ChatFile } from './ChatAttachment';
+import { sendOnEnter } from './chatInput';
+import { ActionButton } from '@/shared/ui/ActionButton';
+import { collectPages } from '@/shared/lib/pagination';
+// components/helpers/CommentItem.tsx
+import React, { useState, useRef, useCallback, useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  Reply, Send, Paperclip, MoreVertical, Pencil, Trash2,
+  ChevronDown, ChevronUp, Loader2, X, File, 
+} from 'lucide-react';
+import { ticketsApi } from '@/entities/api/client';
+import { attachmentsApi } from '@/entities/api/attachments';
+import { useToast } from '@/shared/ui/use-toast';
+
+interface CommentItemProps {
+  comment: any;
+  replySlot: React.RefObject<HTMLDivElement | null>;
+  isReplying: boolean;
+  onReply: (id: string) => void;
+  onSendReply: (id: string, text: string, internal: boolean) => Promise<any>;
+  onEditComment: (id: string, newText: string) => Promise<void>;
+  onDeleteComment: (id: string) => void;
+  replyText: string;
+  setReplyText: (text: string) => void;
+  replyingTo: string | null;
+  setReplyingTo: (id: string | null) => void;
+  getAvatar: (id: string) => string | undefined | null;
+  getAuthorName: (comment: any) => string;
+  formatRelativeTime: (date: string) => string;
+  deletedReply: {id:string} | null;
+  handleDownload: (id: string) => void;
+  ticketId: string;
+  currentUser: any;
+  level?: number;
+  onReplyAdded?: (parentId: string, newReply: any) => void;
+
+  onReplyEdited?: (replyId: string, newText: string, parentId: string) => void;
+  onReactionUpdated?: (commentId: string, reactions: any) => void;
+}
+
+const REACTIONS_CONFIG = [
+  { type: 'like', emoji: '/media/icons/like.svg', label: 'Нравится', isImage: true },
+  { type: 'thanks', emoji: '/media/icons/thanks.svg', label: 'Спасибо', isImage: true },
+  { type: 'in_progress', emoji: '/media/icons/in_progress.svg', label: 'В работе', isImage: true },
+  { type: 'resolved', emoji: '/media/icons/resolved.svg', label: 'Решено', isImage: true },
+  { type: 'important', emoji: '/media/icons/important.svg', label: 'Важно', isImage: true },
+];
+
+const getReactionChipClass = (isActive: boolean) =>
+  [
+    'inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border select-none',
+    'backdrop-blur-sm transition-all duration-150 active:scale-[0.98]',
+    'shadow-[inset_0_1px_0_rgba(255,255,255,0.03),0_1px_2px_rgba(0,0,0,0.18)]',
+    isActive
+      ? 'bg-blue-900/40 border-blue-500/35 text-[var(--text-primary)] hover:bg-blue-800/40'
+      : 'bg-[var(--hover-2)] border-[var(--border-color)] text-[var(--text-primary)]/70 hover:bg-[var(--hover-2)] hover:border-[var(--border-hover)] hover:text-[var(--text-primary)]/85 hover:-translate-y-[1px]',
+  ].join(' ');
+
+const getReactionPickerItemClass = (isActive: boolean) =>
+  [
+    'h-10 w-10 rounded-full flex items-center justify-center',
+    'transition-all duration-150 active:scale-95',
+    isActive
+      ? 'bg-[var(--hover-3)] scale-110 shadow-[0_4px_14px_rgba(0,0,0,.22)]'
+      : 'hover:bg-[var(--hover-3)] hover:scale-110',
+  ].join(' ');
+
+// ─── Компонент превью файла в ответе ─────────────────────────────────────────
+
+interface ReplyFilePreviewProps {
+  file: File;
+  onRemove: () => void;
+}
+
+function ReplyFilePreview({ file, onRemove }: ReplyFilePreviewProps) {
+  const [preview, setPreview] = useState<string | null>(null);
+  const isImage = file.type.startsWith('image/');
+
+  useEffect(() => {
+    if (!isImage) return;
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file, isImage]);
+
+  const formatSize = (bytes: number) => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  return (
+    <div className="relative group flex items-center gap-2 px-2.5 py-1.5 bg-[var(--hover-2)] border border-[var(--border-color)] rounded-lg">
+      {isImage && preview ? (
+        <img src={preview} alt={file.name} className="w-8 h-8 rounded object-cover flex-shrink-0" />
+      ) : (
+        <div className="w-8 h-8 rounded bg-[var(--hover-2)] flex items-center justify-center flex-shrink-0">
+          <File size={14} className="text-[var(--text-primary)]/40" />
+        </div>
+      )}
+      <div className="min-w-0">
+        <p className="text-xs text-[var(--text-primary)]/70 truncate max-w-[100px]">{file.name}</p>
+        <p className="text-[10px] text-[var(--text-primary)]/40">{formatSize(file.size)}</p>
+      </div>
+      <button
+        onClick={onRemove}
+        className="ml-1 p-0.5 rounded text-[var(--text-primary)]/40 hover:text-red-400 hover:bg-[var(--hover-2)] transition-colors flex-shrink-0"
+      >
+        <X size={12} />
+      </button>
+    </div>
+  );
+}
+
+// ─── Основной компонент 
+
+export const CommentItem = React.memo(({
+  comment,
+  replySlot,
+  isReplying,
+  onReply,
+  onSendReply,
+  onEditComment,
+  onDeleteComment,
+  replyText,
+  setReplyText,
+  replyingTo,
+  setReplyingTo,
+  getAvatar, getAuthorName,
+  formatRelativeTime,
+  deletedReply,
+  handleDownload,
+  ticketId,
+  currentUser,
+  level = 0,
+  onReplyAdded,
+
+  onReplyEdited,
+  onReactionUpdated,
+}: CommentItemProps) => {
+  const [replies, setReplies] = useState<any[]>([]);
+  const [loadingReplies, setLoadingReplies] = useState(false);
+  const [showReplies, setShowReplies] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editText, setEditText] = useState(comment.text);
+
+  const [localReplyCount, setLocalReplyCount] = useState<number>(comment.reply_count || 0);
+  const [reactionCounts, setReactionCounts] = useState<Record<string, number>>(comment.reaction_counts || {});
+  const [userReactions, setUserReactions] = useState<string[]>(comment.user_reactions || []);
+  const [loadingReaction, setLoadingReaction] = useState(false);
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+  const [showReactionPicker, setShowReactionPicker] = useState(false);
+  const [reactionPickerPosition, setReactionPickerPosition] = useState<{ x: number; y: number } | null>(null);
+
+  const [repliesDirty, setRepliesDirty] = useState(false);
+
+  // ── Файлы для ответа ──────────────────────────────────────────────────────
+  const [replyFiles, setReplyFiles] = useState<File[]>([]);
+  const [uploadingReply, setUploadingReply] = useState(false);
+  const replyFileInputRef = useRef<HTMLInputElement>(null);
+
+  const replyTextareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const contextMenuRef = useRef<HTMLDivElement>(null);
+  const reactionPickerRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
+
+  const isInternal = comment.type === 'internal';
+  const isCurrentUser = comment.author_id === (currentUser?.user_id ?? currentUser?.id);
+  const roles: string[] = currentUser?.roles ?? [currentUser?.role];
+  const includeInternal = roles.some(role => ['admin','support_agent','support_manager'].includes(role));
+  const canEdit = isCurrentUser || roles.includes('admin');
+
+  // ── Закрытие по клику вне ─────────────────────────────────────────────────
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+
+      if (contextMenuRef.current && !contextMenuRef.current.contains(event.target as Node))
+        setContextMenu(null);
+      if (reactionPickerRef.current && !reactionPickerRef.current.contains(event.target as Node)) {
+        setShowReactionPicker(false);
+        setReactionPickerPosition(null);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => { setEditText(comment.text); }, [comment.text]);
+  useEffect(() => { setLocalReplyCount(comment.reply_count || 0); }, [comment.reply_count]);
+  useEffect(() => {
+    setReactionCounts(comment.reaction_counts || {});
+    setUserReactions(comment.user_reactions || []);
+  }, [comment.reaction_counts, comment.user_reactions]);
+
+  // ── Очистка файлов при закрытии формы ответа ─────────────────────────────
+  useEffect(() => {
+    if (!isReplying) {
+      setReplyFiles([]);
+    }
+  }, [isReplying]);
+
+  // ── Загрузка ответов ──────────────────────────────────────────────────────
+  const forceLoadReplies = useCallback(async () => {
+    setLoadingReplies(true);
+    try {
+      const response = await collectPages((page, size) => ticketsApi.getCommentReplies(comment.id, {
+        include_internal: includeInternal,
+        page, size,
+      }));
+      setReplies(response.items);
+      setRepliesDirty(false);
+      setShowReplies(true);
+    } catch {
+      toast({ title: 'Ошибка', description: 'Не удалось загрузить ответы', variant: 'destructive' });
+    } finally {
+      setLoadingReplies(false);
+    }
+  }, [comment.id, includeInternal, toast]);
+
+  const loadReplies = useCallback(async () => {
+    if (showReplies && !repliesDirty) { setShowReplies(false); return; }
+    if (replies.length > 0 && !repliesDirty) { setShowReplies(true); return; }
+    await forceLoadReplies();
+  }, [showReplies, replies.length, repliesDirty, forceLoadReplies]);
+
+  // ── Реакции ───
+  const handleReaction = useCallback(async (reactionType: string) => {
+    if (loadingReaction) return;
+    setLoadingReaction(true);
+
+    const hadReaction = userReactions.includes(reactionType);
+    const newUserReactions = hadReaction
+      ? userReactions.filter(r => r !== reactionType)
+      : [...userReactions, reactionType];
+
+    const newReactionCounts = { ...reactionCounts };
+    if (hadReaction) {
+      newReactionCounts[reactionType] = (newReactionCounts[reactionType] || 1) - 1;
+      if (newReactionCounts[reactionType] <= 0) delete newReactionCounts[reactionType];
+    } else {
+      newReactionCounts[reactionType] = (newReactionCounts[reactionType] || 0) + 1;
+    }
+
+    setUserReactions(newUserReactions);
+    setReactionCounts(newReactionCounts);
+    setContextMenu(null);
+    setShowReactionPicker(false);
+    setReactionPickerPosition(null);
+
+    try {
+      await ticketsApi.toggleReaction(comment.id, reactionType);
+    } catch {
+      setUserReactions(userReactions);
+      setReactionCounts(reactionCounts);
+      toast({ title: 'Ошибка', description: 'Не удалось поставить реакцию', variant: 'destructive' });
+    } finally {
+      setLoadingReaction(false);
+    }
+  }, [comment.id, userReactions, reactionCounts, loadingReaction, toast]);
+
+  // ── Контекстное меню ──────────────────────────────────────────────────────
+  const handleContextMenu = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const menuWidth = 220, menuHeight = 220;
+    let x = e.clientX + 8, y = e.clientY + 8;
+    if (x + menuWidth > window.innerWidth) x = e.clientX - menuWidth - 8;
+    if (y + menuHeight > window.innerHeight) y = e.clientY - menuHeight - 8;
+    setContextMenu({ x, y });
+  }, []);
+
+
+
+  // ── Добавление ответа ─────────────────────────────────────────────────────
+  const handleReplyAdded = useCallback(async (newReply: any) => {
+    setLocalReplyCount(prev => prev + 1);
+    setRepliesDirty(true);
+    setLoadingReplies(true);
+    try {
+      const response = await collectPages((page, size) => ticketsApi.getCommentReplies(comment.id, {
+        include_internal: includeInternal,
+        page, size,
+      }));
+      setReplies(response.items);
+      setRepliesDirty(false);
+    } catch {
+      setReplies(prev => {
+        const exists = prev.some(r => r.id === newReply.id);
+        return exists ? prev : [...prev, newReply];
+      });
+    } finally {
+      setLoadingReplies(false);
+    }
+    setShowReplies(true);
+    if (onReplyAdded) onReplyAdded(comment.id, newReply);
+  }, [comment.id, includeInternal, onReplyAdded]);
+
+  const handleNestedEdit = useCallback(async (replyId: string, newText: string) => {
+    await onEditComment(replyId, newText);
+    setReplies(prev => prev.map(r =>
+      r.id === replyId ? { ...r, text: newText, edited_at: new Date().toISOString() } : r
+    ));
+  }, [onEditComment]);
+
+  useEffect(() => {
+    if (!deletedReply || !replies.some(r => r.id === deletedReply.id)) return;
+    setReplies(prev => prev.filter(r => r.id !== deletedReply.id));
+    setLocalReplyCount(prev => Math.max(0, prev - 1));
+  }, [deletedReply, replies]);
+
+  // ── Высота textarea 
+  const adjustReplyHeight = useCallback(() => {
+    const ta = replyTextareaRef.current;
+    if (ta) { ta.style.height = 'auto'; ta.style.height = `${Math.min(ta.scrollHeight, 150)}px`; }
+  }, []);
+
+  useEffect(() => { adjustReplyHeight(); }, [replyText, adjustReplyHeight]);
+
+  // ── Выбор файлов для ответа ───────────────────────────────────────────────
+  const handleReplyFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selected = Array.from(e.target.files || []);
+    if (!selected.length) return;
+
+    const MAX_SIZE = 50 * 1024 * 1024; // 50 MB
+    const oversized = selected.filter(f => f.size > MAX_SIZE);
+    if (oversized.length) {
+      toast({
+        title: 'Файл слишком большой',
+        description: `Максимальный размер файла — 50 MB. Превышен: ${oversized.map(f => f.name).join(', ')}`,
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setReplyFiles(prev => {
+      // Убираем дубли по имени+размеру
+      const existing = new Set(prev.map(f => `${f.name}-${f.size}`));
+      const unique = selected.filter(f => !existing.has(`${f.name}-${f.size}`));
+      return [...prev, ...unique];
+    });
+
+    // Сбрасываем input, чтобы можно было выбрать тот же файл повторно
+    e.target.value = '';
+  };
+
+  const removeReplyFile = (idx: number) => {
+    setReplyFiles(prev => prev.filter((_, i) => i !== idx));
+  };
+
+  // ── Отправка ответа с файлами ─────────────────────────────────────────────
+  const handleLocalSendReply = async (parentId: string, text: string) => {
+    const hasText = text.trim().length > 0;
+    const hasFiles = replyFiles.length > 0;
+
+    if (uploadingReply || (!hasText && !hasFiles)) return null;
+
+    setUploadingReply(true);
+    try {
+      // 1. Отправляем текстовый ответ
+      const newReply = await onSendReply(parentId, hasText ? text : '(вложения)', isInternal);
+      if (!newReply) return null;
+
+      // 2. Загружаем файлы если есть
+      if (hasFiles && newReply.id) {
+        const uploadPromises = replyFiles.map(file =>
+          attachmentsApi.uploadAttachment(
+            file,
+            'comment',   // owner_type — тип владельца
+            newReply.id  // owner_id — ID только что созданного ответа
+          ).catch(err => {
+            console.error(`Failed to upload ${file.name}:`, err);
+            toast({
+              title: 'Ошибка загрузки',
+              description: `Не удалось загрузить файл «${file.name}»`,
+              variant: 'destructive',
+            });
+            return null;
+          })
+        );
+        newReply.attachments = (await Promise.all(uploadPromises)).filter(Boolean);
+      }
+
+      // 3. Обновляем UI
+      void handleReplyAdded(newReply);
+      setReplyText('');
+      setReplyFiles([]);
+      setReplyingTo(null);
+
+      return newReply;
+    } catch (error) {
+      console.error('Failed to send reply:', error);
+      toast({
+        title: 'Ошибка',
+        description: 'Не удалось отправить ответ',
+        variant: 'destructive',
+      });
+      return null;
+    } finally {
+      setUploadingReply(false);
+    }
+  };
+
+  // ── Редактирование ─
+  const handleEditKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); handleSaveEdit(); }
+    if (e.key === 'Escape') { setIsEditing(false); setEditText(comment.text); }
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editText.trim() || editText.trim() === comment.text) { setIsEditing(false); return; }
+    try {
+      await onEditComment(comment.id, editText.trim());
+      setIsEditing(false);
+      toast({ variant: 'success', title: 'Успешно', description: 'Комментарий изменён' });
+    } catch {
+      toast({ title: 'Ошибка', description: 'Не удалось сохранить изменения', variant: 'destructive' });
+      setEditText(comment.text);
+    }
+  };
+
+  // ── Рендер контекстного меню ──────────────────────────────────────────────
+  const renderContextMenu = () => {
+    if (!contextMenu) return null;
+    return createPortal(
+      <div
+        ref={contextMenuRef}
+        className="fixed z-[9999] bg-[var(--bg-secondary)]/95 backdrop-blur-xl rounded-2xl shadow-[0_18px_44px_rgba(0,0,0,.45)] border border-[var(--border-color)] overflow-hidden animate-in fade-in zoom-in-95 duration-100"
+        style={{ top: contextMenu.y, left: contextMenu.x, minWidth: 220 }}
+      >
+        <div className="flex items-center gap-1 p-2.5 border-b border-[var(--border-color)]">
+          {REACTIONS_CONFIG.map(r => (
+            <button key={r.type} onClick={() => handleReaction(r.type)} className={getReactionPickerItemClass(userReactions.includes(r.type))} title={r.label}>
+              {r.isImage ? <img src={r.emoji} alt={r.label} className="w-8 h-8" /> : <span className="text-l">{r.emoji}</span>}
+            </button>
+          ))}
+        </div>
+        <div className="py-1.5">
+          <button onClick={() => { onReply(comment.id); setContextMenu(null); }} className="w-full text-left px-4 py-2.5 hover:bg-[var(--hover-2)] flex items-center gap-3 text-l text-[var(--text-primary)]/90 transition-colors">
+            <Reply size={16} /> Ответить
+          </button>
+          {canEdit && (
+            <>
+              <button onClick={() => { setIsEditing(true); setContextMenu(null); }} className="w-full text-left px-4 py-2.5 hover:bg-[var(--hover-2)] flex items-center gap-3 text-l text-[var(--text-primary)]/90 transition-colors">
+                <Pencil size={16} /> Редактировать
+              </button>
+              <button onClick={() => { onDeleteComment(comment.id); setContextMenu(null); }} className="w-full text-left px-4 py-2.5 hover:bg-[var(--hover-2)] flex items-center gap-3 text-l text-red-400 transition-colors">
+                <Trash2 size={16} /> Удалить
+              </button>
+            </>
+          )}
+        </div>
+      </div>,
+      document.body
+    );
+  };
+
+  const renderReactionPicker = () => {
+    if (!showReactionPicker || !reactionPickerPosition) return null;
+    return createPortal(
+      <div
+        ref={reactionPickerRef}
+        className="fixed z-[9999] rounded-2xl border border-[var(--border-color)] bg-[var(--bg-secondary)]/95 backdrop-blur-xl p-1.5 flex items-center gap-0.5 shadow-[0_12px_30px_rgba(0,0,0,.35)] animate-in fade-in zoom-in-95 duration-100"
+        style={{ top: reactionPickerPosition.y, left: reactionPickerPosition.x }}
+      >
+        {REACTIONS_CONFIG.map(r => (
+          <button key={r.type} onClick={() => { handleReaction(r.type); setShowReactionPicker(false); setReactionPickerPosition(null); }} className={getReactionPickerItemClass(userReactions.includes(r.type))} title={r.label}>
+            {r.isImage ? <img src={r.emoji} alt={r.label} className="w-5 h-5" /> : <span className="text-l">{r.emoji}</span>}
+          </button>
+        ))}
+      </div>,
+      document.body
+    );
+  };
+
+  // ── Рендер ───
+  return (
+    <>
+      <div
+        data-own={isCurrentUser} data-private={isInternal}
+        className={`tc-message relative group transition-all duration-150 ${contextMenu !== null ? 'bg-[var(--hover-1)] rounded-xl' : ''}`}
+        style={{ marginLeft: level === 1 ? 12 : 0 }}
+        onContextMenu={handleContextMenu}
+
+      >
+        {level > 0 && (
+          <div className="absolute left-0 top-0 bottom-0 border-l border-[var(--border-color)]" style={{ left: '-12px' }} />
+        )}
+
+        <div className="flex gap-3">
+          <span className="tc-avatar" aria-hidden><ProfilePhoto src={getAvatar(comment.author_id)}>{getAuthorName(comment)?.trim().slice(0,1).toUpperCase() || '?'}</ProfilePhoto></span>
+          <div className="flex-1 min-w-0">
+            {/* Шапка комментария */}
+            <div className="tc-author flex items-center gap-2 flex-wrap">
+              <span className="text-l font-medium text-[var(--text-primary)]">{getAuthorName(comment)}</span>
+              <span className="text-l text-[var(--text-primary)]/40"><time dateTime={comment.created_at} title={new Date(comment.created_at).toLocaleString('ru-RU')}>{new Date(comment.created_at).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</time></span>
+              {comment.edited_at && <span className="text-l text-[var(--text-primary)]/40">(изменён)</span>}
+              {isInternal && (
+                <span className="tc-private">
+                  Только сотрудникам
+                </span>
+              )}
+            </div>
+
+            {/* Текст / редактирование */}
+            {isEditing ? (
+              <div className="mt-2">
+                <textarea
+                  value={editText}
+                  onChange={(e) => setEditText(e.target.value)}
+                  onKeyDown={handleEditKeyDown}
+                  className="w-full px-3 py-2 bg-[var(--hover-1)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] placeholder-white/40 focus:outline-none focus:border-red-500/40 text-l"
+                  rows={3}
+                  autoFocus
+                />
+                <div className="flex gap-2 mt-2">
+                  <ActionButton variant="save" onClick={handleSaveEdit}>
+                    Сохранить
+                  </ActionButton>
+                  <button onClick={() => { setIsEditing(false); setEditText(comment.text); }} className="px-3 py-1.5 text-l bg-[var(--hover-1)] hover:bg-[var(--hover-1)] rounded-lg text-[var(--text-primary)] transition-colors">
+                    Отмена
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p className="tc-body">
+                {comment.text === '(вложения)' && comment.attachments?.length ? null : comment.text}
+              </p>
+            )}
+
+            {/* Реакции и действия */}
+            {!!comment.attachments?.length && (
+              <div className="tc-files">
+                {comment.attachments.map((file: ChatFile) =>
+                  <ChatAttachment key={file.id} file={file} download={handleDownload} />)}
+              </div>
+            )}
+
+            <div className="tc-actions flex items-center gap-1.5 mt-2 flex-wrap">
+              {REACTIONS_CONFIG.map(reaction => {
+                const count = reactionCounts[reaction.type] || 0;
+                const isActive = userReactions.includes(reaction.type);
+                if (count === 0 && !isActive) return null;
+                return (
+                  <button key={reaction.type} onClick={() => handleReaction(reaction.type)} disabled={loadingReaction} className={getReactionChipClass(isActive)} title={reaction.label}>
+                    {reaction.isImage
+                      ? <img src={reaction.emoji} alt={reaction.label} className="w-7 h-7" />
+                      : <span className="text-l">{reaction.emoji}</span>}
+                    {count > 0 && (
+                      <span className={`text-l font-semibold leading-none tabular-nums ${isActive ? 'text-[var(--text-primary)]/90' : 'text-[var(--text-primary)]/70'}`}>
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+
+              <button onClick={() => onReply(comment.id)} className="flex items-center gap-1 px-2 py-1 rounded-full text-l text-[var(--text-primary)]/45 hover:text-[var(--text-primary)]/70 hover:bg-[var(--hover-2)] transition-colors">
+                <Reply size={12} /><span>Ответить</span>
+              </button>
+
+              {localReplyCount > 0 && (
+                <button aria-expanded={showReplies} onClick={() => loadReplies()} className="flex items-center gap-1 px-2 py-1 rounded-full text-l text-[var(--text-primary)]/45 hover:text-[var(--text-primary)]/70 hover:bg-[var(--hover-2)] transition-colors">
+                  {loadingReplies ? <Loader2 size={12} className="animate-spin" /> : showReplies ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                  <span>{showReplies ? 'Скрыть ответы' : 'Ответы'} · {localReplyCount}</span>
+                </button>
+              )}
+
+              {canEdit && (
+                <div className="relative">
+                  <button aria-label="Действия с сообщением"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      let x = rect.right + 8, y = rect.top;
+                      if (x + 220 > window.innerWidth) x = rect.left - 220 - 8;
+                      if (y + 220 > window.innerHeight) y = y - 220;
+                      setContextMenu({ x: Math.max(8, x), y: Math.max(8, y) });
+                    }}
+                    className="p-1 rounded-full text-[var(--text-primary)]/40 hover:text-[var(--text-primary)]/65 hover:bg-[var(--hover-2)] transition-colors"
+                  >
+                    <MoreVertical size={16} />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* ── Форма ответа с файлами ─────────────────────────────────── */}
+            {isReplying && replySlot.current && createPortal(
+              <div className="tc-reply" data-private={isInternal}>
+                {/* Превью прикреплённых файлов */}
+                <div className="tc-quote">
+                  <Reply size={18}/>
+                  <div>
+                    <strong>{getAuthorName(comment)}</strong>
+                    <span>{isInternal ? 'Только сотрудникам' : 'Публичный ответ'}</span>
+                    <p>{comment.text === '(вложения)' ? comment.attachments?.[0]?.original_filename || 'Вложение' : comment.text}</p>
+                  </div>
+                  <button disabled={uploadingReply} aria-label="Отменить ответ" onClick={() => setReplyingTo(null)}><X size={18}/></button>
+                </div>
+                {replyFiles.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {replyFiles.map((file, idx) => (
+                      <ReplyFilePreview
+                        key={`${file.name}-${file.size}-${idx}`}
+                        file={file}
+                        onRemove={() => removeReplyFile(idx)}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                <div className="flex gap-2 items-end">
+                  {/* Скрытый input для файлов */}
+                  <input
+                    ref={replyFileInputRef}
+                    type="file"
+                    multiple
+                    className="hidden"
+                    onChange={handleReplyFileSelect}
+                    accept="*/*"
+                  />
+
+                  {/* Кнопка прикрепления */}
+                  <button
+                    type="button"
+                    onClick={() => replyFileInputRef.current?.click()}
+                    className="p-2 rounded-xl text-[var(--text-primary)]/40 hover:text-[var(--text-primary)]/70 hover:bg-[var(--hover-2)] transition-colors flex-shrink-0 self-end mb-0.5"
+                    title="Прикрепить файл"
+                  >
+                    <Paperclip size={16} />
+                  </button>
+
+                  {/* Textarea */}
+                  <textarea
+                    ref={replyTextareaRef}
+                    aria-label="Текст ответа" readOnly={uploadingReply}
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    enterKeyHint="send"
+                    onKeyDown={event => sendOnEnter(event, () => {
+                      if (!uploadingReply) void handleLocalSendReply(comment.id, replyText);
+                    })}
+                    placeholder={isInternal ? 'Ответ для коллег…' : 'Напишите ответ…'}
+                    className="flex-1 px-3 py-2 bg-[var(--hover-2)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-red-500/40 text-l resize-none overflow-hidden"
+                    rows={1}
+                    style={{ minHeight: '38px', maxHeight: '150px' }}
+                    autoFocus
+                  />
+
+                  <ActionButton aria-label="Отправить ответ" title="Отправить ответ"
+                    onClick={() => handleLocalSendReply(comment.id, replyText)}
+                    disabled={(!replyText.trim() && !replyFiles.length) || uploadingReply}>
+                    {uploadingReply ? <Loader2 size={18} className="animate-spin"/> : <Send size={18}/>}
+                  </ActionButton>
+                </div>
+              </div>, replySlot.current
+            )}
+
+            {/* Вложенные ответы */}
+            {showReplies && (
+              <div className="tc-thread">
+                {loadingReplies ? (
+                  <div className="flex justify-center py-2">
+                    <Loader2 size={16} className="text-[var(--text-primary)]/40 animate-spin" />
+                  </div>
+                ) : (
+                  replies.map(reply => (
+                    <CommentItem
+                      key={reply.id}
+                      comment={reply}
+                      replySlot={replySlot}
+                      isReplying={replyingTo === reply.id}
+                      onReply={onReply}
+                      onSendReply={onSendReply}
+                      onEditComment={handleNestedEdit}
+                      onDeleteComment={onDeleteComment}
+                      replyText={replyText}
+                      setReplyText={setReplyText}
+                      replyingTo={replyingTo}
+                      setReplyingTo={setReplyingTo}
+                      getAvatar={getAvatar} getAuthorName={getAuthorName}
+                      formatRelativeTime={formatRelativeTime}
+                      deletedReply={deletedReply}
+                      handleDownload={handleDownload}
+                      ticketId={ticketId}
+                      currentUser={currentUser}
+                      level={level + 1}
+                      onReplyAdded={onReplyAdded}
+
+                      onReplyEdited={onReplyEdited}
+                      onReactionUpdated={onReactionUpdated}
+                    />
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {renderContextMenu()}
+      {renderReactionPicker()}
+    </>
+  );
+});
+
+CommentItem.displayName = 'CommentItem';

@@ -1,0 +1,35 @@
+.date-trigger {
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  gap: 4px; padding-inline: clamp(6px, 1vw, 14px); font-variant-numeric: tabular-nums;
+  & svg { color: var(--text-muted); flex-shrink: 0; transition: transform var(--field-motion); }
+  &:hover svg, &[aria-expanded=true] svg { transform: translateY(-2px); color: var(--text-primary); }
+}
+.date-panel {
+  inset: auto; margin: 0; padding: 0; border: 1px solid var(--field-edge);
+  border-radius: 16px; background: linear-gradient(var(--bg-card),var(--bg-card)),var(--bg-primary);
+  color: var(--text-primary); box-shadow: 0 14px 44px #0003; font-size: 15px;
+  overscroll-behavior: contain;
+  &::backdrop { background: transparent; }
+  & > div { padding: 10px; }
+  & header, & footer, & header div { display:flex; align-items:center; justify-content:space-between; font-weight:600; }
+  & footer { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--field-edge); font-size: 14px; }
+  & button {
+    display:grid; place-items:center; min-height:34px; border-radius:9px; text-transform:capitalize;
+    transition: background-color var(--field-motion), transform var(--field-motion);
+    &:disabled { opacity:.28; cursor: not-allowed; }
+    &:hover:enabled { background:var(--hover-3); }
+    &:focus-visible { outline:2px solid var(--field-focus); }
+    &:active:enabled { transform:scale(.92); }
+    &[data-outside=true] { color:var(--text-muted); }
+    &[aria-current=date] { box-shadow: inset 0 0 0 1px var(--accent-light); }
+    &[aria-pressed=true]:enabled { background:var(--accent); color:white; font-weight:600; }
+  }
+  & header button, & footer button { padding:0 9px; }
+  & .date-days, & .date-choices { display:grid; grid-template-columns:repeat(7,1fr); gap:1px; }
+  & .date-days span { text-align:center; font-size:13px; color:var(--text-muted); line-height:26px; }
+  & .date-choices { grid-template-columns:repeat(3,1fr); height:236px; font-size:14px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .date-panel[open], .date-days, .date-choices { animation: calendar-in .18s ease-out; }
+}
+@keyframes calendar-in { from { opacity:0; transform:translateY(4px); } }
