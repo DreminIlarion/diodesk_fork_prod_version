@@ -52,7 +52,13 @@ export default function LoginPage() {
               e.preventDefault(); secret.current?.focus();
             }}}/>
         </div>
-        <label htmlFor="login-password">Пароль</label>
+        <div className="flex items-baseline justify-between gap-2">
+          <label htmlFor="login-password">Пароль</label>
+          <button type="button" className="text-sm text-[var(--accent)] hover:underline" onClick={() => {
+            const email = user.current?.value.trim() ?? '';
+            navigate('/forgot-password', { state: { email: email.includes('@') ? email : '' } });
+          }}>Забыли пароль?</button>
+        </div>
         <div className="access-field">
           <LockKeyhole size={19}/>
           <input ref={secret} id="login-password" name="password" type={visible?'text':'password'}
@@ -72,7 +78,6 @@ export default function LoginPage() {
       </form>
       <details>
         <summary>Не получается войти?<ChevronDown size={18}/></summary>
-        <p><strong>Забыли пароль?</strong> Обратитесь к администратору вашей организации для восстановления доступа.</p>
         <p><strong>Входите впервые?</strong> Откройте ссылку из приглашения. Если приглашения нет, запросите его у администратора.</p>
       </details>
     </section>

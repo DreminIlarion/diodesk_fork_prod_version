@@ -19,12 +19,15 @@ def make_service() -> tuple[InvitationService, AsyncMock, AsyncMock, AsyncMock]:
     invitation_repo.get_active.return_value = None
     counterparty_repo = AsyncMock()
     publisher = AsyncMock()
+    user_repo = AsyncMock()
+    user_repo.get_by_email.return_value = None
     service = InvitationService(
         uow=AsyncMock(),
+        user_repo=user_repo,
         invitation_repo=invitation_repo,
         counterparty_repo=counterparty_repo,
         mail_sender=AsyncMock(),
-        event_publisher=publisher,
+        outbox=publisher,
     )
     return service, invitation_repo, counterparty_repo, publisher
 
@@ -63,7 +66,7 @@ async def test_create_invitation_for_contact_person() -> None:
     invitation = invitation_repo.create.await_args.args[0]
     assert invitation.contact_person_id == contact_person_id
     assert response.contact_person_id == contact_person_id
-    publisher.publish.assert_awaited_once()
+    publisher.save_all.assert_awaited_once()
 
 
 @pytest.mark.asyncio
@@ -81,7 +84,7 @@ async def test_create_invitation_rejects_contact_from_another_counterparty() -> 
         await service.create(data, admin_subject())
 
     invitation_repo.get_active.assert_not_awaited()
-    publisher.publish.assert_not_awaited()
+    publisher.save_all.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -109,7 +112,7 @@ async def test_create_invitation_rejects_changed_contact_on_existing_invitation(
         await service.create(data, admin_subject())
 
     invitation_repo.create.assert_not_awaited()
-    publisher.publish.assert_not_awaited()
+    publisher.save_all.assert_not_awaited()
 
 
 @pytest.mark.asyncio

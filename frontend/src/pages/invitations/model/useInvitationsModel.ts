@@ -4,7 +4,8 @@ import { useLocation } from 'react-router-dom';
 import { useState, useEffect, useMemo } from 'react';
 import { isAxiosError } from 'axios';
 import { collectPages } from '@/shared/lib/pagination';
-import { invitationsApi } from '@/entities/api/client';
+import { authApi, invitationsApi } from '@/entities/api/client';
+import { useAuthStore } from '@/entities/session/model/authStore';
 import type { Invitation, UserRole } from '@/entities/types';
 import { roleLabel, searchKey, statusOf } from '../lib/helpers';
 import { ROLES } from './config';
@@ -35,6 +36,9 @@ export function useInvitationsModel() {
   const [statusFilter, setStatusFilter] = useState<Status>('all');
   const [revokeTarget, setRevokeTarget] = useState<Invitation | null>(null);
   const [revoking, setRevoking] = useState(false);
+  const canReset = useAuthStore(state => state.user?.roles?.includes('admin') ?? false);
+  const [resetTarget, setResetTarget] = useState('');
+  const [requestingReset, setRequestingReset] = useState(false);
   const [now, setNow] = useState(Date.now);
   const needsCounterparty = ROLES.find(r => r.value === role)?.group === 'client';
   const directory = useQuery(companyDirectory);
@@ -104,8 +108,34 @@ export function useInvitationsModel() {
       setQuery('');
       setPage(1);
       setNow(Date.now());
-    } catch (e) { setError(errorMessage(e, 'Не удалось отправить приглашение')); }
+    } catch (e) {
+      const response = isAxiosError(e) ? e.response : undefined;
+      const code = response?.data?.error?.code;
+      if (response?.status === 409 && code === 'USER_ALREADY_REGISTERED' && canReset) {
+        setFormOpen(false);
+        setResetTarget(email.trim());
+      } else {
+        setError(errorMessage(e, 'Не удалось отправить приглашение'));
+      }
+    }
     finally { setSending(false); }
+  }
+
+  async function requestReset() {
+    if (!canReset || !resetTarget || requestingReset) return;
+    setRequestingReset(true);
+    setError('');
+    try {
+      await authApi.requestPasswordReset(resetTarget);
+      setNotice('Запрос на восстановление пароля принят для ' + resetTarget);
+      setResetTarget('');
+    } catch (e) {
+      setError(isAxiosError(e) && e.response?.status === 429
+        ? 'Слишком много запросов. Повторите попытку позже.'
+        : 'Не удалось отправить запрос. Попробуйте ещё раз.');
+    } finally {
+      setRequestingReset(false);
+    }
   }
 
   async function handleRevoke() {
@@ -135,6 +165,7 @@ export function useInvitationsModel() {
   const rows = matching.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return {
+    canReset, resetTarget, setResetTarget, requestReset, requestingReset,
     formOpen, openForm, setFormOpen, error, setError, email, setEmail, role, selectRole,
     needsCounterparty, selectCompany, counterpartyId, companies, counterparties,
     companyError, companyLoading, loadCounterparties, contactPersonId, setContactPersonId,

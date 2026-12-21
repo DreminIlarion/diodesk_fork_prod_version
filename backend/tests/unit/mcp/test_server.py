@@ -1,4 +1,5 @@
 import json
+from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
 import pytest
@@ -48,6 +49,7 @@ class FakeTokenStore:
 
 @pytest.fixture(autouse=True)
 def fake_token_store(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr("src.mcp.auth.get_active_token_version", AsyncMock(return_value=0))
     monkeypatch.setattr(mcp, "auth", JwtTokenVerifier(FakeTokenStore()))
 
 

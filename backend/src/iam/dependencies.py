@@ -22,12 +22,13 @@ from .domain.authz import Subject
 from .domain.entities import Invitation
 from .domain.exceptions import PermissionDeniedError, UnauthorizedError
 from .domain.repos import InvitationRepository, TokenStore, UserFilters, UserRepository
-from .domain.vo import Email, UserRole
+from .domain.vo import UserRole
 from .infra.repos import SqlInvitationRepository, SqlUserRepository
 from .infra.token_store import RedisTokenStore
 from .mappers import map_invitation_to_response, map_user_to_response
 from .schemas import CurrentUser, InvitationResponse, UserResponse
-from .security import validate_token
+from ..core.database import session_factory
+from .security import check_token_version, subject_from_claims, validate_token
 from .services import AuthService, InvitationService
 
 oauth2_scheme = OAuth2PasswordBearer(
@@ -86,6 +87,7 @@ OutboxDep = Annotated[OutboxStore, Depends(get_outbox)]
 
 def get_invitation_service(
     session: SessionDep,
+    user_repo: UserRepoDep,
     invitation_repo: InvitationRepoDep,
     counterparty_repo: CounterpartyRepoDep,
     mail_sender: Annotated[SmtpMailSender, Depends(get_mail_sender)],
@@ -93,6 +95,7 @@ def get_invitation_service(
 ) -> InvitationService:
     return InvitationService(
         uow=session,
+        user_repo=user_repo,
         invitation_repo=invitation_repo,
         counterparty_repo=counterparty_repo,
         mail_sender=mail_sender,
@@ -109,22 +112,21 @@ async def get_current_subject(
     blacklist: Annotated[TokenStore, Depends(get_token_store)],
 ) -> Subject:
     payload = validate_token(token)
-    jti, sub, type_ = payload.get("jti"), payload.get("sub"), payload.get("sub_type")
+    jti = payload.get("jti")
 
-    if jti is None or await blacklist.is_revoked(jti):
+    if payload.get("type") != "access" or not jti or await blacklist.is_revoked(jti):
         raise UnauthorizedError("Token has been revoked or missing jti")
 
-    if sub is None:
-        raise UnauthorizedError("Invalid token: missing sub claim")
-
-    return Subject(
-        id=sub,
-        type=type_,
-        email=Email(payload["email"]) if "email" in payload else None,
-        roles=payload.get("roles", []),
-        counterparty_id=payload.get("counterparty_id"),
-        scopes=payload.get("scopes", []),
-    )
+    try:
+        subject = subject_from_claims(payload)
+    except (KeyError, TypeError, ValueError) as exc:
+        raise UnauthorizedError("Invalid access token") from exc
+    if subject.is_user:
+        # Streaming responses must not keep an authentication transaction open.
+        async with session_factory() as session:
+            version = await get_user_repo(session).get_active_token_version(subject.id)
+        check_token_version(payload, version)
+    return subject
 
 
 def get_current_user(current_subject: Subject = Depends(get_current_subject)) -> CurrentUser:

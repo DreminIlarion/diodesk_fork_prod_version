@@ -31,6 +31,7 @@ class UserMapper(ModelMapper[User, UserOrm]):
             roles=set(model.roles),
             password_hash=PasswordHash(model.password_hash),
             is_active=model.is_active,
+            token_version=model.token_version,
         )
 
     @staticmethod
@@ -47,12 +48,18 @@ class UserMapper(ModelMapper[User, UserOrm]):
             roles=list(entity.roles),
             password_hash=entity.password_hash.get_hashed_value(),
             is_active=entity.is_active,
+            token_version=entity.token_version,
         )
 
 
 class SqlUserRepository(SqlAlchemyRepository[User, UserOrm]):
     model = UserOrm
     model_mapper = UserMapper
+
+    async def get_active_token_version(self, user_id: UUID) -> int | None:
+        return await self.session.scalar(
+            select(UserOrm.token_version).where(UserOrm.id == user_id, UserOrm.is_active.is_(True))
+        )
 
     async def get_avatars(
         self, user_ids: Collection[UUID], counterparty_id: UUID | None

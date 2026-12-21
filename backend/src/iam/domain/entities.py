@@ -66,6 +66,7 @@ class User(Entity):
     counterparty_id: UUID | None = None
     password_hash: PasswordHash
     is_active: bool = True
+    token_version: int = 0
 
     def __post_init__(self) -> None:
 

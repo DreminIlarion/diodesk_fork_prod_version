@@ -4,12 +4,14 @@ import asyncio
 import logging
 from uuid import UUID
 
-from fastapi import APIRouter, Query, Request, status
+from fastapi import APIRouter, Depends, Query, Request, status
 from faststream.rabbit import RabbitQueue, RabbitRouter
 from sse_starlette.sse import EventSourceResponse, ServerSentEvent
 
 from ...core.database import session_factory
-from ...iam.dependencies import CurrentUserDep
+from ...iam.dependencies import CurrentUserDep, get_user_repo, oauth2_scheme
+from ...iam.domain.exceptions import UnauthorizedError
+from ...iam.security import check_token_version, validate_token
 from ...shared.dependencies import PaginationDep, sse_manager
 from ...shared.schemas import Page, Pagination
 from ..dependencies import NotificationRepoDep, NotificationServiceDep, get_notification_repo
@@ -90,7 +92,10 @@ async def handle_notification(notification: NotificationResponse) -> None:
     response_class=EventSourceResponse,
     summary="Соединение для отправки уведомлений",
 )
-async def notification_stream(request: Request, current_user: CurrentUserDep):
+async def notification_stream(
+    request: Request, current_user: CurrentUserDep, token: Annotated[str, Depends(oauth2_scheme)]
+):
+    claims = validate_token(token)
     # Инициализация подключения
     queue: asyncio.Queue[NotificationResponse] = asyncio.Queue(maxsize=10)
     await sse_manager.connect(current_user.id, queue)
@@ -123,15 +128,21 @@ async def notification_stream(request: Request, current_user: CurrentUserDep):
                 try:
                     # Ожидание сообщения из очереди
                     message = await asyncio.wait_for(queue.get(), timeout=25.0)
-                    payload = {
-                        "type": "notification",
-                        "notification": message.model_dump(mode="json")
-                    }
-                    yield ServerSentEvent(data=payload)
                 except TimeoutError:
-                    # Heartbeat - для удержания соединения
+                    message = None
+                async with session_factory() as session:
+                    version = await get_user_repo(session).get_active_token_version(current_user.id)
+                try:
+                    check_token_version(claims, version)
+                except UnauthorizedError:
+                    break
+                if message is None:
                     yield ServerSentEvent(comment="ping")
-
+                else:
+                    yield ServerSentEvent(data={
+                        "type": "notification",
+                        "notification": message.model_dump(mode="json"),
+                    })
         finally:
             # Всегда отключаем пользователя при завершении
             await sse_manager.disconnect(current_user.id, queue)

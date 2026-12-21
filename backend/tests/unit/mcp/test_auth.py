@@ -1,4 +1,5 @@
 import asyncio
+from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
 import pytest
@@ -13,6 +14,13 @@ from src.mcp.auth import JwtTokenVerifier, require_staff
 from src.mcp.middleware import DomainErrorMiddleware, describe, find_domain_error
 
 pytestmark = pytest.mark.unit
+
+
+@pytest.fixture(autouse=True)
+def token_version(monkeypatch):
+    version = AsyncMock(return_value=0)
+    monkeypatch.setattr("src.mcp.auth.get_active_token_version", version)
+    return version
 
 
 class FakeTokenStore:
@@ -32,6 +40,11 @@ def auth_context(token: AccessToken | None) -> AuthContext:
 
 
 class TestJwtTokenVerifier:
+    async def test_rejects_token_after_password_reset(self, token_version):
+        token = make_token(UserRole.DEVELOPER)
+        token_version.return_value = 1
+        assert await JwtTokenVerifier(FakeTokenStore()).verify_token(token) is None
+
     async def test_accepts_valid_access_token(self):
         access_token = await JwtTokenVerifier(FakeTokenStore()).verify_token(
             make_token(UserRole.DEVELOPER)
