@@ -19,6 +19,8 @@ class UserFilters:
 
 
 class UserRepository(Repository[User]):
+    async def get_active_token_version(self, user_id: UUID) -> int | None: ...
+
     async def get_avatars(
         self, user_ids: Collection[UUID], counterparty_id: UUID | None
     ) -> dict[UUID, str]: ...

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, LogIn, AlertCircle, Loader2, Mail, Lock, CheckCircle, X, ArrowRight, Shield, UserRound } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Eye, EyeOff, LogIn, AlertCircle, Loader2, Mail, Lock, CheckCircle, ArrowRight, Shield, UserRound } from 'lucide-react';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import React from 'react';
 
@@ -12,10 +12,6 @@ export default function LoginPageV2() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
-  const [showForgotModal, setShowForgotModal] = useState(false);
-  const [forgotEmail, setForgotEmail] = useState('');
-  const [forgotSent, setForgotSent] = useState(false);
-  const [forgotLoading, setForgotLoading] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -34,21 +30,6 @@ export default function LoginPageV2() {
     } catch {
       setError(useAuthStore.getState().error || 'Не удалось войти. Попробуйте ещё раз.');
     }
-  };
-
-  const handleForgotPassword = () => {
-    if (!forgotEmail) return;
-    setForgotLoading(true);
-    setTimeout(() => {
-      setForgotLoading(false);
-      setForgotSent(true);
-    }, 1500);
-  };
-
-  const closeForgotModal = () => {
-    setShowForgotModal(false);
-    setForgotSent(false);
-    setForgotEmail('');
   };
 
   return (
@@ -165,13 +146,13 @@ export default function LoginPageV2() {
                     <Lock className="w-4 h-4 text-[var(--text-primary)]/60" />
                     Пароль
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setShowForgotModal(true)}
-                    className="text-xs text-[var(--accent)] hover:underline transition-colors"
+                  <Link
+                    to="/forgot-password"
+                    state={{ email: identifier.includes('@') ? identifier.trim() : '' }}
+                    className="text-xs text-[var(--accent)] hover:underline"
                   >
-                    Забыли?
-                  </button>
+                    Забыли пароль?
+                  </Link>
                 </div>
                 <div className="relative">
                   <input
@@ -238,98 +219,6 @@ export default function LoginPageV2() {
         </div>
       </div>
 
-      {/* Forgot Password Modal */}
-      {showForgotModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div 
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm animate-[fadeIn_0.2s_ease-out]" 
-            onClick={closeForgotModal} 
-          />
-          
-          <div className="glass-card-static p-8 w-full max-w-md relative z-10 animate-[slideUp_0.3s_ease-out]">
-            <button
-              onClick={closeForgotModal}
-              className="absolute right-4 top-4 w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-primary)]/40 hover:text-[var(--text-primary)] hover:bg-[var(--hover-1)] transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
-
-            {!forgotSent ? (
-              <>
-                <div className="text-center mb-6">
-                  <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-[var(--primary)]/10 to-[var(--accent)]/10 flex items-center justify-center">
-                    <Mail className="w-7 h-7 text-[var(--primary)]" />
-                  </div>
-                  <h3 className="text-xl font-bold text-[var(--text-primary)] mb-2">
-                    Восстановление пароля
-                  </h3>
-                  <p className="text-sm text-[var(--text-primary)]/60">
-                    Мы отправим инструкции на указанный email
-                  </p>
-                </div>
-
-                <div className="space-y-5">
-                  <div>
-                    <label className="flex items-center gap-2 text-sm font-medium text-[var(--text-primary)] mb-2">
-                      <Mail className="w-4 h-4 text-[var(--text-primary)]/60" />
-                      Email адрес
-                    </label>
-                    <input
-                      type="email"
-                      value={forgotEmail}
-                      onChange={e => setForgotEmail(e.target.value)}
-                      placeholder="Введите вашу почту"
-                      className="input-field"
-                      autoFocus
-                    />
-                  </div>
-
-                  <div className="flex flex-col-reverse sm:flex-row gap-3">
-                    <button
-                      onClick={closeForgotModal}
-                      className="flex-1 py-3 px-4 rounded-lg border border-[var(--border-color)] hover:bg-[var(--hover-1)] text-[var(--text-primary)] transition-colors font-medium"
-                    >
-                      Отмена
-                    </button>
-                    <button
-                      onClick={handleForgotPassword}
-                      disabled={!forgotEmail || forgotLoading}
-                      className="flex-1 btn-primary py-3 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {forgotLoading ? (
-                        <Loader2 className="w-5 h-5 animate-spin mx-auto" />
-                      ) : (
-                        'Отправить письмо'
-                      )}
-                    </button>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <div className="text-center py-4">
-                <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-[var(--success)]/10 to-[var(--success)]/5 flex items-center justify-center animate-[scale-in_0.5s_ease-out]">
-                  <CheckCircle className="w-8 h-8 text-[var(--success)]" />
-                </div>
-                <h3 className="text-xl font-bold text-[var(--text-primary)] mb-2">
-                  Письмо отправлено!
-                </h3>
-                <p className="text-sm text-[var(--text-primary)]/60 mb-1">
-                  Проверьте почту
-                </p>
-                <p className="text-sm text-[var(--text-primary)] font-medium mb-6">
-                  {forgotEmail}
-                </p>
-                <button
-                  onClick={closeForgotModal}
-                  className="btn-primary py-3 px-8 mx-auto"
-                >
-                  Вернуться ко входу
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

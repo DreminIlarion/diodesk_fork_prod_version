@@ -21,6 +21,7 @@ from src.crm.router import router as counterparty_router
 from src.feedbacks.router import router as feedback_router
 from src.iam.routers import router as iam_router
 from src.iam.routers.invitations import broker_router as invitations_broker_router  # Добавить
+from src.iam.routers.password_reset import broker_router as reset_broker_router
 from src.mcp.server import mcp
 from src.media.router import router as media_router
 from src.notifications.infra.handlers import router as notifications_broker_router
@@ -82,6 +83,7 @@ Instrumentator(
 broker_router.include_router(notifications_broker_router)
 broker_router.include_router(task_broker_router)
 broker_router.include_router(invitations_broker_router)  # Добавить
+broker_router.include_router(reset_broker_router)
 broker_router.include_router(notifications_sse_broker_router)  # Добавить
 
 # HTTP роутеры

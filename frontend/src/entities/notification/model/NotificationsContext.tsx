@@ -10,6 +10,7 @@ import {
 import { notificationsApi, onTokenRefreshed } from '@/entities/api/client';
 import type { Notification } from '@/entities/api/client';
 import { useAuthStore } from '@/entities/session/model/authStore';
+import { useLocation } from 'react-router-dom';
 
 interface NotificationsContextValue {
   unreadCount: number;
@@ -30,7 +31,9 @@ export function useNotifications() {
 const ORIGINAL_TITLE = document.title || 'DIO Desk';
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuthStore();
+  const { pathname } = useLocation();
+  const recovering = pathname === '/forgot-password' || pathname === '/reset-password';
+  const user = useAuthStore(state => recovering ? null : state.user);
 
   const [unreadCount, setUnreadCount] = useState(0);
   const [lastNotification, setLastNotification] = useState<Notification | null>(null);

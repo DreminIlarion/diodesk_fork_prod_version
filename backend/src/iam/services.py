@@ -16,13 +16,14 @@ from src.shared.utils.time import get_expiration_timestamp
 from .constants import INVITATION_EXPIRE_IN_DAYS, INVITATION_SUBJECT, INVITATION_TEXT
 from .domain.authz import Subject, can_create_invitation, can_revoke_invitation
 from .domain.entities import Invitation, User
-from .domain.exceptions import PermissionDeniedError, UnauthorizedError
+from .domain.exceptions import PermissionDeniedError, UnauthorizedError, UserAlreadyRegisteredError
 from .domain.repos import InvitationRepository, TokenStore, UserRepository
 from .domain.services import register_new_user
 from .domain.vo import Email, Username
 from .mappers import map_invitation_to_response
 from .schemas import InvitationCreate, InvitationResponse, Tokens, UserCreate
 from .security import (
+    check_token_version,
     create_access_token,
     create_refresh_token,
     hash_password_async,
@@ -43,8 +44,9 @@ def create_tokens_for_user(user: User) -> Tokens:
         user_roles=user.roles,
         email=user.email,
         counterparty_id=user.counterparty_id,
+        token_version=user.token_version,
     )
-    refresh_token = create_refresh_token(user_id=user.id)
+    refresh_token = create_refresh_token(user_id=user.id, token_version=user.token_version)
 
     access_token_expires_at = get_expiration_timestamp(
         expires_in=timedelta(minutes=settings.jwt.access_token_expires_in_minutes)
@@ -112,7 +114,7 @@ class AuthService:
 
         existing_user = await self.user_repo.get_by_email(invitation.email)
         if existing_user is not None:
-            raise AlreadyExistsError(f"User with email `{invitation.email}` already exists'")
+            raise UserAlreadyRegisteredError()
 
         password_hash = await hash_password_async(data.password)
         counterparty = None
@@ -186,6 +188,7 @@ class AuthService:
             )
             raise UnauthorizedError("User is not active")
 
+        check_token_version(payload, user.token_version)
         if not await self.token_store.revoke(
             jti, user_id=user_id, exp=exp, reason="refresh_tokens"
         ):
@@ -232,12 +235,14 @@ class InvitationService:
         counterparty_repo: CounterpartyRepository,
         mail_sender: MailSender,
         outbox: OutboxStore,
+        user_repo: UserRepository,
     ) -> None:
         self.uow = uow
         self.invitation_repo = invitation_repo
         self.counterparty_repo = counterparty_repo
         self.mail_sender = mail_sender
         self.outbox = outbox
+        self.user_repo = user_repo
 
     async def create(
         self,
@@ -254,6 +259,10 @@ class InvitationService:
         )
         if not permission.allowed:
             raise PermissionDeniedError(permission.reason)
+
+        email = Email(data.email)
+        if await self.user_repo.get_by_email(email) is not None:
+            raise UserAlreadyRegisteredError()
 
         if data.contact_person_id is not None:
             if data.counterparty_id is None:
@@ -272,13 +281,13 @@ class InvitationService:
             if person.user_id is not None:
                 raise AlreadyExistsError("Contact person already linked to a user")
 
-        invitation = await self.invitation_repo.get_active(Email(data.email), data.granted_roles)
+        invitation = await self.invitation_repo.get_active(email, data.granted_roles)
 
         if invitation is None:
             logger.info("Invitation is not found for email - `%s`, start creating new", data.email)
 
             invitation = Invitation.create(
-                email=Email(data.email),
+                email=email,
                 invited_by=current_subject.id,
                 granted_roles=data.granted_roles,
                 counterparty_id=data.counterparty_id,
@@ -304,6 +313,12 @@ class InvitationService:
         invitation = await self.invitation_repo.read(invitation_id)
         if invitation is None:
             logger.warning("Invitation with ID %s not found, skip send mail", invitation_id)
+            return
+        if (
+            not invitation.is_valid
+            or await self.user_repo.get_by_email(invitation.email) is not None
+        ):
+            logger.info("Skipping inactive or obsolete invitation %s", invitation_id)
             return
         logger.info("📧 Invitation found: %s", invitation.email)
         payload = build_invitation_mail(invitation)

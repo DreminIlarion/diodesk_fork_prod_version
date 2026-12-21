@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Ban, CheckCircle2, ChevronLeft, ChevronRight, Clock3, History,
-  Loader2, Mail, MailPlus, RefreshCw, RotateCcw, Search, X, CalendarOff } from 'lucide-react';
+  Loader2, Mail, MailPlus, RefreshCw, RotateCcw, Search, X, CalendarOff, KeyRound } from 'lucide-react';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { useInvitationsModel } from './model/useInvitationsModel';
@@ -95,6 +95,9 @@ export default function InvitationsPage() {
                 <Ban size={15}/>Отозвать</button>}
               {status === 'expired' && <button className="iv-action" onClick={() => m.openForm(inv)}>
                 <RotateCcw size={15}/>Пригласить снова</button>}
+              {status === 'used' && m.canReset && <button className="iv-action"
+                onClick={() => { m.setError(''); m.setResetTarget(inv.email); }}>
+                <KeyRound size={15}/>Сброс пароля</button>}
             </li>;
           })}</ul>
           <footer className="iv-pages">
@@ -108,6 +111,14 @@ export default function InvitationsPage() {
         </>}
       </section>
       {m.formOpen && <SendInvitationForm model={m}/>}
+      {m.canReset && m.resetTarget && <InvitationDialog title="Восстановление пароля"
+        busy={m.requestingReset} close={() => m.setResetTarget('')}
+        action={<ActionButton disabled={m.requestingReset} onClick={m.requestReset}>
+          <Mail size={17}/>{m.requestingReset ? 'Отправляем…' : 'Отправить ссылку'}
+        </ActionButton>}>
+        <p>Пользователь уже зарегистрирован. Отправить ссылку для смены пароля на <strong>{m.resetTarget}</strong>?</p>
+        {m.error && <p role="alert">{m.error}</p>}
+      </InvitationDialog>}
       {m.revokeTarget && <InvitationDialog title="Отозвать приглашение?" busy={m.revoking} close={() => m.setRevokeTarget(null)}
         action={<ActionButton disabled={m.revoking} onClick={m.handleRevoke}><Ban size={17}/>{m.revoking ? 'Отзываем…' : 'Отозвать'}</ActionButton>}>
         <p>Ссылка для <strong>{m.revokeTarget.email}</strong> перестанет действовать. Для регистрации понадобится новое приглашение.</p>

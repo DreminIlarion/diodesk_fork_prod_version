@@ -3,12 +3,19 @@ from uuid import UUID
 from fastmcp.server.auth import AccessToken, TokenVerifier
 from fastmcp.utilities.authorization import AuthContext
 
+from src.core.database import session_factory
 from src.iam.domain.exceptions import UnauthorizedError
 from src.iam.domain.repos import TokenStore
 from src.iam.domain.rules import IsStaffRule
-from src.iam.security import subject_from_claims, validate_token
+from src.iam.infra.repos import SqlUserRepository
+from src.iam.security import check_token_version, subject_from_claims, validate_token
 
 ACCESS_TOKEN_TYPE = "access"
+
+
+async def get_active_token_version(user_id: UUID) -> int | None:
+    async with session_factory() as session:
+        return await SqlUserRepository(session).get_active_token_version(user_id)
 
 
 def require_staff(context: AuthContext) -> bool:
@@ -47,6 +54,7 @@ class JwtTokenVerifier(TokenVerifier):
 
             if await self._token_store.is_revoked(UUID(jti)):
                 return None
+            check_token_version(claims, await get_active_token_version(UUID(subject)))
         except (UnauthorizedError, TypeError, ValueError):
             return None
 

@@ -76,6 +76,7 @@ def create_access_token(
     email: Email,
     user_roles: set[UserRole],
     counterparty_id: UUID | None = None,
+    token_version: int = 0,
 ) -> str:
     now = current_datetime()
     expires_at = now + timedelta(minutes=settings.jwt.access_token_expires_in_minutes)
@@ -84,6 +85,7 @@ def create_access_token(
         "exp": expires_at.timestamp(),
         "iat": now.timestamp(),
         "type": "access",
+        "token_version": token_version,
         "jti": f"{uuid4()}",
         "email": f"{email}",
         "roles": list(user_roles),
@@ -95,7 +97,7 @@ def create_access_token(
     return jwt.encode(payload=payload, key=settings.secret_key, algorithm=settings.jwt.algorithm)
 
 
-def create_refresh_token(user_id: UUID) -> str:
+def create_refresh_token(user_id: UUID, token_version: int = 0) -> str:
     now = current_datetime()
     expires_at = now + timedelta(days=settings.jwt.refresh_token_expires_in_days)
     payload = {
@@ -103,9 +105,17 @@ def create_refresh_token(user_id: UUID) -> str:
         "exp": expires_at.timestamp(),
         "iat": now.timestamp(),
         "type": "refresh",
+        "token_version": token_version,
         "jti": f"{uuid4()}",
     }
     return jwt.encode(payload=payload, key=settings.secret_key, algorithm=settings.jwt.algorithm)
+
+
+def check_token_version(claims: Mapping[str, Any], current_version: int | None) -> None:
+    # До первого сброса принимаем также JWT, выданные до появления token_version.
+    version = claims.get("token_version", 0)
+    if type(version) is not int or version != current_version:
+        raise UnauthorizedError("Session has been revoked")
 
 
 def validate_token(token: str) -> dict[str, Any]:

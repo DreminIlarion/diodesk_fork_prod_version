@@ -1,6 +1,14 @@
 from fastapi import status
 
-from ...shared.domain.exceptions import AppError
+from ...shared.domain.exceptions import AlreadyExistsError, AppError
+
+
+class UserAlreadyRegisteredError(AlreadyExistsError):
+    error_code = "USER_ALREADY_REGISTERED"
+    public_message = (
+        "Пользователь с таким email уже зарегистрирован. "
+        "Для восстановления доступа воспользуйтесь сбросом пароля."
+    )
 
 
 class PermissionDeniedError(AppError):
