@@ -8,10 +8,11 @@ from fastapi import APIRouter, Query, Request, status
 from faststream.rabbit import RabbitQueue, RabbitRouter
 from sse_starlette.sse import EventSourceResponse, ServerSentEvent
 
+from ...core.database import session_factory
 from ...iam.dependencies import CurrentUserDep
 from ...shared.dependencies import PaginationDep, sse_manager
 from ...shared.schemas import Page, Pagination
-from ..dependencies import NotificationRepoDep, NotificationServiceDep
+from ..dependencies import NotificationRepoDep, NotificationServiceDep, get_notification_repo
 from ..mappers import map_notification_to_response
 from ..schemas import NotificationResponse, UnreadCountOut
 
@@ -89,9 +90,7 @@ async def handle_notification(notification: NotificationResponse) -> None:
     response_class=EventSourceResponse,
     summary="Соединение для отправки уведомлений",
 )
-async def notification_stream(
-        request: Request, current_user: CurrentUserDep, repository: NotificationRepoDep
-):
+async def notification_stream(request: Request, current_user: CurrentUserDep):
     # Инициализация подключения
     queue: asyncio.Queue[NotificationResponse] = asyncio.Queue(maxsize=10)
     await sse_manager.connect(current_user.id, queue)
@@ -100,11 +99,12 @@ async def notification_stream(
 
         try:
             # 1. Отправка последних непрочитанных уведомлений при подключении
-            unread_notifications = await repository.get_by_user(
-                user_id=current_user.id,
-                pagination=Pagination(page=1, size=50),
-                unread_only=True,
-            )
+            async with session_factory() as session:
+                unread_notifications = await get_notification_repo(session).get_by_user(
+                    user_id=current_user.id,
+                    pagination=Pagination(page=1, size=50),
+                    unread_only=True,
+                )
             for notification in unread_notifications.items:
                 payload = {
                     "type": "notification",
