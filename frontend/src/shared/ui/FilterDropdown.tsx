@@ -17,6 +17,7 @@ type FilterDropdownProps = {
   options: DropdownOption[];
   placeholder?: string;
   searchable?: boolean;
+  required?: boolean;
   loading?: boolean;
 } & (
   | { multiple: true; value: string[]; onChange: (value: string[]) => void }
@@ -61,7 +62,7 @@ export function FilterDropdown(props: FilterDropdownProps) {
           {first?.dot && <span className={`size-2 rounded-full ${first.dot}`} />}
           <span className="truncate">{first?.label ?? label}</span>
           {selected.length > 1 && <span className="desk-filter-count">+{selected.length - 1}</span>}
-          {!selected.length && <ChevronDown size={17} />}
+          {(props.required || !selected.length) && <ChevronDown size={17} />}
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Content data-menu className="desk-filter-menu" align="start" sideOffset={7}
@@ -81,7 +82,7 @@ export function FilterDropdown(props: FilterDropdownProps) {
               </div>
             )}
             <div className="desk-filter-list">
-              {!props.multiple && !term && (
+              {!props.required && !props.multiple && !term && (
                 <Menu.Item data-selected={!selected.length} onSelect={clear}>
                   <span className="flex-1">{placeholder}</span>
                   {!selected.length && <Check size={17} />}
@@ -119,7 +120,7 @@ export function FilterDropdown(props: FilterDropdownProps) {
           </Menu.Content>
         </Menu.Portal>
       </Menu.Root>
-      {!!selected.length && (
+      {!props.required && !!selected.length && (
         <button type="button" className="desk-filter-clear" aria-label={`Сбросить: ${label}`} onClick={clear}>
           <X size={16} />
         </button>

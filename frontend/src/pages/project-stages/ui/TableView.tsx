@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { ArrowDown, ArrowUp, Pencil, Route, List, Filter, Search, X, UserRound } from 'lucide-react';
+import { ArrowDown, ArrowUp, Pencil, Filter, Search, X, UserRound } from 'lucide-react';
 import type { ProjectStageResponse } from '@/entities/types';
 import { FilterDropdown } from '@/shared/ui/FilterDropdown';
 
@@ -7,7 +7,7 @@ import { useEntryState } from '@/shared/hooks/useEntryState';
 import type { UsersMap, SortKey, SortDir } from '../model/types';
 import { effectiveStatus, shortName, stageWorkdays } from '../lib/helpers';
 import { STATUS } from '../model/config';
-import { PlanView, period } from './PlanView';
+import { NoStages, period } from './PlanView';
 import { EmptyState } from './EmptyState';
 
 
@@ -16,8 +16,9 @@ const columns = [
   ['duration','Длительность'],['responsible','Ответственный'],
 ] as const;
 
-export function TableView({ compact, onToggle, stages, users, onOpen, onCreate, onEdit }: {
-  compact:boolean; onToggle:(compact:boolean)=>void;
+export function TableView({ counts, openRecords, stages, users, onOpen, onCreate, onEdit }: {
+  counts:(id:string)=>{tasks:number|undefined;tickets:number|undefined};
+  openRecords:(id:string,tab:'list'|'tickets')=>void;
   stages:ProjectStageResponse[]; users:UsersMap;
   onOpen:(s:ProjectStageResponse) => void; onCreate:()=>void; onEdit:(s:ProjectStageResponse)=>void;
 }) {
@@ -42,7 +43,7 @@ export function TableView({ compact, onToggle, stages, users, onOpen, onCreate, 
   const owners = Array.from(new Set(stages.map(s=>s.responsible_id || 'none'))).map(value=>({
     value,label:value==='none'?'Не назначен':users[value]?.full_name ?? 'Недоступен',
   }));
-  if (!stages.length) return <PlanView stages={stages} total={0} users={users} onOpen={onOpen} onCreate={onCreate}/>;
+  if (!stages.length) return <NoStages onCreate={onCreate}/>;
   return <div className="st-stack st-table">
     <div className="st-filters">
       <div className="relative min-w-0 flex-1">
@@ -60,13 +61,9 @@ export function TableView({ compact, onToggle, stages, users, onOpen, onCreate, 
       <FilterDropdown label="Ответственный" placeholder="Все ответственные" icon={<UserRound size={16}/>}
         searchable value={owner} options={owners} onChange={owner=>setFilters({...filters,owner})}/>
       {(q || status || owner) && <button className="st-reset" onClick={()=>setFilters({...filters,q:'',status:'',owner:''})}>Сбросить</button>}
-      <div className="phase-mode" role="group" aria-label="Отображение этапов">
-        <button aria-pressed={!compact} onClick={()=>{if(compact) onToggle(false)}}><Route size={16}/>План</button>
-        <button aria-pressed={compact} onClick={()=>{if(!compact) onToggle(true)}}><List size={16}/>Список</button>
-      </div>
     </div>
     {!filtered.length ? <EmptyState title="Этапы не найдены" icon={Search} description="Измените запрос или сбросьте фильтры."/> :
-    !compact ? <PlanView stages={filtered} total={stages.length} users={users} onOpen={onOpen} onCreate={onCreate}/> :
+
     <section aria-label="Компактный список">
       <div className="st-sort">
         <span>Показано {filtered.length} из {stages.length}</span>
@@ -83,7 +80,13 @@ export function TableView({ compact, onToggle, stages, users, onOpen, onCreate, 
         const person = users[s.responsible_id ?? ''];
         return <div className="compact-phase" key={s.id}>
           <span>{s.execution_order}</span>
-          <button className="phase-open" onClick={()=>onOpen(s)}>{s.name}</button>
+          <div className="min-w-0">
+            <button className="phase-open" onClick={()=>onOpen(s)}>{s.name}</button>
+            <div className="stage-jumps">
+              <button onClick={()=>openRecords(s.id,'list')}>Задачи · {counts(s.id).tasks ?? '…'}</button>
+              <button onClick={()=>openRecords(s.id,'tickets')}>Заявки · {counts(s.id).tickets ?? '…'}</button>
+            </div>
+          </div>
           <span title={period(s)}>{period(s)}</span>
           <span title={person?.full_name}>{person ? shortName(person.full_name) : s.responsible_id ? 'Недоступен' : 'Не назначен'}</span>
           <span data-status={s.status}>{STATUS[s.status].label}{effectiveStatus(s)==='overdue' && <small>Просрочен</small>}</span>

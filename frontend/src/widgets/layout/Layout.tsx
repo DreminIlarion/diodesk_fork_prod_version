@@ -1,15 +1,45 @@
 import './shell.css';
-import { useState, useCallback, useEffect, useLayoutEffect } from 'react';
+import { useRef, useState, useCallback, useEffect, useLayoutEffect } from 'react';
 import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import { useAuthStore } from '@/entities/session/model/authStore';
 
 export default function Layout() {
-  const { pathname } = useLocation();
+  const { pathname, key, state } = useLocation();
+  const origins = useRef(new Map<string,number>());
   useLayoutEffect(() => {
     if (!window.location.hash) window.scrollTo({top:0, left:0, behavior:'instant'});
   }, [pathname]);
+
+  useLayoutEffect(()=>{
+    const saved = origins.current;
+    if(state?.fromSearch && state.searchKey) {
+      saved.set(state.searchKey,state.scrollY);
+      if(saved.size>30) saved.delete([...saved.keys()][0]);
+    }
+    const top = saved.get(key);
+    if(top===undefined) return;
+    saved.delete(key);
+    // Lazy routes may render a short loading placeholder first.
+    const observer = new ResizeObserver(restore);
+    function stop() {
+      observer.disconnect();
+      window.removeEventListener('wheel',stop);
+      window.removeEventListener('touchstart',stop);
+      window.clearTimeout(timer);
+    }
+    function restore() {
+      window.scrollTo({top,behavior:'instant'});
+      if(Math.abs(window.scrollY-(top ?? 0))<2) stop();
+    }
+    const timer = window.setTimeout(stop,2500);
+    window.addEventListener('wheel',stop);
+    window.addEventListener('touchstart',stop);
+    observer.observe(document.body);
+    restore();
+    return stop;
+  },[key,state]);
 
   const { isAuthenticated, user, fetchUser } = useAuthStore();
   const needsProfile = !user || user.full_name === undefined || !user.user_id;

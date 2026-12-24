@@ -1,10 +1,11 @@
+import { GlobalSearch } from './GlobalSearch';
 import { useNotifications } from '@/entities/notification/model/NotificationsContext';
 import { AccountMenu } from './AccountMenu';
 import { navigation } from './navigation';
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Menu, PanelLeftClose, PanelLeftOpen, Bell, ChevronRight,
+  ArrowLeft, Menu, PanelLeftClose, PanelLeftOpen, Bell, ChevronRight,
   Moon, Sun, X, Maximize2, Minimize2, ExternalLink,
 } from 'lucide-react';
 import { useAuthStore } from '@/entities/session/model/authStore';
@@ -70,7 +71,8 @@ export default function Header({ onMenuClick, collapsed }: HeaderProps) {
     return () => window.removeEventListener('focus', refresh);
   }, []);
   const { unreadCount } = useNotifications();
-  const { pathname, search } = useLocation();
+  const { pathname, search, state } = useLocation();
+  const navigate = useNavigate();
   const [, section, id, action] = pathname.split('/');
   const current = navigation(user).find(item => item.to === '/' + section);
   const params = new URLSearchParams(search);
@@ -182,14 +184,18 @@ export default function Header({ onMenuClick, collapsed }: HeaderProps) {
             </span>
             <span className="shell-mobile"><Menu size={21}/><span className="sr-only">Открыть меню</span></span>
           </button>
-          <nav className="shell-path" aria-hidden={!current || !id} aria-label="Путь к странице">
-            {current && id && <>
+          <nav className="shell-path" aria-hidden={!state?.fromSearch && (!current || !id)} aria-label="Путь к странице">
+            {state?.fromSearch ? <button className="gs-back" onClick={()=>navigate(-1)}
+              title={'Вернуться · '+state.fromSearch} aria-label={'Вернуться · '+state.fromSearch}>
+              <ArrowLeft size={17}/><span>Назад · {state.fromSearch}</span>
+            </button> : current && id && <>
               <Link to={current.to}>{current.label}</Link>
               {action === 'stages' && (params.has('create') || params.has('stage_id')) &&
                 <><ChevronRight size={15}/><Link to={pathname}>Этапы проекта</Link></>}
             </>}
           </nav>
-          <button className="shell-ai" aria-pressed={showDios} onClick={() => setShowDios(value => !value)}
+          <GlobalSearch key={user?.id ?? user?.user_id}/>
+          <button className="shell-ai"  aria-pressed={showDios} onClick={() => setShowDios(value => !value)}
             aria-label="DIOS AI" title={showDios ? 'Скрыть DIOS AI' : 'Открыть DIOS AI'}>
             <DiosLogo size={21}/>
           </button>
