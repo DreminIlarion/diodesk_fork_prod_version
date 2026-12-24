@@ -419,7 +419,10 @@ async def change_ticket_status(
     new_status: Annotated[str, Body(..., embed=True)],
     current_subject: CurrentSubjectDep,
     service: TicketServiceDep,
+    reason: Annotated[str | None, Body(max_length=500)] = None,
 ) -> TicketResponse:
+    if new_status == "paused":
+        return await service.pause(ticket_id, current_subject, (reason or "").strip() or "Пауза по решению поддержки")
     status_map = {
         "pending_approval": service.submit_for_approval,
         "open": service.approve,

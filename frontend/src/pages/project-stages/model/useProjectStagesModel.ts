@@ -1,3 +1,4 @@
+import { canViewTasks } from '@/entities/session/model/taskAccess';
 import { staffDirectory } from '@/entities/api/directories';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/shared/ui/use-toast';
@@ -57,7 +58,7 @@ export function useProjectStagesModel() {
   const loading = detail.isLoading;
   const loadProject = () => detail.refetch({ throwOnError: true });
   const directory = useQuery({
-    ...staffDirectory,
+    ...staffDirectory, enabled:canViewTasks(user),
     select: data => {
       const result: UsersMap = {};
       for (const u of data.items) {

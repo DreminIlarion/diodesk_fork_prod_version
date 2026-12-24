@@ -46,7 +46,7 @@ export function useTicketOptions({
   setAiLoading,
   setAiSuggestion,
   setAiSuggestedTags,
-  setPriority,
+
   setCustomerCounterparty,
   setLoadingCounterparties,
   setCounterparties,
@@ -292,14 +292,6 @@ export function useTicketOptions({
 
         setAiSuggestedTags(result.suggested_tags || []);
 
-        if (result.suggested_priority) {
-          setPriority(result.suggested_priority);
-        }
-
-        /*
-         * Не затираем пользовательские теги ответом AI.
-         * Просто сохраняем AI suggestions отдельно.
-         */
         setAiLoading(false);
         setAiTimedOut(false);
       })

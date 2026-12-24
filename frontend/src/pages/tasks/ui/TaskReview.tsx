@@ -19,7 +19,7 @@ export function TaskReview({ model }: { model: ReturnType<typeof useDetailModel>
   const [hours, setHours] = useState('');
   const [error, setError] = useState('');
   const actual = Number(hours.replace(',', '.'));
-  const valid = choice && (choice.id !== 'done' || /^\d+([.,]\d+)?$/.test(hours.trim()) && Number.isFinite(actual));
+  const valid = choice && (choice.id !== 'done' || !hours.trim() || /^\d+([.,]\d+)?$/.test(hours.trim()) && Number.isFinite(actual));
   if (!canReview) {
     const reviewer = users.find(u => u.id === t.reviewer_id);
     return <div className="review-strip"><ClipboardCheck size={20}/>
@@ -38,7 +38,7 @@ export function TaskReview({ model }: { model: ReturnType<typeof useDetailModel>
     setError('');
     void act('rv', async () => {
       try {
-        if (choice.id === 'done') await finishTask({ task: t, mode: 'review_done' }, actual);
+        if (choice.id === 'done') await finishTask({ task: t, mode: 'review_done' }, hours.trim() ? actual : null);
         else await tasksApi.review(t.id, { decision: choice.id });
         dialog.current?.close();
       } catch (e) {
@@ -59,7 +59,7 @@ export function TaskReview({ model }: { model: ReturnType<typeof useDetailModel>
       <ActionButton type="button" className="review-submit" disabled={!!busy} onClick={() => {
         choose(undefined);
         setError('');
-        setHours(String(t.actual_hours ?? t.estimated_hours ?? '').replace('.', ','));
+        setHours('');
         dialog.current?.showModal();
       }}>Принять решение</ActionButton>
     </section>
@@ -87,9 +87,9 @@ export function TaskReview({ model }: { model: ReturnType<typeof useDetailModel>
         <div className="review-confirm">
           {choice?.id === 'done' && <label className="review-hours">
             Фактические часы
-            <input inputMode="decimal" required disabled={!!busy} value={hours} placeholder="Например, 1,5"
+            <input inputMode="decimal" disabled={!!busy} value={hours} placeholder="Оставить учтённое время"
               onChange={e => setHours(e.target.value)}/>
-            <small>План · {fmtHours(t.estimated_hours)}</small>
+            <small>Учтено · {fmtHours(t.actual_hours ?? 0)} · План · {fmtHours(t.estimated_hours)}</small>
           </label>}
           {error && <p role="alert">{error}</p>}
         </div>

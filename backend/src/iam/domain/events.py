@@ -21,3 +21,15 @@ class UserInvited(Event):
     granted_roles: set[UserRole]
     counterparty_id: UUID | None = None
     invited_by: UUID
+
+
+@dataclass(frozen=True, kw_only=True)
+class PasswordResetRequested(Event):
+    event_type: ClassVar[str] = "user.password_reset_requested"
+    email: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class PasswordChanged(Event):
+    event_type: ClassVar[str] = "user.password_changed"
+    reset_id: UUID

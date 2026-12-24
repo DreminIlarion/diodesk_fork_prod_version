@@ -1,6 +1,6 @@
 /* ═══ КОНСТАНТЫ ═══ */
 export const ROLE_OPTIONS = [
-  { value: 'all', label: 'Все мои проекты' },
+  { value: 'all', label: 'Мои и компании' },
   { value: 'owner', label: 'Где я владелец' },
   { value: 'member', label: 'Где я участник' },
 ] as const;

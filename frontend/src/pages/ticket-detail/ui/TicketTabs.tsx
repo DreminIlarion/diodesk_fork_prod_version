@@ -1,6 +1,8 @@
+import './nextStep.css';
 import { TicketProcess } from './TicketProcess';
 import { TicketFeedback } from './TicketFeedback';
-import { Fragment, type CSSProperties } from "react";
+import { StatusConfirmation } from './StatusConfirmation';
+import { useState, Fragment, type CSSProperties } from "react";
 import { FileText, History, Loader2, Download, ChevronDown, ChevronUp, Tag,
   Paperclip as PaperclipIcon, MessageCircle } from 'lucide-react';
 import { TicketChat } from './TicketChat';
@@ -16,6 +18,7 @@ export function TicketTabs({ model }: { model: ReturnType<typeof useTicketDetail
     expandedHistory, actorNames, setExpandedHistory, canShowManage,
   } = model;
 
+  const [decision, decide] = useState('');
   const canRate = (status: string) => model.user?.roles?.some(r => ['admin','customer','customer_admin'].includes(r)) && status === 'closed' && model.user?.id &&
     (ticket.created_by === model.user.id || ticket.reporter_id === model.user.id);
 
@@ -27,6 +30,25 @@ export function TicketTabs({ model }: { model: ReturnType<typeof useTicketDetail
             <Icon size={17}/>{label}{!!count && <b>{count}</b>}
           </button>)}
       </div>
+      {!model.isStaff && activeTab==='details' && !ticket.is_archived && <section className="td-next">
+        {ticket.status==='resolved' && model.availableStatuses.includes('closed') ? <>
+          <strong>Поддержка предложила решение. Всё работает?</strong>
+          <div><button onClick={()=>decide('closed')}>Да, закрыть и оценить</button>
+          <button onClick={()=>decide('reopened')}>Нет, вернуть в работу</button>
+          <button onClick={()=>setActiveTab('chat')}>Открыть чат</button></div>
+          {model.availableStatuses.includes(decision) && <StatusConfirmation model={model} target={decision} onClose={()=>decide('')}/>}
+        </> : ticket.status==='waiting' ? <>
+          <strong>Поддержка ждёт вашего ответа</strong>
+          <button onClick={()=>setActiveTab('chat')}>Ответить в чате</button>
+        </> : <span>{({
+          new:'Заявка получена. Поддержка проверит данные.',
+          pending_approval:'Заявка на согласовании у поддержки. От вас пока ничего не требуется.',
+          open:'Заявка согласована. Поддержка готовится начать работу.',
+          in_progress:'Поддержка работает над заявкой. Уточнения можно отправить в чат.',
+          paused:'Работа на паузе. Поддержка сообщит о возобновлении.',
+          reopened:'Заявка возвращена поддержке. Напишите в чате, что осталось исправить.',
+        } as Record<string,string>)[ticket.status]}</span>}
+      </section>}
       {model.user && canRate(ticket.status) &&
         <TicketFeedback key={ticket.id + model.user.id} ticketId={ticket.id} authorId={model.user.id}
           visible={activeTab === 'details'}/>}
@@ -132,7 +154,7 @@ export function TicketTabs({ model }: { model: ReturnType<typeof useTicketDetail
                   })}
                 </div>
             </div>}
-            <TicketProcess ticket={ticket} history={sortedHistory} onHistory={()=>setActiveTab('history')}/>
+            <TicketProcess actorNames={actorNames} ticket={ticket} history={sortedHistory} onHistory={()=>setActiveTab('history')}/>
             <button className="td-discuss" onClick={() => setActiveTab('chat')}>
               <MessageCircle size={18}/>Перейти к обсуждению
             </button>

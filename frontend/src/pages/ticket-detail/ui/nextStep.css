@@ -1,0 +1,9 @@
+.td-next:has(strong), .td-next:has(span:not(:empty)) {
+  display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-block:14px;
+  padding:16px; background:var(--bg-card); border:1px solid var(--border-color);
+  border-inline-start:3px solid var(--accent);border-radius:12px;line-height:1.5;
+}
+.td-next div { display:flex;gap:8px;flex-wrap:wrap }
+.td-next button { background:var(--hover-2);border:1px solid var(--border-color);border-radius:10px;padding:8px 12px;transition:background .16s }
+.td-next button:is(:hover,:focus-visible) {background:var(--hover-3)}
+.td-next button:first-child {color:var(--success);font-weight:600}

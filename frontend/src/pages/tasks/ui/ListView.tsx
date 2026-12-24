@@ -1,4 +1,4 @@
-import { TaskGantt } from './TaskGantt';
+import { TaskGantt } from '@/widgets/task-gantt/TaskGantt';
 import { useState } from 'react';
 import { useEntryState } from '@/shared/hooks/useEntryState';
 import { ChevronDown, ChevronRight, Layers } from 'lucide-react';
@@ -123,7 +123,7 @@ export function ListView({ columns, more, moreCol, ...rowProps }: RowProps & {
   const [mode, setMode] = useEntryState<'tree'|'status'|'gantt'>('tasks-list-mode', 'tree');
   const tree = mode !== 'status';
   const [folded, setFolded] = useState(new Set<string>());
-  const timers = tasks.filter(task=>task.working_since).length;
+  const timers = tasks.filter(task=>task.status==='in_progress' && task.working_since).length;
   const now = useWorkClock(timers>0);
   const { rows, branches } = taskTree(tasks, folded);
   const families: (typeof rows)[] = [];

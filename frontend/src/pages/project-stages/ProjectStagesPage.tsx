@@ -1,3 +1,5 @@
+import { StatusBadge } from './ui/StatusBadge';
+import { canViewTasks } from '@/entities/session/model/taskAccess';
 import { ProjectReport } from '@/widgets/project-report/ProjectReport';
 import { useLayoutEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -33,7 +35,8 @@ export default function ProjectStagesPage() {
   } = useProjectStagesModel();
 
   const draft = pendingDetails?.id === selectedStage?.id ? pendingDetails : null;
-  const showEditor = editing || !!draft;
+  const readOnly = !canViewTasks(user);
+  const showEditor = !readOnly && (editing || !!draft);
   useLayoutEffect(() => {
     if (screen.type !== 'list') window.scrollTo({top:0, behavior:'instant'});
   }, [screen.type, selectedStage?.id, showEditor]);
@@ -81,7 +84,7 @@ export default function ProjectStagesPage() {
               <Link to={`/projects/${projectId}`} state={{fromStages: screen.type, stageView: view}}><b>#{project.key}</b> {project.name} <ArrowUpRight size={16}/></Link>
             </div>
           </div>
-          <ActionButton onClick={goCreate}><Plus size={18}/>Создать этап</ActionButton>
+          {!readOnly && <ActionButton onClick={goCreate}><Plus size={18}/>Создать этап</ActionButton>}
         </header>
       ) : (
         <nav className="st-path">
@@ -99,7 +102,15 @@ export default function ProjectStagesPage() {
       )}
       {/* CONTENT */}
 
-        {screen.type === 'list' && (
+        {readOnly && screen.type !== 'detail' && <section className="st-panel st-body">
+        {!stages.length && <p>Этапы пока не запланированы.</p>}
+        {stages.map(stage=><button type="button" className="st-record w-full text-left" key={stage.id} onClick={()=>goDetail(stage)}>
+          <div><strong>{stage.execution_order}. {stage.name}</strong>
+          <small>{stage.planned_end ? 'До '+new Date(stage.planned_end).toLocaleDateString('ru-RU') : 'Срок пока не указан'}</small></div>
+          <StatusBadge status={stage.status}/><ArrowUpRight size={17}/>
+        </button>)}
+      </section>}
+      {!readOnly && screen.type === 'list' && (
           <motion.div key="list" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
             className="st-stack">
 
@@ -148,7 +159,7 @@ export default function ProjectStagesPage() {
                 onCancel={closeEditor}
               />
             ) : (
-              <StageDetail key={selectedStage.id}
+              <StageDetail readOnly={readOnly} key={selectedStage.id}
                 stage={selectedStage}
                 users={users}
                 currentUserId={user?.id}
@@ -166,7 +177,7 @@ export default function ProjectStagesPage() {
           </motion.div>
         )}
 
-        {screen.type === 'create' && (
+        {!readOnly && screen.type === 'create' && (
           <StageFormView stages={stages}
             key="create"
             nextOrder={Math.max(0,...stages.map(s => s.execution_order)) + 1}

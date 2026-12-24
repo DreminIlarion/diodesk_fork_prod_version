@@ -10,7 +10,7 @@ from src.crm.domain.entities import Counterparty
 from src.crm.domain.vo import ContactPerson, CounterpartyType, Inn
 from src.crm.infra.repos import SqlCounterpartyRepository
 from src.iam.domain.authz import Subject, SubjectType
-from src.iam.domain.exceptions import InvitationExpiredError
+from src.iam.domain.exceptions import InvitationExpiredError, UserAlreadyRegisteredError
 from src.iam.domain.vo import Email, FullName, UserRole
 from src.iam.infra.repos import SqlInvitationRepository, SqlUserRepository
 from src.iam.schemas import InvitationCreate, UserCreate
@@ -38,6 +38,7 @@ def make_services(session):
     invitation_repo = SqlInvitationRepository(session)
     invitation_service = InvitationService(
         uow=session,
+        user_repo=SqlUserRepository(session),
         invitation_repo=invitation_repo,
         counterparty_repo=counterparty_repo,
         mail_sender=AsyncMock(),
@@ -88,6 +89,9 @@ async def test_reinvite_after_expiry(session):
         await auth_service.register(expired.token, user_data)
     await auth_service.register(emailed_token, user_data)
     assert (await invitation_repo.read(replacement.id)).is_used
+
+    with pytest.raises(UserAlreadyRegisteredError):
+        await invitation_service.create(data, admin)
 
 
 @pytest.mark.parametrize("with_contact", [True, False])

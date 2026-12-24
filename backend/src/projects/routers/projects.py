@@ -36,7 +36,7 @@ def get_key_suggestion(
     path="/keys/{key}",
     status_code=status.HTTP_200_OK,
     response_model=KeyCheckResult,
-    dependencies=[Depends(require_role(SUPPORT_MANAGER_OR_ABOVE))],
+    dependencies=[Depends(require_role(SUPPORT_MANAGER_OR_ABOVE | {UserRole.SUPPORT_AGENT}))],
     summary="Проверяет свободен ли ключ"
 )
 async def check_project_key(key: str, service: ProjectServiceDep) -> KeyCheckResult:

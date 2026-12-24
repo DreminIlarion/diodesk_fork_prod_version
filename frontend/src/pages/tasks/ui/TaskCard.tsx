@@ -1,3 +1,4 @@
+import { TaskTime } from './TaskTime';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { memo } from 'react';
 import { UserRound, Plus } from 'lucide-react';
@@ -56,6 +57,7 @@ export const TCard = memo(function TCard({
       <TaskOrigin task={t}/>
       <div className="kc-meta">
         <PriBadge p={t.priority}/>
+        {(t.status === 'in_progress' || Number(t.actual_hours)>0) && <span title="Учтено за прошлые сессии и текущий таймер"><TaskTime task={t}/></span>}
         {t.story_points != null && <span title="Сложность">{t.story_points} SP</span>}
         {t.due_date && (
           <span className="kc-due" data-late={overdueTask} title={due + ' · ' + t.due_date}>

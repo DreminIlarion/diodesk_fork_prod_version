@@ -3,14 +3,15 @@
   --tr-line:1px solid var(--border-color);container-type:inline-size;color:var(--text-primary);font-size:15px;
 }
 .tr-switch,.tr-switch button,.tr-controls,.tr-controls>div,.tr-legend,.tr-report header {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.tr-switch,.tr-controls>div,.tr-controls select {width:fit-content;max-width:100%;border:1px solid var(--border-color);border-radius:12px;padding:4px;background:var(--bg-card);font-size:14px}
+.tr-switch,.tr-controls>div:not(.desk-filter) {width:fit-content;max-width:100%;border:1px solid var(--border-color);border-radius:12px;padding:4px;background:var(--bg-card);font-size:14px}
 .tr-switch button,.tr-report button {padding:8px;border-radius:8px;cursor:pointer;transition:background .16s}
 .tr-switch button {padding-inline:14px}
 .tr-report button:disabled {cursor:default}
 .tr-switch button:hover,.tr-report button:enabled:hover,.tr-line:hover {background:var(--hover-2)}
 .tr-switch button[aria-pressed=true],.tr-controls button[aria-pressed=true] {background:var(--text-primary);color:var(--bg-card)}
 .tr-controls {gap:12px;margin-bottom:16px}
-.tr-controls select {padding:11px;max-width:min(100%,290px);color:inherit}
+.tr-controls .desk-filter {min-width:0;max-width:min(100%,290px)}
+.tr-controls .desk-filter-trigger {max-width:100%}
 .tr-controls .date-trigger {width:auto}
 .tr-grid {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(325px,1fr);gap:14px}
 .tr-grid article,.tr-report dialog {border-radius:16px;background:var(--bg-card);border:var(--tr-line);padding:18px;min-width:0}

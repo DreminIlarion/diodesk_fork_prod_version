@@ -119,6 +119,7 @@ async def get_my_projects(
         current_subject: CurrentSubjectDep,
         pagination: PaginationDep,
         project_repo: ProjectRepoDep,
+        include_company: bool = False,
         owner_only: Annotated[
             bool, Query(description="Только те, где пользователь владелец")
         ] = False,
@@ -127,6 +128,10 @@ async def get_my_projects(
         user_id=current_subject.id,
         pagination=pagination,
         owner_only=owner_only,
+        company_id=current_subject.counterparty_id if (
+            include_company and current_subject.is_user
+            and current_subject.has_any_role(["customer", "customer_admin"])
+        ) else None,
     )
     return page.to_response(map_project_to_response)
 

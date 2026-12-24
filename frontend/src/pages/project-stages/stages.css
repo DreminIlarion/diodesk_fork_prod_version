@@ -344,3 +344,14 @@ button.chart-row:hover,.chart-axis { background:var(--hover-1); }
   .chart-row small { white-space:normal; }
   .st-filters .desk-filter { max-width:100%; }
 }
+
+.st-links,.st-links .st-body {min-width:0}
+.st-links .st-record-tabs,.st-links .st-progress {flex-wrap:wrap}
+.stage-tree-row {display:flex;align-items:center;gap:8px;border-inline-start:2px solid var(--border-color)}
+.stage-tree-row[data-root=true] {margin-top:10px;border:1px solid var(--border-color);border-radius:10px;background:var(--hover-1)}
+.stage-tree-row > :first-child {display:flex;align-items:center;justify-content:center;min-width:40px;min-height:36px;color:var(--text-secondary);font-size:13px}
+.stage-tree-row button:hover {background:var(--hover-2);border-radius:8px}
+.stage-tree-row .st-record {flex:1;min-width:0;padding:10px 12px 10px 0;border:0}
+.st-links .st-record strong {overflow-wrap:anywhere}
+.stage-linked {margin:0 0 12px 14px;padding-left:14px;border-left:2px solid var(--border-color)}
+.stage-linked summary {cursor:pointer;color:var(--text-secondary);font-size:14px}

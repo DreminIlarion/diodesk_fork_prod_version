@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router-dom';
 import { refreshTicketEvents } from '@/entities/ticket/cache';
 import type { Notification } from '@/entities/api/client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -31,7 +32,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
 
   const client = useQueryClient();
-  const { account, count, enabled } = useNotificationKeys();
+  const { account, count, enabled: signedIn } = useNotificationKeys();
+  const { pathname } = useLocation();
+  const enabled = signedIn && !['/forgot-password', '/reset-password'].includes(pathname);
   const { data: unreadCount = 0 } = useQuery({
     queryKey: count,
     queryFn: ({ signal }) => notificationsApi.getUnreadCount(signal),
@@ -58,7 +61,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
   // SSE
   useEffect(() => {
-    if (!account) return;
+    if (!account || !enabled) return;
 
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -114,7 +117,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [account, client, tokenRefreshTrigger]);
+  }, [account, enabled, client, tokenRefreshTrigger]);
 
   // Мигание title
   useEffect(() => {

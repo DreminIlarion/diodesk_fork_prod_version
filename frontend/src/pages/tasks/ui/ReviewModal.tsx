@@ -1,3 +1,4 @@
+import { canReviewTask } from '@/entities/session/model/taskAccess';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { useState, useEffect } from 'react';
@@ -15,7 +16,7 @@ export function ReviewModal({ task, umap, loading, onClose, onOk }: {
 }) {
   const actorId = useAuthStore(s => s.user?.id);
   const [rid, setRid] = useState('');
-  const opts: DDOpt[] = Array.from(umap.values())
+  const opts: DDOpt[] = Array.from(umap.values()).filter(canReviewTask)
     .filter((u) => u.id !== task.assignee_id && u.id !== actorId)  // ← исключаем исполнителя
     .map((u) => ({
       value: u.id,
@@ -41,7 +42,7 @@ export function ReviewModal({ task, umap, loading, onClose, onOk }: {
             </div>
             <div>
               <h2 className="text-base font-bold text-[var(--text-primary)]">Отправить на проверку</h2>
-              <p className="text-sm text-[var(--text-primary)]/50">Выберите проверяющего</p>
+              <p className="text-sm text-[var(--text-primary)]/50">Проверять могут администраторы, поддержка и разработчики. Вы и исполнитель исключены.</p>
             </div>
           </div>
         </div>

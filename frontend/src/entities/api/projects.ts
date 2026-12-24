@@ -146,7 +146,7 @@ export const projectsApi = {
   ): Promise<PaginatedResponse<Project>> => {
     const response = await api.get<PaginatedResponse<Project>>('/api/v1/projects/my', {
       signal,
-      params: { owner_only: role === 'owner', page, size },
+      params: { owner_only: role === 'owner', include_company: role === 'all', page, size },
     });
     return response.data;
   },

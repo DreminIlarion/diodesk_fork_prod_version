@@ -15,6 +15,7 @@ import type {
 
 // ==== Predict Response ====
 interface PredictResponse {
+  source?: 'model' | 'rules';
   suggested_priority: TicketPriority;
   suggested_tags: { name: string; color: string }[];
   confidence: {
@@ -232,9 +233,9 @@ export const ticketsApi = {
   },
 
   // Изменить статус тикета
-  updateTicketStatus: async (ticketId: string, status: TicketStatus): Promise<Ticket> => {
+  updateTicketStatus: async (ticketId: string, status: TicketStatus, reason?: string): Promise<Ticket> => {
     const response = await api.patch<Ticket>(`/api/v1/tickets/${ticketId}/status`, {
-      new_status: status
+      new_status: status, reason
     });
     return response.data;
   },

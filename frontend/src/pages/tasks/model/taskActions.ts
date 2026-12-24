@@ -6,8 +6,8 @@ export async function assignAndMove({ task, targetStatus }: AssignIntent, assign
   await tasksApi.changeStatus(task.id, targetStatus);
 }
 
-export async function finishTask({ task, mode }: CompleteIntent, actualHours: number) {
-  await tasksApi.update(task.id, { actual_hours: actualHours });
+export async function finishTask({ task, mode }: CompleteIntent, actualHours: number | null) {
+  if (actualHours !== null) await tasksApi.update(task.id, { actual_hours: actualHours });
   if (mode === 'review_done') {
     await tasksApi.review(task.id, { decision: 'done' });
   } else {

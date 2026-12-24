@@ -1,4 +1,5 @@
 import { TicketBadge } from '@/entities/ticket/ui/TicketBadge';
+import { StatusConfirmation } from './StatusConfirmation';
 import { useState } from 'react';
 import * as Select from '@radix-ui/react-select';
 import { Check, ChevronDown, Loader2 } from 'lucide-react';
@@ -12,12 +13,13 @@ export type TicketModel = Model & {ticket: NonNullable<Model['ticket']>};
 
 export function StatusField({model, compact = false}: {model:TicketModel; compact?:boolean}) {
   const {ticket, availableStatuses, updatingStatus, handleStatusChange, archiving} = model;
+  const [confirm,setConfirm] = useState(false);
   const [picked, setPicked] = useState('');
   const current: string = ticket.status;
   const value = availableStatuses.includes(picked) ? picked : current;
   const changed = current !== value;
   const badge = <TicketBadge kind="status" value={value}/>;
-  if (!availableStatuses.length) return badge;
+  if (!model.isStaff || !availableStatuses.length) return badge;
   const disabled = updatingStatus || archiving;
 
   return <div className="ts-field" data-compact={compact}>
@@ -43,12 +45,13 @@ export function StatusField({model, compact = false}: {model:TicketModel; compac
     {changed && <div className="ts-save">
       <span role="status">{value === 'canceled' ? 'После отмены вернуть заявку в работу нельзя.' :
         'Сейчас «' + STATUS_LABELS[current] + '». После сохранения — «' + STATUS_LABELS[value] + '».'}</span>
-      <ActionButton variant="save" disabled={disabled} onClick={() => handleStatusChange(value)}>
+      <ActionButton variant="save" disabled={disabled} onClick={() => value==='paused' ? setConfirm(true) : handleStatusChange(value)}>
         {updatingStatus ? <Loader2 className="animate-spin" size={16}/> : <Check size={16}/>}
         {value === 'canceled' ? 'Отменить заявку' : 'Сохранить'}
       </ActionButton>
       <button className="ts-reset" disabled={disabled} onClick={() => setPicked('')}>Не менять</button>
     </div>}
+    {confirm && changed && <StatusConfirmation target={value} model={model} onClose={()=>setConfirm(false)}/>}
     {!compact && !changed && <p>{STATUS_DESCRIPTIONS[current]}</p>}
   </div>;
 }

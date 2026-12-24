@@ -176,6 +176,11 @@ class Task(AggregateRoot):
 
         transition = task_workflow.resolve(self.status, new_status)
 
+        # Older completed tasks could keep a stale session. Never count the
+        # time spent outside IN_PROGRESS when returning them to work.
+        if self.status != TaskStatus.IN_PROGRESS:
+            self.working_since = None
+
         for action in transition.actions:
             action(self, changed_by)
 
@@ -443,7 +448,6 @@ class Task(AggregateRoot):
         """
 
         self.completed_at = None
-        self.started_at = current_datetime()
 
     def reset_reviewer(self, *args: Any) -> None:
         """

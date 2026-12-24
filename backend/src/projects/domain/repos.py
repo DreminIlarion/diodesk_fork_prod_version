@@ -33,6 +33,7 @@ class ProjectRepository(Repository[Project]):
             user_id: UUID,
             pagination: Pagination,
             owner_only: bool = False,
+        company_id: UUID | None = None,
     ) -> Page[Project]:
         """
         Получение проектов в которых состоит пользователь

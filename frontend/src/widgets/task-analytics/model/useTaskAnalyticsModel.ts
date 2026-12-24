@@ -70,7 +70,7 @@ export function useTaskAnalyticsModel({tasks, loading, refreshing, error, load, 
         }
 
         if (
-          task.working_since
+          task.status === 'in_progress' && task.working_since
         ) {
           currentlyWorking += 1;
         }

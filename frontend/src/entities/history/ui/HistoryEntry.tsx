@@ -228,6 +228,7 @@ const ACTION_CONFIG: Record<string, {
   },
   paused: {
     label: 'Приостановил заявку',
+    getChangesText: changes => typeof changes.reason === 'string' ? changes.reason : null,
     icon: <Clock className="w-4.5 h-4.5" />,
     color: 'bg-amber-500/15 text-amber-400',
   },

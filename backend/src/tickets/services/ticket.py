@@ -236,6 +236,14 @@ class TicketService:
 
         return map_ticket_to_response(ticket)
 
+    async def pause(self, ticket_id: UUID, current_subject: Subject, reason: str) -> TicketResponse:
+        return await self._execute(
+            ticket_id=ticket_id,
+            current_subject=current_subject,
+            authz=self.ticket_authz_service.can_track_ticket,
+            action=lambda t: t.pause(reason=reason, paused_by=current_subject.id),
+        )
+
     async def wait(self, ticket_id: UUID, current_subject: Subject) -> TicketResponse:
         """Ожидание ответа от клиента."""
 
@@ -351,7 +359,7 @@ class TicketService:
         return await self._execute(
             ticket_id=ticket_id,
             current_subject=current_subject,
-            authz=self.ticket_authz_service.can_track_ticket,
+            authz=self.ticket_authz_service.can_reopen_ticket,
             action=lambda t: t.reopen(current_subject.id),
         )
 

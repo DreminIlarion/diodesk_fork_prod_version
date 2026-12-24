@@ -108,9 +108,9 @@ function TicketScreen() {
         <span>Шаг {step} из 3</span>
       </header>
       <nav className="nt-steps" aria-label="Этапы создания заявки">
-        {['Заявка', 'Тип и приоритет', 'Проверка'].map((label,i) => (
-          <button key={label} disabled={submitting || i + 1 === step || (step === 1 && i > 0 && !!missingFields.length)} aria-current={i + 1 === step ? 'step' : undefined}
-            onClick={() => i===2 ? model.review() : i===step ? goToNextStep() : setStep(i+1)}>
+        {['Заявка', 'Тип, приоритет и теги', 'Проверка'].map((label,i) => (
+          <button key={label} disabled={submitting || i + 1 === step || (step === 1 && (i === 2 || !!missingFields.length))} aria-current={i + 1 === step ? 'step' : undefined}
+            onClick={() => i===step ? goToNextStep() : setStep(i+1)}>
             <b>{i + 1 < step ? <Check size={16}/> : i + 1}</b>{label}
           </button>
         ))}

@@ -45,7 +45,7 @@ export function SelectDD({ value, onChange, options, placeholder, icon: LI, sear
   }, [open]);
 
   useEffect(() => {
-    if (open && searchable) setTimeout(() => iRef.current?.focus(), 50);
+    if (open && searchable) setTimeout(() => iRef.current?.focus({preventScroll:true}), 50);
     if (!open) setQ('');
   }, [open, searchable]);
 
@@ -61,7 +61,7 @@ export function SelectDD({ value, onChange, options, placeholder, icon: LI, sear
     ? createPortal(
       <div data-menu="portal" onKeyDown={event => handleOptionKey(event, () => {
         setOpen(false);
-        tRef.current?.querySelector<HTMLElement>('[data-control]')?.focus();
+        tRef.current?.querySelector<HTMLElement>('[data-control]')?.focus({preventScroll:true});
       })} ref={dRef} style={pos} className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl shadow-xl overflow-hidden">
         {searchable && (
           <div className="p-2 border-b border-[var(--border-color)]">
@@ -114,7 +114,7 @@ export function SelectDD({ value, onChange, options, placeholder, icon: LI, sear
           if (event.key === 'ArrowDown') {
             event.preventDefault();
             if (!open) setOpen(true);
-            else dRef.current?.querySelector<HTMLElement>('[role="button"]')?.focus();
+            else dRef.current?.querySelector<HTMLElement>('[role="button"]')?.focus({preventScroll:true});
           }
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();

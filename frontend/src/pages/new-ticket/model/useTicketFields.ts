@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { counterpartiesApi } from '@/entities/api/client';
 import type { Counterparty, Project, TicketTag } from '@/entities/types';
 import type { useTicketForm } from './useTicketForm';
@@ -161,10 +161,10 @@ export function useTicketFields({
     if (!actualReporter?.id) missingFields.push({field:'reporter', message:'Укажите инициатора'});
   }
 
-  const previousStep = useRef(1);
+
   const review = () => {
     if (missingFields.length) return;
-    previousStep.current = step;
+    if (step !== 2) return;
     setValidationErrors([]);
     setStep(3);
   };
@@ -182,7 +182,7 @@ export function useTicketFields({
   const goToPreviousStep = () => {
     setValidationErrors([]);
 
-    setStep(step === 3 ? previousStep.current : 1);
+    setStep(step === 3 ? 2 : 1);
   };
 
   useEffect(() => {

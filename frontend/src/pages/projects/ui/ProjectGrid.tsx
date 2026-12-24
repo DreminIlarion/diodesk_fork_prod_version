@@ -73,7 +73,7 @@ export function ProjectGrid({ view, projects, companies, showTasks, customerId }
                 project.owner_id === customerId ? (
                   'Владелец'
                 ) : (
-                  'Участник'
+                  counterparty_id ? 'Проект компании' : 'Участник'
                 )
               ) : (
                 'Внутренний проект'
