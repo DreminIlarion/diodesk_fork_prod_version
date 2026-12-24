@@ -12,7 +12,7 @@ from src.core.database import session_factory
 from src.crm.dependencies import CounterpartyRepoDep
 from src.crm.domain.entities import Counterparty
 from src.crm.infra.repos import SqlCounterpartyRepository
-from src.iam.dependencies import UserRepoDep
+from src.iam.dependencies import OutboxDep, UserRepoDep
 from src.iam.domain.entities import User
 from src.iam.infra.repos import SqlUserRepository
 from src.projects.dependencies import ProjectMemberRepoDep, ProjectRepoDep
@@ -79,6 +79,7 @@ def get_ticket_service(
     ticket_authz_service: TicketAuthZServiceDep,
     activity_log_recorder: ActivityLogRecorderDep,
     event_publisher: EventPublisherDep,
+    outbox: OutboxDep,
 ) -> TicketService:
     return TicketService(
         uow=session,
@@ -89,6 +90,7 @@ def get_ticket_service(
         ticket_authz_service=ticket_authz_service,
         activity_log_recorder=activity_log_recorder,
         event_publisher=event_publisher,
+        outbox=outbox,
     )
 
 

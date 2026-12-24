@@ -46,18 +46,18 @@ class TestCreateForCounterparty:
     """
 
     @pytest.mark.parametrize(
-        ("russian_name", "excepted_number"),
+        ("russian_name", "expected_prefix"),
         [
-            ("Яндекс Такси", "IANDEKSTAK-26-00000006"),
-            ("Ромашка", "ROMASHKA-26-00000006")
+            ("Яндекс Такси", "IANDEKSTAK"),
+            ("Ромашка", "ROMASHKA"),
         ],
     )
-    def test_create_with_russian_name(self, russian_name, excepted_number):
+    def test_create_with_russian_name(self, russian_name, expected_prefix):
         total_tickets = 5
         number = TicketNumber.create(total_tickets, counterparty_name=russian_name)
 
-        assert f"{number}" == excepted_number
-        assert number.is_staff is False
+        assert str(number) == f"{expected_prefix}-{current_datetime():%y}-00000006"
+        assert number.is_internal is False
 
     def test_create_with_short_name(self):
         total_tickets = 0
@@ -116,8 +116,8 @@ class TestCreateForProject:
         assert number.prefix == "PRJ123"
         assert number.value.startswith("PRJ123-")
         assert number.sequence == "00000011"
-        assert number.is_staff is False
-        assert f"{number}" == "PRJ123-26-00000011"
+        assert number.is_internal is False
+        assert str(number) == f"PRJ123-{current_datetime():%y}-00000011"
 
 
 class TestFormatValidation:

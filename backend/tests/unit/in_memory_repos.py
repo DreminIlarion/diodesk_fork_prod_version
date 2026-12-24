@@ -189,6 +189,29 @@ class InMemoryProjectRepository(InMemoryRepository[Project]):
 
 
 class InMemoryTicketRepository(InMemoryRepository[Ticket]):
+    def __init__(self) -> None:
+        super().__init__()
+        self._sequences: dict[str, int] = {}
+
+    @override
+    async def create(self, entity: Ticket) -> Ticket:
+        # Fixtures may insert tickets with numbers already assigned.
+        prefix = entity.number.prefix
+        self._sequences[prefix] = max(
+            self._sequences.get(prefix, 0), int(entity.number.sequence)
+        )
+        return await super().create(entity)
+
+    async def get_next_sequence(self, prefix: str) -> int:
+        self._sequences[prefix] = self._sequences.get(prefix, 0) + 1
+        return self._sequences[prefix]
+
+    async def hard_delete(self, ticket_id: UUID) -> list[str] | None:
+        ticket = self.data.pop(ticket_id, None)
+        if ticket is None:
+            return None
+        return [attachment.storage_key for attachment in ticket.attachments]
+
     @override
     async def paginate(
         self,

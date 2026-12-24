@@ -3,6 +3,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from uuid import UUID
 
+from ddf.application.events import serialize_event
+from ddf.application.outbox import OutboxMessage, OutboxStore
+
 from src.activity_logs.recorder import ActivityLogRecorder
 from src.crm.domain.entities import Counterparty
 from src.crm.domain.repo import CounterpartyRepository
@@ -19,6 +22,7 @@ from src.shared.domain.vo import Tag
 
 from ..domain.authz import TicketAuthZService
 from ..domain.entities import Ticket
+from ..domain.events import TicketAttachmentDeletionRequested
 from ..domain.repos import TicketRepository
 from ..domain.vo import ProjectKey, TicketAction, TicketNumber
 from ..mappers import map_ticket_to_response
@@ -49,6 +53,7 @@ class TicketService:
             ticket_authz_service: TicketAuthZService,
             activity_log_recorder: ActivityLogRecorder,
             event_publisher: EventPublisher,
+            outbox: OutboxStore,
     ) -> None:
         self.uow = uow
         self.ticket_repo = ticket_repo
@@ -58,6 +63,7 @@ class TicketService:
         self.ticket_authz_service = ticket_authz_service
         self.activity_log_recorder = activity_log_recorder
         self.event_publisher = event_publisher
+        self.outbox = outbox
 
     async def _determine_creation_context(self, data: TicketCreate) -> TicketCreationContext:
         """
@@ -122,14 +128,12 @@ class TicketService:
         if not permission.allowed:
             raise PermissionDeniedError(permission.reason)
 
-        total = await self.ticket_repo.get_total(
-            project_id=data.project_id, counterparty_id=data.counterparty_id
-        )
-        number = TicketNumber.create(
-            total,
+        prefix = TicketNumber.resolve_prefix(
             project_key=context.project_key,
             counterparty_name=context.counterparty_name,
         )
+        sequence = await self.ticket_repo.get_next_sequence(prefix)
+        number = TicketNumber.from_sequence(prefix, sequence)
 
         tags = [Tag(name=tag.name, color=tag.color) for tag in data.tags]
         ticket = Ticket.create(
@@ -376,3 +380,49 @@ class TicketService:
             authz=self.ticket_authz_service.can_reject_ticket,
             action=lambda t: t.reject(current_subject.id),
         )
+
+    async def hard_delete(
+        self,
+        ticket_id: UUID,
+        current_subject: Subject,
+    ) -> None:
+        """Безвозвратное удаление заявки и связанных данных."""
+
+        permission = self.ticket_authz_service.can_hard_delete_ticket(
+            subject=current_subject,
+        )
+
+        if not permission.allowed:
+            raise PermissionDeniedError(permission.reason)
+
+        try:
+            storage_keys = await self.ticket_repo.hard_delete(ticket_id)
+
+            if storage_keys is None:
+                raise NotFoundError(
+                    f"Ticket with ID {ticket_id} not found"
+                )
+
+            if storage_keys:
+                messages = []
+
+                for key in storage_keys:
+                    event = TicketAttachmentDeletionRequested(
+                        storage_key=key,
+                    )
+
+                    messages.append(
+                        OutboxMessage(
+                            type=event.event_type,
+                            occurred_on=event.occurred_on,
+                            payload=serialize_event(event),
+                        )
+                    )
+
+                await self.outbox.save_all(messages)
+
+            await self.uow.commit()
+
+        except Exception:
+            await self.uow.rollback()
+            raise

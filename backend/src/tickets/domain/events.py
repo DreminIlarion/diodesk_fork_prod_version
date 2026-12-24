@@ -370,3 +370,12 @@ class ReactionAdded(Event):
     comment_id: UUID
     author_id: UUID
     reaction_type: ReactionType
+
+
+@dataclass(frozen=True, kw_only=True)
+class TicketAttachmentDeletionRequested(Event):
+    """Запрошено удаление файла, связанного с заявкой."""
+
+    event_type: ClassVar[str] = "tickets.delete_attachment"
+
+    storage_key: str

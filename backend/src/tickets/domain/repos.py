@@ -31,7 +31,20 @@ class TicketRepository(Repository[Ticket]):
          - Принадлежащие контрагенту (указан контрагент, проект не указан)
         """
 
+    async def get_next_sequence(self, prefix: str) -> int:
+        """Атомарно получить следующий порядковый номер заявки."""
+        ...
+
     async def get_by_reporter(self, reporter_id: UUID, params: Pagination) -> Page[Ticket]: ...
+
+    async def hard_delete(self, ticket_id: UUID) -> list[str] | None:
+        """
+        Физически удалить заявку и связанные с ней данные.
+
+        Возвращает список ключей вложения для удаления из хранилища.
+        Если заявка не найдена, возвращает None.
+        """
+        ...
 
 
 class CommentRepository(Repository[Comment]):

@@ -22,6 +22,8 @@ from src.feedbacks.router import router as feedback_router
 from src.iam.routers import router as iam_router
 from src.iam.routers.invitations import broker_router as invitations_broker_router  # Добавить
 from src.mcp.server import mcp
+from src.media.infra.handlers import router as media_broker_router
+from src.media.infra.queues import declare_attachment_queues
 from src.media.router import router as media_router
 from src.notifications.infra.handlers import router as notifications_broker_router
 from src.notifications.routers.notifications import (
@@ -58,6 +60,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.rate_limiter = RedisRateLimiter(redis_client, prefix="diodesk:ratelimit")
 
     # Запуск брокера сообщений
+    await broker_router.broker.connect()
+    await declare_attachment_queues(broker_router.broker)
     async with broker_router.lifespan_context(app):
         yield
 
@@ -81,6 +85,7 @@ Instrumentator(
 # Rabbit обработчики (все subscriber'ы)
 broker_router.include_router(notifications_broker_router)
 broker_router.include_router(task_broker_router)
+broker_router.include_router(media_broker_router)
 broker_router.include_router(invitations_broker_router)  # Добавить
 broker_router.include_router(notifications_sse_broker_router)  # Добавить
 
@@ -139,7 +144,7 @@ def value_exception_handler(request: Request, exc: ValueError) -> JSONResponse:
 
 
 @app.exception_handler(AppError)
-def app_exception_handler(request: Request, exc: AppError) -> JSONResponse:
+def app_exception_handler(_request: Request, exc: AppError) -> JSONResponse:
     return JSONResponse(
         status_code=exc.status_code,
         content={

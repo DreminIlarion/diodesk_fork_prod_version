@@ -7,19 +7,26 @@ from ddf.application.dsl import Condition
 from ddf.application.dtos import OffsetPagination, QueryDTO, Sort
 from ddf.application.dtos.pagination import OffsetMeta
 from ddf.infra.database.sqlalchemy import SqlAlchemyRepository as DdfSqlAlchemyRepository
-from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy import ColumnElement, and_, delete, func, or_, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import selectinload
 
-from src.comments.domain.vo import CommentVisibility
+from src.activity_logs.infra.models import ActivityLogOrm
+from src.comments.domain.vo import AggregateType, CommentVisibility
 from src.comments.infra.models import CommentOrm, ReactionOrm
+from src.feedbacks.infra.models import FeedbackOrm
+from src.media.infra.models import AttachmentOrm
+from src.notifications.infra.models import NotificationOrm
+from src.shared.domain.exceptions import InvariantViolationError
 from src.shared.infra.repos import SqlAlchemyRepository as LocalSqlAlchemyRepository
 from src.shared.schemas import Page, Pagination
+from src.tasks.infra.models import TaskOrm, TaskSequence
 
 from ..domain.entities import Comment, Reaction, Ticket
 from ..domain.repos import ReactionStats
 from ..domain.vo import ReactionType
 from .mappers import CommentMapper, ReactionMapper, TicketMapper
-from .models import TicketOrm
+from .models import TicketOrm, TicketSequence
 
 TICKET_FILTER_WHITELIST = (
     "status",
@@ -114,11 +121,125 @@ class SqlTicketRepository(DdfSqlAlchemyRepository[Ticket, TicketOrm]):
         stmt = select(func.count()).select_from(self.model).where(and_(*conditions))
         return await self._session.scalar(stmt) or 0
 
+    async def get_next_sequence(self, prefix: str) -> int:
+        """Атомарное получение следующего номера заявки."""
+
+        stmt = (
+            pg_insert(TicketSequence)
+            .values(
+                prefix=prefix,
+                last_number=1,
+            )
+            .on_conflict_do_update(
+                index_elements=[TicketSequence.prefix],
+                set_={
+                    "last_number": TicketSequence.last_number + 1,
+                },
+            )
+            .returning(TicketSequence.last_number)
+        )
+
+        result = await self._session.execute(stmt)
+
+        return result.scalar_one()
+
     async def get_by_reporter(self, reporter_id: UUID, pagination: Pagination) -> Page[Ticket]:
         return await self.paginate(
             pagination,
             query=Condition(field="reporterId", op="$eq", value=reporter_id),
         )
+
+    async def hard_delete(self, ticket_id: UUID) -> list[str] | None:
+        """Физическое удаление заявки и связанных с ней данных."""
+
+        locked_id = await self._session.scalar(
+            select(TicketOrm.id)
+            .where(TicketOrm.id == ticket_id)
+            .with_for_update()
+        )
+
+        if locked_id is None:
+            return None
+
+        belongs_to_ticket = or_(
+            CommentOrm.ticket_id == ticket_id,
+            and_(
+                CommentOrm.aggregate_type == AggregateType.TICKET,
+                CommentOrm.aggregate_id == ticket_id,
+            ),
+        )
+
+        comment_ids = select(CommentOrm.id).where(belongs_to_ticket)
+
+        attachments = await self._session.execute(
+            delete(AttachmentOrm)
+            .where(
+                or_(
+                    and_(
+                        AttachmentOrm.owner_type == "ticket",
+                        AttachmentOrm.owner_id == ticket_id,
+                    ),
+                    and_(
+                        AttachmentOrm.owner_type == "comment",
+                        AttachmentOrm.owner_id.in_(comment_ids),
+                    ),
+                )
+            )
+            .returning(AttachmentOrm.storage_key, AttachmentOrm.owner_type, AttachmentOrm.owner_id)
+        )
+
+        storage_keys = []
+        for key, owner_type, owner_id in attachments:
+            if not key.startswith(f"{owner_type}/{owner_id}/"):
+                raise InvariantViolationError("Attachment key does not match its owner")
+            storage_keys.append(key)
+
+        await self._session.execute(
+            delete(ReactionOrm).where(
+                ReactionOrm.comment_id.in_(comment_ids)
+            )
+        )
+
+        await self._session.execute(
+            delete(CommentOrm).where(belongs_to_ticket)
+        )
+
+        await self._session.execute(
+            delete(FeedbackOrm).where(
+                FeedbackOrm.ticket_id == ticket_id
+            )
+        )
+
+        await self._session.execute(
+            delete(NotificationOrm).where(
+                NotificationOrm.data["ticket_id"].astext == str(ticket_id)
+            )
+        )
+
+        await self._session.execute(
+            delete(ActivityLogOrm).where(
+                ActivityLogOrm.aggregate_type == "ticket",
+                ActivityLogOrm.aggregate_id == ticket_id,
+            )
+        )
+
+        await self._session.execute(
+            update(TaskOrm)
+            .where(TaskOrm.ticket_id == ticket_id)
+            .values(ticket_id=None)
+        )
+
+        await self._session.execute(
+            delete(TaskSequence).where(
+                TaskSequence.ticket_id == ticket_id
+            )
+        )
+
+        await self._session.execute(
+            delete(TicketOrm).where(TicketOrm.id == ticket_id)
+        )
+
+        return storage_keys
 
 
 class SqlCommentRepository(LocalSqlAlchemyRepository[Comment, CommentOrm]):

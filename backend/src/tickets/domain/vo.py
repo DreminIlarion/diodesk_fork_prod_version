@@ -140,6 +140,38 @@ class TicketNumber(ValueObject):
         return bool(re.fullmatch(r"[A-Z0-9]+", prefix))
 
     @classmethod
+    def resolve_prefix(
+        cls,
+        project_key: ProjectKey | None = None,
+        counterparty_name: str | None = None,
+    ) -> str:
+        """Определение префикса номера заявки."""
+
+        if project_key is not None and counterparty_name is not None:
+            raise ValueError(
+                "Only one of the project key or counterparty name must be specified"
+            )
+
+        if project_key is not None:
+            return project_key.value
+
+        if counterparty_name is not None:
+            slug = get_latin_slug(counterparty_name, upper=True)
+            return slug[:cls.MAX_PREFIX_LENGTH]
+
+        return cls.INTERNAL_PREFIX
+
+    @classmethod
+    def from_sequence(cls, prefix: str, sequence: int) -> Self:
+        """Сформировать номер заявки по префиксу и порядковому номеру."""
+
+        year = current_datetime().year % 100
+
+        return cls(
+            value=f"{prefix}-{year:02d}-{sequence:0{cls.SEQUENCE_LENGTH}d}"
+        )
+
+    @classmethod
     def create(
             cls,
             total_tickets: int,
@@ -147,35 +179,17 @@ class TicketNumber(ValueObject):
             project_key: ProjectKey | None = None,
             counterparty_name: str | None = None,
     ) -> Self:
-        """Генерация уникального номера для тикета"""
+        """Генерация номера заявки с сохранением обратной совместимости."""
 
-        # 1. Проверка количества тикетов + валидация входных параметров
         if total_tickets < 0:
             raise ValueError("Total tickets cannot be negative")
 
-        if project_key is not None and counterparty_name is not None:
-            raise ValueError("Only one of the project key or counterparty name must be specified")
+        prefix = cls.resolve_prefix(
+            project_key=project_key,
+            counterparty_name=counterparty_name,
+        )
 
-        # 2. Определение префикса
-        if project_key is not None:
-            prefix = project_key.value
-        elif counterparty_name is not None:
-            # Транслитерация и нормализация префикса
-            slug = get_latin_slug(counterparty_name, upper=True)
-            prefix = slug[: cls.MAX_PREFIX_LENGTH]
-        else:
-            # Если ни проект, ни контрагент не указан, то тикет внутренний
-            prefix = cls.INTERNAL_PREFIX
-
-        # 3. Год (две последние цифры)
-        year_short = current_datetime().year % 100
-
-        # 4. Числовая последовательность, последние 8 цифр
-        sequence = f"{total_tickets + 1}".zfill(cls.SEQUENCE_LENGTH)
-
-        # 5. Формирование номера
-        number = f"{prefix}-{year_short:02d}-{sequence}"
-        return cls(value=number)
+        return cls.from_sequence(prefix, total_tickets + 1)
 
     def __str__(self) -> str:
         return self.value

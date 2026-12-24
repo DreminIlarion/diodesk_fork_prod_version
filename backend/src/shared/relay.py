@@ -15,16 +15,18 @@ from ddf.infra.outbox.worker import OutboxWorkerConfig
 from src.core.broker import broker
 from src.core.database import engine, session_factory
 from src.event_config import EVENT_TOPIC_MAP, OUTBOX_CHANNEL
+from src.media.infra.queues import declare_attachment_queues
 
 logger = logging.getLogger(__name__)
 
 
-async def run_outbox_relay() -> None:
+async def publish_events(events: Sequence[Event]) -> None:
+    for event in events:
+        queue = EVENT_TOPIC_MAP[type(event)]
+        await broker.publish(event, queue=queue, persist=True)
 
-    async def _publisher(events: Sequence[Event]) -> None:
-        for event in events:
-            queue = EVENT_TOPIC_MAP[type(event)]
-            await broker.publish(event, queue=queue, persist=True)
+
+async def run_outbox_relay() -> None:
 
     @asynccontextmanager
     async def _processor_factory() -> AsyncIterator[OutboxProcessor]:
@@ -32,7 +34,7 @@ async def run_outbox_relay() -> None:
             yield OutboxProcessor(
                 uow=session,
                 outbox_store=SqlAlchemyOutboxStore(session),
-                publisher=_publisher,
+                publisher=publish_events,
                 config=OutboxConfig(),
             )
 
@@ -51,6 +53,7 @@ async def run_outbox_relay() -> None:
 
 async def main() -> None:
     async with broker:
+        await declare_attachment_queues(broker)
         await run_outbox_relay()
 
 
