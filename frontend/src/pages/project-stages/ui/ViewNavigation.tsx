@@ -5,12 +5,12 @@ import { VIEWS } from '../model/config';
 import '@/shared/ui/detailPage.css';
 
 export function ViewNavigation({view,onChange}:{view:ViewType;onChange:(view:ViewType)=>void}) {
-  const primary = ['plan','timeline','analytics'];
-  const more = VIEWS.filter(item=>item.id!=='table' && !primary.includes(item.id));
+  const primary = ['plan','records','timeline','analytics'];
+  const more = VIEWS.filter(item=>!primary.includes(item.id));
   const selected = more.find(item=>item.id===view);
   return <nav className="pd-tabs stage-views" aria-label="Вид этапов">
     {VIEWS.filter(item=>primary.includes(item.id)).map(({id, icon:Icon, label}) =>
-      <button key={id} type="button" aria-pressed={view===id || (id==='plan' && view==='table')} onClick={()=>onChange(id)}>
+      <button key={id} type="button" aria-pressed={view===id} onClick={()=>onChange(id)}>
         <Icon size={17}/>{label}
       </button>)}
     <Menu.Root>

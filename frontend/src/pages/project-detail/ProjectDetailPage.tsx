@@ -36,8 +36,8 @@ import { AddMembersModal } from './ui/AddMembersModal';
 export default function ProjectDetailPage() {
   const model = useProjectDetailModel();
   const navigate = useNavigate();
-  const { fromDashboard, fromTicket, fromTask, fromTaskBoard, fromStages } = useLocation().state ?? {};
-  const backLabel = fromDashboard ? 'На главную' : fromTaskBoard ? 'Назад к задачам' : fromTask ? 'Назад к задаче' :
+  const { fromSearch, fromDashboard, fromTicket, fromTask, fromTaskBoard, fromStages } = useLocation().state ?? {};
+  const backLabel = fromSearch ? "Назад · "+fromSearch : fromDashboard ? 'На главную' : fromTaskBoard ? 'Назад к задачам' : fromTask ? 'Назад к задаче' :
     fromTicket ? 'Назад к заявке' : fromStages ? (fromStages === 'detail' ? 'К этапу' : 'Все этапы') : '';
   const {
     loading,

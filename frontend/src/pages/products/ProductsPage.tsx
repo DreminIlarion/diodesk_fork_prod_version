@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { productsApi } from '@/entities/api/client';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ActionButton } from '@/shared/ui/ActionButton';
 
 import { ProductCard, type Product } from '@/entities/product/ProductCard';
@@ -62,12 +62,18 @@ function ActiveFilters({
 // ─── Main ─────────
 
 export default function ProductsPage() {
+  const [params] = useSearchParams();
+  return <ProductCatalog key={params.get('q') ?? ''}/>;
+}
+
+function ProductCatalog() {
   const navigate = useNavigate();
 
   const [view, setView] = useState(() => localStorage.getItem('desk.products.view') === 'list' ? 'list' : 'grid');
   const [page, setPage] = useState(1);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [url] = useSearchParams();
+  const [searchQuery, setSearchQuery] = useState(url.get('q') ?? '');
+  const [debouncedSearch, setDebouncedSearch] = useState(searchQuery);
   const [filterCategory, setFilterCategory] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);

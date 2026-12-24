@@ -24,7 +24,7 @@ export function PersonalDeadlines() {
           <i><i style={{width:groups[i].length/Math.max(...groups.map(g=>g.length))*100+'%'}}/></i>
         </button>)}</div>
       {!items.length && <p>В этой группе нет задач.</p>}
-      {items.slice(0,5).map(t=><Link className="hd-mini" state={{fromDashboard:true}} key={t.id} to={'/tasks/'+t.id}>
+      {items.slice(0,3).map(t=><Link className="hd-mini" state={{fromDashboard:true}} key={t.id} to={'/tasks/'+t.id}>
         <span>{t.title}<small>{t.project?.name || t.number}</small></span>
         <b className={t.days<0?'hd-warn':''}>{t.days===0?'Сегодня':new Date(t.due_date!.slice(0,10)+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'})}</b>
       </Link>)}

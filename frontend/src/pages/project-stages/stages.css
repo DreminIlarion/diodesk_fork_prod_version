@@ -317,7 +317,11 @@ button.chart-row:hover,.chart-axis { background:var(--hover-1); }
 .compact-phase:not(.compact-head):hover { background:var(--hover-1); }
 .compact-head { font-weight:600; padding-block:10px; background:var(--hover-1); border-radius:12px 12px 0 0; }
 .phase-open { text-align:left; font-size:15px; font-weight:600; color:var(--text-primary); }
-.phase-open::after { content:''; position:absolute; inset:0; }
+.stage-jumps { display:flex; flex-wrap:wrap; gap:0 12px; margin-top:3px; }
+.stage-jumps button { color:var(--text-secondary); font-size:14px; padding:4px 0; }
+.stage-jumps button:hover,.phase-open:hover { color:var(--accent); text-decoration:underline; }
+.compact-phase .phase-open { overflow-wrap:anywhere; }
+.compact-phase:not(.compact-head) { padding-block:12px; }
 .compact-phase [data-status] { color:var(--tone,var(--text-secondary)); }
 .compact-phase small { display:block; font-size:13px; color:var(--st-red); }
 .compact-phase .stage-edit { border:0; }
@@ -355,3 +359,9 @@ button.chart-row:hover,.chart-axis { background:var(--hover-1); }
 .st-links .st-record strong {overflow-wrap:anywhere}
 .stage-linked {margin:0 0 12px 14px;padding-left:14px;border-left:2px solid var(--border-color)}
 .stage-linked summary {cursor:pointer;color:var(--text-secondary);font-size:14px}
+
+@media(max-width:700px) {
+  .stages-page .stage-views { flex-wrap:wrap; overflow:visible; }
+  .stages-page .stage-views button { flex:auto; justify-content:center; padding:10px 6px; }
+  .stages-page .stage-views button:nth-child(2) { font-weight:600; }
+}

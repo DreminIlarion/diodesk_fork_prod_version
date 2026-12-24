@@ -21,7 +21,7 @@ export function Changes({uid,staff,tickets}:{uid:string;staff:boolean;tickets:Ti
   },[visit,remember,snapshot]);
   const [recent,setRecent] = useEntryState(key+'-recent',false);
   const [kind,select] = useEntryState<keyof typeof labels>(key+'-tab','all');
-  const [limit,setLimit] = useState(8);
+  const [limit,setLimit] = useState(3);
   const [saved,setSaved] = useState(true);
   const recorded = useRef(false);
   const {before,at} = snapshot;
@@ -83,12 +83,12 @@ export function Changes({uid,staff,tickets}:{uid:string;staff:boolean;tickets:Ti
     </header>
     <div className="hd-period">
       <small>{before && !recent?'С '+date(before.at)+' · в этом браузере':'За последние 14 дней'}</small>
-      {before && <button onClick={()=>{setRecent(!recent);select('all');setLimit(8);}}>
+      {before && <button onClick={()=>{setRecent(!recent);select('all');setLimit(3);}}>
         {recent?'С прошлого визита':'За 14 дней'}
       </button>}
     </div>
     <div className="hd-tabs">{(Object.keys(labels) as (keyof typeof labels)[]).filter(k=>staff||k!=='task').map(k=>
-      <button key={k} aria-pressed={kind===k} onClick={()=>{select(k);setLimit(8);}}>
+      <button key={k} aria-pressed={kind===k} onClick={()=>{select(k);setLimit(3);}}>
         {labels[k]} <b>{k==='all'?events.length:events.filter(e=>e.kind===k).length}</b>
       </button>)}</div>
     {!saved && <p>Браузер не сохранил дату визита.</p>}

@@ -345,6 +345,8 @@ export function useProjectStagesModel() {
 
   return {
     loading, projectId, project, navigate, screen, view, goCreate, setView, stages,
+    recordId: params.get('scope'), recordTab: params.get('type'),
+    openRecords: (scope:string, type:string) => updateParams({view:'records',scope,type}),
     users, goDetail, moveStage, selectedStage, editing, busy, updateStage, setEditing,
     user, goList, setDeletingStage, changeStatus, setAssignees, createStage,
     deletingStage, deleteStage, assignResponsible, pendingDetails, setPendingDetails,

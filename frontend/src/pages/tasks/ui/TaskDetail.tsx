@@ -37,7 +37,9 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
       <div className="pd-content">
         <div className="pd-main pd-stack">
           <header className="pd-header">
-            {state?.fromDashboard ? (
+            {state?.fromSearch ? (
+              <button className="pd-back" onClick={()=>navigate(-1)} aria-label="Назад" title={'Назад · '+state.fromSearch}><ArrowLeft size={22}/></button>
+            ) : state?.fromDashboard ? (
               <button className="pd-back" onClick={() => navigate(-1)} aria-label="На главную" title="На главную"><ArrowLeft size={22}/></button>
             ) : state?.fromStage ? (
               <button className="pd-back" onClick={() => navigate(-1)} aria-label="Вернуться к этапу" title="Вернуться к этапу"><ArrowLeft size={22}/></button>

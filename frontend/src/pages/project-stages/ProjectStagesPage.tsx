@@ -10,7 +10,7 @@ import { useProjectStagesModel } from './model/useProjectStagesModel';
 import { LoadingState } from './ui/LoadingState';
 import { EmptyState } from './ui/EmptyState';
 import { ViewNavigation } from './ui/ViewNavigation';
-import { TableView } from './ui/TableView';
+import { StageWorkspace } from './ui/StageWorkspace';
 import { OverviewView } from './ui/OverviewView';
 import { RoadmapView } from './ui/RoadmapView';
 import { TimelineView } from './ui/TimelineView';
@@ -26,9 +26,9 @@ import './stages.css';
    ═══════════════════════════════════════════════════════════════ */
 export default function ProjectStagesPage() {
   const { state } = useLocation();
-  const originLabel = state?.fromTaskBoard ? 'К задачам' : state?.fromTicket ? 'К заявке' : state?.fromTask ? 'К задаче' : state?.fromProject && !state?.stagesOrigin ? 'К проекту' : null;
+  const originLabel = state?.fromSearch && !state?.stagesOrigin ? "Назад · "+state.fromSearch : state?.fromTaskBoard ? 'К задачам' : state?.fromTicket ? 'К заявке' : state?.fromTask ? 'К задаче' : state?.fromProject && !state?.stagesOrigin ? 'К проекту' : null;
   const {
-    loading, projectId, project, navigate, screen, view, goCreate, setView, stages,
+    recordId, recordTab, openRecords, loading, projectId, project, navigate, screen, view, goCreate, setView, stages,
     users, goDetail, moveStage, selectedStage, editing, busy, updateStage, setEditing,
     user, goList, setDeletingStage, changeStatus, setAssignees, createStage,
     deletingStage, deleteStage, assignResponsible, pendingDetails, setPendingDetails
@@ -116,8 +116,10 @@ export default function ProjectStagesPage() {
 
             <ViewNavigation view={view} onChange={setView} />
 
-            {(view === 'plan' || view === 'table') && (
-              <TableView compact={view==='table'} onToggle={compact=>setView(compact?'table':'plan')} onEdit={editStage} stages={stages} users={users} onOpen={goDetail} onCreate={goCreate} />
+            {(view === 'plan' || view === 'records') && (
+              <StageWorkspace projectId={projectId} stages={stages} users={users} view={view}
+                recordId={recordId} recordTab={recordTab} openRecords={openRecords}
+                onEdit={editStage} onOpen={goDetail} onCreate={goCreate}/>
             )}
 
             {view === 'overview' && (

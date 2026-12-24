@@ -49,7 +49,7 @@ export const STATUS: Record<EffectiveStatus, {
 
 export const VIEWS: { id: ViewType; label: string; icon: React.ElementType }[] = [
   { id: 'plan', label: 'Этапы', icon: Route },
-  { id: 'table', label: 'Список', icon: TableIcon },
+  { id: 'records', label: 'Задачи и заявки', icon: TableIcon },
   { id: 'overview', label: 'Сводка', icon: Activity },
   { id: 'roadmap', label: 'Карта этапов', icon: MapIcon },
   { id: 'timeline', label: 'Диаграмма Ганта', icon: GanttChart },
