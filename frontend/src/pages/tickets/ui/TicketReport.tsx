@@ -1,3 +1,4 @@
+import { FilterDropdown } from '@/shared/ui/FilterDropdown';
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -59,10 +60,9 @@ export function TicketReport({client}:{client:boolean}) {
       })}</div>
       <div><DateField label="С даты" value={range.from} max={range.to||today} onChange={from=>setRange({...range,from})}/>
         — <DateField label="По дату" value={range.to} min={range.from} max={today} onChange={to=>setRange({...range,to})}/></div>
-      <select aria-label="Проект отчёта" value={project} onChange={e=>setProject(e.target.value)}>
-        <option value="">Все проекты</option>
-        {projects.map(([id,items])=><option key={id} value={id}>{items[0].project?.name || 'Без проекта'} · {items.length}</option>)}
-      </select>
+      <FilterDropdown label="Все проекты" placeholder="Все проекты" searchable
+        value={project} onChange={setProject}
+        options={projects.map(([value,items])=>({value,label:items[0].project?.name || 'Без проекта',sublabel:'Заявок · '+items.length}))}/>
     </div>
     {!rows.length ? <p>За эти даты нет обращений. Измените период или проект.</p> :
     <div className="tr-grid">

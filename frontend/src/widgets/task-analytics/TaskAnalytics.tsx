@@ -79,7 +79,7 @@ export function TaskAnalytics(props: Parameters<typeof useTaskAnalyticsModel>[0]
   const groups = {
     all: tasks, late, free, extra,
     missed: tasks.filter(wasCompletedLate),
-    timer: tasks.filter(t=>t.working_since && !['done','cancelled'].includes(t.status)),
+    timer: tasks.filter(t=>t.working_since && t.status==='in_progress'),
     hours: a.tasksWithVariance.map(row=>row.task),
   };
   const labels = {

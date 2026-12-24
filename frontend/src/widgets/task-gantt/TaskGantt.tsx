@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react';
-import { taskTree } from '../lib/taskHierarchy';
-import type { TaskViewItem } from '../model/types';
-import { ST_LABEL } from '../model/config';
+import { taskTree } from '@/entities/task/hierarchy';
+import type { TaskViewItem } from '@/entities/task/view';
+import { ST_LABEL } from '@/entities/task/labels';
 import { useState } from 'react';
 import './gantt.css';
 
@@ -14,8 +14,8 @@ const label = (n: number) => new Date(n * 86400000).toLocaleDateString('ru-RU', 
   timeZone: 'UTC', day: 'numeric', month: 'short', year: '2-digit',
 });
 
-export function TaskGantt({rows, onView}: {
-  rows: { task: TaskViewItem; depth: number }[]; onView: (t: TaskViewItem) => void;
+export function TaskGantt({rows, onView, singleStage = false}: {
+  singleStage?: boolean; rows: { task: TaskViewItem; depth: number }[]; onView: (t: TaskViewItem) => void;
 }) {
   const today = day(new Date().toISOString())!;
   const lines = rows.map(({task,depth}) => {
@@ -51,7 +51,7 @@ export function TaskGantt({rows, onView}: {
       <strong>{label(first)} — {label(last)}</strong>
       <span>Задач · {lines.length} · просрочено {overdue}</span>
       <div>
-        <button aria-pressed={grouped} onClick={()=>setGrouped(!grouped)}>По этапам</button>
+        {!singleStage && <button aria-pressed={grouped} onClick={()=>setGrouped(!grouped)}>По этапам</button>}
         <button aria-pressed={focus==null} onClick={()=>setFocus(null)}>Весь период</button>
         <button aria-pressed={focus!=null} onClick={()=>setFocus(today-5)}>2 недели</button>
         <button aria-label="Предыдущие две недели" onClick={()=>setFocus((focus??today-5)-14)}>‹</button>

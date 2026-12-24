@@ -1,3 +1,4 @@
+import { taskStaff } from '@/entities/session/model/taskAccess';
 import { directories } from '@/entities/api/directories';
 import { useDirectorySearch } from './useDirectorySearch';
 import { useState, useCallback, useEffect, useRef } from 'react';
@@ -417,6 +418,13 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
     setSaving(true);
 
     try {
+      if (assigneeId && (mode === 'create' || assigneeId !== task?.assignee_id)) {
+        const {items} = await directories.users();
+        if (!items.some(u=>u.id===assigneeId && taskStaff(u))) {
+          toast({title:'Выберите действующего сотрудника или снимите назначение',variant:'destructive'});
+          return;
+        }
+      }
       let taskId = task?.id;
 
       if (mode === 'create') {

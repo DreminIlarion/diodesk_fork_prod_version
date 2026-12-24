@@ -6,6 +6,9 @@ import exportTimelineToExcel from '@/features/export-timeline/exportTimelineToEx
 import type { ProjectStageResponse } from '@/entities/types';
 import type { UsersMap, TimelineScale } from '../model/types';
 import { sortStages, parseDate, actualEnd, formatShort } from '../lib/helpers';
+import { StageRecords } from './StageRecords';
+import { useAuthStore } from '@/entities/session/model/authStore';
+import { canViewTasks } from '@/entities/session/model/taskAccess';
 import { EmptyState } from './EmptyState';
 
 const scales = {fit:'Весь проект', days:'Дни', weeks:'Недели', months:'Месяцы'} as const;
@@ -16,7 +19,26 @@ const label = (n:number, month=false) => dateAt(n).toLocaleDateString('ru-RU',{
   timeZone:'UTC', ...(month ? {month:'short',year:'2-digit'} : {day:'2-digit',month:'2-digit'}),
 });
 
-export function TimelineView({ stages, users, projectId, onOpen }: {
+export function TimelineView(props: Parameters<typeof StageTimeline>[0]) {
+  const {stages,projectId,onOpen} = props;
+  const [id,select] = useEntryState('timeline-stage','');
+  const allowed = useAuthStore(s=>canViewTasks(s.user));
+  const stage = allowed && stages.find(item=>item.id===id);
+  return <>
+    {allowed && !!stages.length && <div className="st-panel flex flex-wrap items-center gap-3 p-4">
+      <label htmlFor="timeline-scope" className="font-semibold">Показать на графике</label>
+      <select id="timeline-scope" className="min-w-0 max-w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] p-2"
+        value={stage ? stage.id : ''} onChange={e=>select(e.target.value)}>
+        <option value="">Все этапы проекта</option>
+        {sortStages([...stages]).map(s=><option key={s.id} value={s.id}>Задачи · {s.execution_order}. {s.name}</option>)}
+      </select>
+      {stage && <button className="st-secondary" onClick={()=>onOpen(stage)}>Открыть этап →</button>}
+    </div>}
+    {stage ? <StageRecords key={stage.id} projectId={projectId} stageId={stage.id} gantt/> : <StageTimeline {...props}/>}
+  </>;
+}
+
+function StageTimeline({ stages, users, projectId, onOpen }: {
   stages: ProjectStageResponse[];
   users: UsersMap;
   projectId: string;

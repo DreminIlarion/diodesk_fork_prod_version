@@ -18,6 +18,7 @@ import { StageRecords } from './StageRecords';
 
 type Action = 'start'|'pause'|'resume'|'complete'|'skip';
 type Props = {
+  readOnly:boolean;
   stage:ProjectStageResponse; stages:ProjectStageResponse[]; users:UsersMap; currentUserId?:string;
   busy:boolean; projectId:string; onOpen:(s:ProjectStageResponse)=>void; onEdit:()=>void;
   onAssign:(id:string|null)=>Promise<boolean>;
@@ -43,7 +44,7 @@ function StageSchedule({stage}:{stage:ProjectStageResponse}) {
   </SectionCard>;
 }
 
-export function StageDetail({stage, stages, users, currentUserId, busy, projectId, onOpen,
+export function StageDetail({readOnly, stage, stages, users, currentUserId, busy, projectId, onOpen,
   onAssign, onEdit, onDelete, onAction, onSetAssignees}:Props) {
   const [open,setOpen] = useState(false);
   const [saving,setSaving] = useState(false);
@@ -94,17 +95,17 @@ export function StageDetail({stage, stages, users, currentUserId, busy, projectI
             </Menu.Root>
             <button disabled={!stages[index+1] || busy} title={stages[index+1]?.name} aria-label="Следующий этап" onClick={()=>onOpen(stages[index+1])}><ArrowRight size={16}/></button>
           </div>
-          <div className="st-buttons">
+          {!readOnly && <div className="st-buttons">
             <ActionButton variant="edit" onClick={onEdit} disabled={busy}><Pencil size={16}/>Редактировать</ActionButton>
             <button className="st-secondary st-danger" title="Удалить этап" aria-label="Удалить этап" disabled={busy} onClick={onDelete}><Trash2 size={17}/></button>
-          </div>
+          </div>}
         </div>
         <div className="stage-heading"><h1>{stage.name}</h1>
         <div className="st-badges">
           <StatusBadge status={stage.status}/>
           {effectiveStatus(stage)==='overdue' && <StatusBadge status="overdue"/>}
         </div></div>
-      {!!actions.length && <div className="st-controls" data-confirm={!!pending}>
+      {!readOnly && !!actions.length && <div className="st-controls" data-confirm={!!pending}>
         {pending ? <>
           <strong role="alert">{pending === 'skip' ? 'Пропустить этап?' : 'Все критерии выполнены? Завершить этап?'}</strong>
           <button className="st-secondary" disabled={busy} onClick={() => setPending(null)}>Отмена</button>
@@ -115,17 +116,17 @@ export function StageDetail({stage, stages, users, currentUserId, busy, projectI
             <button key={key} className="st-secondary" disabled={busy} onClick={() => run(key)}><Icon size={17}/>{label}</button>;
         })}
       </div>}
-      <button className="stage-team-link st-secondary" onClick={()=>document.getElementById("stage-team")?.scrollIntoView({block:"start"})}>Команда и сроки ↓</button>
+      <button className="stage-team-link st-secondary" onClick={()=>document.getElementById("stage-team")?.scrollIntoView({block:"start"})}>{readOnly ? 'Сроки ↓' : 'Команда и сроки ↓'}</button>
       </header>
       <SectionCard title="Ожидаемый результат" icon={FileText}>
         <div className="st-body">
           {stage.description ? <p className="whitespace-pre-wrap">{stage.description}</p> :
-            <button className="st-reset" onClick={onEdit} disabled={busy}>Добавить описание</button>}
+            readOnly ? <small>Описание пока не добавлено.</small> : <button className="st-reset" onClick={onEdit} disabled={busy}>Добавить описание</button>}
           {stage.completion_criteria?.length ? <div className="st-acceptance">
             <h3><ListChecks size={17}/>Критерии приёмки · {stage.completion_criteria.length}</h3>
             <ol className="st-criteria">{stage.completion_criteria.map((criterion,i) =>
               <li key={i}><span className="st-index">{i+1}</span>{criterion}</li>)}</ol>
-          </div> : <button className="st-reset st-add-criteria" onClick={onEdit} disabled={busy}>
+          </div> : !readOnly && <button className="st-reset st-add-criteria" onClick={onEdit} disabled={busy}>
             <ListChecks size={16}/>Добавить критерии приёмки</button>}
         </div>
       </SectionCard>
@@ -133,7 +134,7 @@ export function StageDetail({stage, stages, users, currentUserId, busy, projectI
     </div>
     <aside id="stage-team" className="st-stack">
 
-      <SectionCard title="Команда" icon={Users} action={
+      {!readOnly && <SectionCard title="Команда" icon={Users} action={
         <button className="st-secondary" onClick={() => setOpen(true)} title="Управление исполнителями" aria-label="Управление исполнителями"><UserPlus size={17}/>Состав</button>}>
         <div className="st-body st-team">
           <small>Ответственный</small>
@@ -142,7 +143,7 @@ export function StageDetail({stage, stages, users, currentUserId, busy, projectI
           <small>Исполнители · {ids.length}</small>
           {ids.length ? ids.map(person) : <button className="st-reset" onClick={() => setOpen(true)}>Добавить исполнителей</button>}
         </div>
-      </SectionCard>
+      </SectionCard>}
       <StageSchedule stage={stage}/>
       <SectionCard title="Сведения" icon={Milestone}>
         <div className="st-body"><small className="block">Обновлён {formatDateTime(stage.updated_at)}</small><small>Создан {formatDateTime(stage.created_at)}</small>

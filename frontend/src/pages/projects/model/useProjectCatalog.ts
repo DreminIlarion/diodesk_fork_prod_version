@@ -47,7 +47,7 @@ function useStats(first: ReturnType<typeof useStaffCatalog>['data']) {
 function useCustomerCatalog({ customer, accountId, projectRole, search, statusFilters, page }: Filters) {
   const query = search.trim().toLowerCase();
   const local = !!query || !!statusFilters.length || projectRole === 'member';
-  const role = projectRole === 'owner' ? 'owner' : 'all';
+  const role = projectRole;
   const directory = myProjectDirectory(accountId, role);
   return useQuery({
     enabled: customer,

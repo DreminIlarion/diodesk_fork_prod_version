@@ -1,3 +1,4 @@
+import { StatCard } from '@/shared/ui/StatCard';
 import { Pagination } from '@/shared/ui/Pagination';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Ban, CheckCircle2, Clock3, History,
@@ -41,12 +42,9 @@ export default function InvitationsPage() {
       <div className="section-stats" role="group" aria-label="Статус приглашения">
         {(Object.keys(filters) as (keyof typeof filters)[]).map(key => {
           const { name, icon: Icon } = filters[key];
-          return <button key={key} className="section-stat" data-status={key}
-            aria-pressed={m.statusFilter === key} onClick={() => { m.setStatusFilter(key); m.setPage(1); }}>
-            <span><Icon size={21}/></span>
-            <strong>{!m.stats.all && (m.loading || m.historyError) ? '—' : m.stats[key]}</strong>
-            <span>{name}</span>
-          </button>;
+          return <StatCard key={key} status={key} icon={Icon} label={name}
+            value={!m.stats.all && (m.loading || m.historyError) ? '—' : m.stats[key]}
+            active={m.statusFilter === key} onClick={() => { m.setStatusFilter(key); m.setPage(1); }}/>;
         })}
       </div>
 

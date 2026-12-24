@@ -4,7 +4,7 @@ import { useLayoutEffect, useState, type CSSProperties, type RefObject } from 'r
 export function useDropdownPosition(
   trigger: RefObject<HTMLElement | null>, open: boolean, wide: boolean | number = false,
 ) {
-  const [style, setStyle] = useState<CSSProperties>({});
+  const [style, setStyle] = useState<CSSProperties>({position:'fixed', visibility:'hidden'});
   useLayoutEffect(() => {
     if (!open || !trigger.current) return;
     const element = trigger.current;

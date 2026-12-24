@@ -21,7 +21,7 @@ export function TicketNavigation({ model }: { model: ReturnType<typeof useNewTic
       {step === 1 ? (
         <div aria-live="polite">
           {missing ? <span className="nt-pending">Осталось заполнить · {missingFields.length}</span> :
-            <span className="nt-ready"><Check size={18}/>{model.currentType?.label} · {model.currentPriority?.label} приоритет</span>}
+            <span className="nt-ready"><Check size={18}/>Можно продолжать</span>}
         </div>
       ) : (
         <button type="button" disabled={submitting} onClick={goToPreviousStep} className="nt-prev">
@@ -31,10 +31,7 @@ export function TicketNavigation({ model }: { model: ReturnType<typeof useNewTic
       {step === 1 && missing ? (
         <ActionButton type="button" onClick={findField}>{missing.message}<ArrowRight size={17}/></ActionButton>
       ) : step === 1 ? (
-        <div className="nt-path">
-          <button type="button" className="nt-prev" onClick={goToNextStep}>Изменить тип и приоритет</button>
-          <ActionButton type="button" onClick={model.review}>К проверке<ArrowRight size={18}/></ActionButton>
-        </div>
+        <ActionButton type="button" onClick={goToNextStep}>К тегам и приоритету<ArrowRight size={18}/></ActionButton>
       ) : step === 2 ? (
         <ActionButton type="button" onClick={goToNextStep}>К проверке<ArrowRight size={18}/></ActionButton>
       ) : (

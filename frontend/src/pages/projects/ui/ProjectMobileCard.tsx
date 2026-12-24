@@ -77,7 +77,7 @@ export function ProjectMobileCard({
             }`}
           >
             {userRole === 'owner' ? <Crown size={14} /> : <UserCheck size={14} />}
-            {userRole === 'owner' ? 'Владелец' : 'Участник'}
+            {userRole === 'owner' ? 'Владелец' : 'Доступен мне'}
           </span>
         )}
 

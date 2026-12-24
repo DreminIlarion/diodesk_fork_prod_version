@@ -80,7 +80,7 @@ export function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabl
       setQ('');
       return;
     }
-    iRef.current?.focus();
+    iRef.current?.focus({preventScroll:true});
   }, [open]);
 
   useEffect(() => {
@@ -136,7 +136,7 @@ export function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabl
     ? createPortal(
       <div data-menu="portal" onKeyDown={event => handleOptionKey(event, () => {
         setOpen(false);
-        tRef.current?.querySelector<HTMLElement>('[data-control]')?.focus();
+        tRef.current?.querySelector<HTMLElement>('[data-control]')?.focus({preventScroll:true});
       })} ref={dRef} style={pos} className="bg-[var(--bg-card)] border border-[var(--border-color)] rounded-xl shadow-xl overflow-hidden">
         <div className="p-2 border-b border-[var(--border-color)]">
           <div className="relative">
@@ -213,7 +213,7 @@ export function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabl
           if (event.key === 'ArrowDown') {
             event.preventDefault();
             if (!open) setOpen(true);
-            else dRef.current?.querySelector<HTMLElement>('[role="button"]')?.focus();
+            else dRef.current?.querySelector<HTMLElement>('[role="button"]')?.focus({preventScroll:true});
           }
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();

@@ -4,6 +4,7 @@ from src.iam.domain.authz import AllOf, AnyOf, PermissionResult, Subject
 from src.iam.domain.entities import User
 from src.iam.domain.rules import HasAnyUserRoleRule, IsAdminRule, IsStaffRule, IsSupportRule
 from src.iam.domain.vo import UserRole
+from src.iam.schemas import CurrentUser
 from src.projects.domain.repos import ProjectMemberRepository
 from src.projects.domain.rules import (
     HasAnyMemberRoleRule,
@@ -142,7 +143,28 @@ class TicketAuthZService:
 
         return AnyOf(*rules).check()
 
+    @staticmethod
+    def can_reject_ticket(subject: Subject, ticket: Ticket) -> PermissionResult:
+        return HasAnyUserRoleRule(subject, required_roles=[
+            UserRole.ADMIN, UserRole.SUPPORT_AGENT, UserRole.SUPPORT_MANAGER,
+        ]).check()
+
+    @staticmethod
+    def is_customer_author(subject: Subject | CurrentUser, ticket: Ticket) -> bool:
+        return (
+            (isinstance(subject, CurrentUser) or subject.is_user)
+            and bool({UserRole.CUSTOMER, UserRole.CUSTOMER_ADMIN}.intersection(subject.roles))
+            and subject.id in (ticket.reporter_id, ticket.created_by)
+        )
+
+    async def can_reopen_ticket(self, subject: Subject, ticket: Ticket) -> PermissionResult:
+        if self.is_customer_author(subject, ticket):
+            return PermissionResult(ticket.status.value == "resolved", "Only a proposed resolution can be declined")
+        return await self.can_track_ticket(subject, ticket)
+
     async def can_close_ticket(self, subject: Subject, ticket: Ticket) -> PermissionResult:
+        if self.is_customer_author(subject, ticket):
+            return PermissionResult(True)
         if ticket.project_id:
             member = await self.member_repo.find(ticket.project_id, subject.id)
 

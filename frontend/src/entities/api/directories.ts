@@ -21,7 +21,7 @@ export const projectDirectory = queryOptions({
     projectsApi.getAll(page, size, undefined, signal)),
 });
 
-export const myProjectDirectory = (accountId?: string, role: 'owner' | 'all' = 'all') => ({
+export const myProjectDirectory = (accountId?: string, role: 'owner' | 'all' | 'member' = 'all') => ({
   queryKey: ['projects', 'mine', accountId, role, 'all-pages'],
   queryFn: ({ signal }: { signal: AbortSignal }) => collectPages((page, size) =>
     projectsApi.getMyProjects(role, page, size, signal)),

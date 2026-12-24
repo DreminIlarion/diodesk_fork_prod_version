@@ -1,3 +1,4 @@
+import { taskStaff } from '@/entities/session/model/taskAccess';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { useState, useEffect } from 'react';
 import { Loader2, UserCheck } from 'lucide-react';
@@ -15,7 +16,7 @@ export function AssignModal({ task, umap, loading, onClose, onOk }: {
   onOk: (id: string) => Promise<void>;
 }) {
   const [aid, setAid] = useState(task.assignee_id ?? '');
-  const opts: DDOpt[] = Array.from(umap.values()).map((u) => ({
+  const opts: DDOpt[] = Array.from(umap.values()).filter(taskStaff).map((u) => ({
     value: u.id, label: u.full_name || u.username || u.email, sublabel: u.email,
   }));
 
@@ -51,7 +52,7 @@ export function AssignModal({ task, umap, loading, onClose, onOk }: {
         </div>
         <div className="flex justify-end gap-2.5 px-5 py-3.5 border-t border-[var(--border-color)] bg-[var(--hover-1)]">
           <button onClick={onClose} disabled={loading} className="px-4 py-2 rounded-xl bg-[var(--hover-2)] text-[var(--text-primary)]/70 text-sm font-medium hover:bg-[var(--hover-3)] disabled:opacity-50">Отмена</button>
-          <ActionButton variant="save" onClick={() => onOk(aid)} disabled={!aid || loading}>
+          <ActionButton variant="save" onClick={() => onOk(aid)} disabled={!opts.some(o=>o.value===aid) || loading}>
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserCheck className="w-4 h-4" />}Сохранить
           </ActionButton>
         </div>

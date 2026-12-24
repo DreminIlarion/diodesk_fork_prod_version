@@ -40,14 +40,14 @@ export function useTicketActions({
   }, [toast]);
 
   const { mutateAsync: changeStatus } = useTicketStatus(ticket?.id);
-  const handleStatusChange = useCallback(async (s: string) => {
+  const handleStatusChange = useCallback(async (s: string, reason?: string) => {
     if (!ticket || updatingStatus || !availableStatuses.includes(s)) return;
 
     setUpdatingStatus(true);
 
     try {
       const updated = await changeStatus({
-        id: ticket.id, number: ticket.number, previous: ticket.status, status: s,
+        id: ticket.id, number: ticket.number, previous: ticket.status, status: s, reason,
       });
 
       setTicket(current => current?.id === ticket.id ? { ...current, ...updated, history: current.history } : current);

@@ -127,7 +127,7 @@ function ProjectCatalog({ storageKey }: { storageKey: string }) {
           <StatCard label="Все проекты" value={stats?.total ?? '—'} icon={Folders}
             active={!statusFilters.length} onClick={() => { setStatusFilters([]); setPage(1); }} />
           {STATUS_OPTIONS.map(({ value, label }) => (
-            <StatCard key={value} label={label} value={stats?.[value] ?? '—'} icon={statusIcons[value]}
+            <StatCard status={value} key={value} label={label} value={stats?.[value] ?? '—'} icon={statusIcons[value]}
               active={statusFilters.includes(value)}
               onClick={() => { setStatusFilters(statusFilters.includes(value) ? [] : [value]); setPage(1); }} />
           ))}

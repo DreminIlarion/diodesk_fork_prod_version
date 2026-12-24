@@ -1,3 +1,4 @@
+import { taskStaff, canReviewTask } from '@/entities/session/model/taskAccess';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import React from 'react';
 import { tasksApi, projectsApi } from '@/entities/api/client';
@@ -59,7 +60,7 @@ export function useDetailModel({
 
   const cm = CM[t.status];
 
-  const users = Array.from(umap.values());
+  const users = Array.from(umap.values()).filter(taskStaff);
 
   const uOpts: DDOpt[] = users.map((u) => ({
     value: u.id,
@@ -70,7 +71,7 @@ export function useDetailModel({
     sublabel: u.email,
   }));
 
-  const rvOpts: DDOpt[] = users
+  const rvOpts: DDOpt[] = users.filter(canReviewTask)
     .filter((u) => u.id !== t.assignee_id && u.id !== user?.id)
     .map((u) => ({
       value: u.id,

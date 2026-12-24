@@ -12,7 +12,7 @@ import type { Ticket, Comment, SimpleUser } from '@/entities/types';
 import { type DescriptionBlock } from '@/features/ticket-editor/TicketEditor';
 import { type NormalizedComments } from './types';
 import { hasAnyRole, hasRole } from '../lib/helpers';
-import { BLOCKED_TRANSITIONS, STATUS_PERMISSIONS, STATUS_TRANSITIONS } from './config';
+import { STATUS_PERMISSIONS, STATUS_TRANSITIONS } from './config';
 
 function personName(person?: {full_name?: string | null; username?: string | null; email?: string} | null) {
   return [person?.full_name, person?.username, person?.email]
@@ -98,7 +98,10 @@ export function useTicketData() {
   // Roles
   const userRoles = user?.roles ?? [];
   const isStaff = hasAnyRole(userRoles, ['admin', 'support_agent', 'support_manager']);
-  const canChangeStatus = hasRole(userRoles, 'admin') ||
+  const canConfirm = ticket?.status === 'resolved' && !!user?.id &&
+    userRoles.some(role=>['customer','customer_admin'].includes(role)) &&
+    (ticket.reporter_id===user.id || ticket.created_by===user.id);
+  const canChangeStatus = canConfirm || hasRole(userRoles, 'admin') ||
     (ticket?.status && STATUS_PERMISSIONS[ticket.status]?.some(role => hasRole(userRoles, role))) || false;
   const canShowManage = isStaff;
   const canViewCustomers = isStaff || hasRole(userRoles, 'customer_admin');
@@ -180,7 +183,7 @@ export function useTicketData() {
 
   const availableStatuses = useMemo(
     () => ticket && !ticket.is_archived && canChangeStatus
-      ? (STATUS_TRANSITIONS[ticket.status] ?? []).filter(status => !BLOCKED_TRANSITIONS[status])
+      ? (STATUS_TRANSITIONS[ticket.status] ?? [])
       : [],
     [ticket?.status, ticket?.is_archived, canChangeStatus]
   );
@@ -409,6 +412,7 @@ export function useTicketData() {
     setSending(true);
     try {
       const nc = await ticketsApi.addComment(ticket.id, tm || '(вложения)', messageType);
+      if (!isStaff && ticket.status==='waiting') void client.invalidateQueries({queryKey:['tickets']});
       setNormalizedComments(prev => {
         const nb = new Map(prev.byId); nb.set(nc.id, nc);
         const nr = [...prev.rootIds]; if (!nc.parent_comment_id) nr.unshift(nc.id);
@@ -423,7 +427,7 @@ export function useTicketData() {
     } finally {
       setSending(false);
     }
-  }, [message, ticket?.id, messageType, toast]);
+  }, [message, ticket?.id, ticket?.status, isStaff, client, messageType, toast]);
 
   const handleEditComment = useCallback(async (cid: string, newText: string) => {
     if (!ticket?.id) return;
@@ -464,6 +468,7 @@ export function useTicketData() {
     if (!n || !ticket?.id) return null;
     try {
       const nr = await ticketsApi.replyToComment(ticket.id, pid, n, internal ? 'internal' : 'public');
+      if (!isStaff && ticket.status==='waiting') void client.invalidateQueries({queryKey:['tickets']});
       setNormalizedComments(prev => {
         const nb = new Map(prev.byId); nb.set(nr.id, nr);
         const np = new Map(prev.byParent); np.set(pid, [...(prev.byParent.get(pid) || []), nr.id]);
@@ -474,7 +479,7 @@ export function useTicketData() {
       toast({ title: 'Ошибка', variant: 'destructive' });
       return null;
     }
-  }, [ticket?.id, messageType, toast]);
+  }, [ticket?.id, ticket?.status, isStaff, client, messageType, toast]);
 
   const [actorPhotos, setActorPhotos] = useState<Record<string, string>>({});
   const photoIds = [...new Set([

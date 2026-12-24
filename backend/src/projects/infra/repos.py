@@ -149,6 +149,7 @@ class SqlProjectRepository(SqlAlchemyRepository[Project, ProjectOrm]):
         user_id: UUID,
         pagination: Pagination,
         owner_only: bool = False,
+        company_id: UUID | None = None,
     ) -> Page[Project]:
         stmt = select(self.model)
         membership_exists = exists().where(
@@ -162,7 +163,10 @@ class SqlProjectRepository(SqlAlchemyRepository[Project, ProjectOrm]):
         if owner_only:
             stmt = stmt.where(self.model.owner_id == user_id)
         else:
-            stmt = stmt.where(or_(self.model.owner_id == user_id, membership_exists))
+            visible = or_(self.model.owner_id == user_id, membership_exists)
+            if company_id is not None:
+                visible = or_(visible, self.model.counterparty_id == company_id)
+            stmt = stmt.where(visible)
 
         return await self._paginate(stmt, pagination)
     

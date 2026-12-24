@@ -85,37 +85,33 @@ function TicketCatalog() {
       {report ? <TicketReport client={isClientUser}/> : <>
 
       {/* ── Stats ── */}
-      <div className="section-stats">
+      <div className="section-stats" role="group" aria-label="Быстрые фильтры заявок">
         <StatCard
           label="Все заявки" active={!hasActiveFilters}
           value={stats?.total ?? '…'}
           icon={Ticket}
-          color="text-[var(--text-secondary)]"
-          bg="bg-[var(--hover-1)]"
+          status="all"
           onClick={resetFilters}
         />
         <StatCard
           label="Новые" active={fresh}
           value={stats?.new ?? '…'}
           icon={Clock}
-          color="text-[var(--status-new-text)]"
-          bg="bg-[var(--status-new-bg)]"
+          status="new"
           onClick={() => handleStatClick('new')}
         />
         <StatCard
           label="В работе" active={progress}
           value={stats?.in_progress ?? '…'}
           icon={CheckCircle2}
-          color="text-[var(--status-progress-text)]"
-          bg="bg-[var(--status-progress-bg)]"
+          status="progress"
           onClick={() => handleStatClick('in_progress')}
         />
         <StatCard
           label="Критические" active={priorityFilter==='critical'}
           value={stats?.critical ?? '…'}
           icon={AlertTriangle}
-          color="text-[var(--priority-critical-text)]"
-          bg="bg-[var(--priority-critical-bg)]"
+          status="critical"
           onClick={() => handleStatClick('critical')}
         />
       </div>

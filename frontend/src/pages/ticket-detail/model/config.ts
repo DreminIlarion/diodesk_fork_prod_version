@@ -70,10 +70,3 @@ export const FEEDBACK_RATING_LABELS: Record<number, string> = {
   4: 'Хорошо',
   5: 'Отлично',
 };
-
-// The domain has these states, but PATCH /status does not currently support
-// pause and the rejection handler has no authorization predicate.
-export const BLOCKED_TRANSITIONS: Record<string, string> = {
-  paused: 'Поставить заявку на паузу в этом интерфейсе пока нельзя.',
-  rejected: 'Отклонение заявки временно недоступно.',
-};

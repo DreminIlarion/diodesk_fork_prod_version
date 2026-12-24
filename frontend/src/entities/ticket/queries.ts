@@ -3,7 +3,7 @@ import { ticketsApi } from '@/entities/api/client';
 import type { PaginatedResponse, TicketListItem, TicketStatus } from '@/entities/types';
 
 type Rows = InfiniteData<PaginatedResponse<TicketListItem>>;
-type Change = { id: string; status: string; previous: string; number: string };
+type Change = { reason?: string; id: string; status: string; previous: string; number: string };
 type Counts = { total: number; new: number; in_progress: number; critical: number };
 const statusKey = ['tickets', 'change-status'];
 
@@ -41,7 +41,7 @@ export function useTicketStatus(id?: string) {
   const client = useQueryClient();
   return useMutation({
     mutationKey: [...statusKey, id],
-    mutationFn: ({ id, status }: Change) => ticketsApi.updateTicketStatus(id, status as TicketStatus),
+    mutationFn: ({ id, status, reason }: Change) => ticketsApi.updateTicketStatus(id, status as TicketStatus, reason),
     onSuccess: async (ticket, change) => {
       const reading = client.getQueryCache().findAll({
         queryKey: ['tickets'], fetchStatus: 'fetching',

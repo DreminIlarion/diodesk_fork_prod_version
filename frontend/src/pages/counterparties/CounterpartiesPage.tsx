@@ -109,7 +109,7 @@ export default function CounterpartiesPage() {
           },
         ].map((stat) => (
           <StatCard
-            key={stat.key}
+            key={stat.key} status={stat.key}
             label={stat.label}
             value={stat.value}
             icon={stat.icon}

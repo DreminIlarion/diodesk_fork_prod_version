@@ -271,7 +271,7 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
                       )
                     }
                     disabled={
-                      !aId ||
+                      !uOpts.some(o=>o.value===aId) ||
                       busy ===
                       'assign'
                     } className="w-full"
@@ -323,13 +323,14 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
 
                 {showRR && (
                   <div className="px-4 pb-4 pt-1 space-y-2.5">
+                    <p className="text-sm text-[var(--text-secondary)]">Проверить задачу может другой сотрудник поддержки, разработчик или администратор. Участие в проекте не требуется.</p>
                     <SelectDD
                       value={rvId}
                       onChange={
                         setRvId
                       }
-                      options={rvOpts}
-                      placeholder="Выберите проверяющего"
+                      options={rvOpts} disabled={!rvOpts.length}
+                      placeholder={rvOpts.length ? 'Выберите проверяющего' : 'Нет доступных проверяющих'}
                       searchable
                     />
 
@@ -350,7 +351,7 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
                         )
                       }
                       disabled={
-                        !rvId ||
+                        !rvOpts.some(o=>o.value===rvId) ||
                         busy ===
                         'rr'
                       }
