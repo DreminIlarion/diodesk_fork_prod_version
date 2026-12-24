@@ -1,3 +1,4 @@
+import { TicketInsights } from '@/entities/ticket/ui/TicketInsights';
 import { ActionButton, ActionLink } from '@/shared/ui/ActionButton';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, Building2, Pencil, Trash2, Loader2, CalendarDays, Plus, FolderPlus, History } from 'lucide-react';
@@ -17,7 +18,7 @@ export default function CounterpartyDetailPage() {
   const {
     loading, counterparty, navigate, setShowEditModal, setShowDeleteModal, tabs,
     setActiveTab, activeTab, showDeleteModal, deleting, handleDelete, showEditModal,
-    setCounterparty
+    setCounterparty, saving
   } = model;
 
   if (loading) {
@@ -67,10 +68,10 @@ export default function CounterpartyDetailPage() {
                 </div>
               </div>
               <div className="pd-actions">
-                <ActionButton variant="edit" onClick={() => setShowEditModal(true)} aria-label="Редактировать контрагента" title="Редактировать">
+                <ActionButton disabled={saving} variant="edit" onClick={() => setShowEditModal(true)} aria-label="Редактировать контрагента" title="Редактировать">
                   <Pencil size={16} /><span>Редактировать</span>
                 </ActionButton>
-                <button onClick={() => setShowDeleteModal(true)} aria-label="Удалить контрагента" title="Удалить">
+                <button disabled={saving} onClick={() => setShowDeleteModal(true)} aria-label="Удалить контрагента" title="Удалить">
                   <Trash2 size={17} />
                 </button>
               </div>
@@ -99,6 +100,7 @@ export default function CounterpartyDetailPage() {
               <Plus size={17} />Создать заявку
             </ActionLink>
           </nav>
+      <TicketInsights tickets={model.tickets} title="Аналитика контрагента"/>
           <nav className="pd-tabs" aria-label="Разделы контрагента">
             {tabs.filter(tab => !tab.hidden && tab.id !== 'history').map(tab => (
               <button key={tab.id} aria-pressed={activeTab === tab.id} onClick={() => setActiveTab(tab.id)}>

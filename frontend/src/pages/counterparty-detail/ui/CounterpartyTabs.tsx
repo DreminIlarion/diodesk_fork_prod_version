@@ -13,7 +13,7 @@ import { PROJECT_STATUS_LABELS, TICKET_STATUS_LABELS, TICKET_PRIORITY_LABELS } f
 
 export function CounterpartyTabs({ model }: { model: ReturnType<typeof useCounterpartyDetailModel> & { counterparty: NonNullable<ReturnType<typeof useCounterpartyDetailModel>['counterparty']> } }) {
   const {
-    activeTab, counterparty, fmtDate, id, customers, loadData, setProductsCount,
+    activeTab, counterparty, fmtDate, id, customers, loadData,
     setContractsCount, projectsCount, projects, canAddBranch, navigate, tickets,
     statusClr, priorityClr, fmtDateShort
   } = model;
@@ -37,7 +37,6 @@ export function CounterpartyTabs({ model }: { model: ReturnType<typeof useCounte
       {activeTab === 'products' && (
   <ProductsTab
     counterpartyId={id!}
-    onCountChange={setProductsCount}
   />
 )}
 

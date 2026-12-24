@@ -1,11 +1,13 @@
+import { useQuery } from '@tanstack/react-query';
+import { staffDirectory, ticketDirectory } from '@/entities/api/directories';
 import { Pagination } from '@/shared/ui/Pagination';
 import { collectPages } from '@/shared/lib/pagination';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
-import { useState, useMemo, useRef, useCallback, useEffect } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { Plus, Loader2, RefreshCw, MessageSquare } from 'lucide-react';
-import { feedbacksApi, ticketsApi, usersApi } from '@/entities/api/client';
+import { feedbacksApi } from '@/entities/api/client';
 import type { Feedback } from '@/entities/api/client';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { useToast } from '@/shared/ui/use-toast';
@@ -39,12 +41,7 @@ export default function FeedbacksPage() {
       ['admin', 'support_manager', 'support_agent', 'executor'].includes(role),
     ) ?? false;
 
-  const [reviews, setReviews] = useState<Feedback[]>([]);
   const [page, setPage] = useState(1);
-
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-
   const [filterRating, setFilterRating] = useState<number | null>(null);
   const [filterTicketId, setFilterTicketId] = useState(presetTicketId);
   const [filterTicketLabel, setFilterTicketLabel] = useState('');
@@ -57,10 +54,23 @@ export default function FeedbacksPage() {
   const [editFeedback, setEditFeedback] = useState<Feedback | null>(null);
   const [deleteFeedback, setDeleteFeedback] = useState<Feedback | null>(null);
 
-  const [userMap, setUserMap] = useState<Map<string, UserOption>>(new Map());
-  const [ticketMap, setTicketMap] = useState<
-    Map<string, { number: string; title: string }>
-  >(new Map());
+  const result = useQuery({
+    queryKey: ['feedbacks', filterTicketId, filterAuthorId],
+    queryFn: () => collectPages<Feedback>((number, size) => feedbacksApi.getAll(number, size, {
+      ticketId: filterTicketId || undefined, author_id: filterAuthorId || undefined,
+    })),
+  });
+  const reviews = result.data?.items ?? [];
+  const loading = result.isPending;
+  const refreshing = result.isRefetching;
+  const authors = useQuery({ ...staffDirectory, enabled: !isClient && !!(reviews.length || filterAuthorId) });
+  const related = useQuery({ ...ticketDirectory, enabled: !!(reviews.length || filterTicketId) });
+  const userMap = useMemo(() => new Map<string, UserOption>(
+    authors.data?.items.map(u => [u.id, { ...u, full_name: u.full_name ?? undefined }]),
+  ), [authors.data]);
+  const ticketMap = useMemo(() => new Map<string, { number: string; title: string }>(
+    related.data?.items.map(t => [t.id, t]),
+  ), [related.data]);
 
   // The ticket endpoint returns the ticket's reviews regardless of the author filter.
   const scoped = useMemo(() => filterAuthorId
@@ -85,53 +95,6 @@ export default function FeedbacksPage() {
   useEffect(() => {
     if (page > totalPages) setPage(totalPages);
   }, [page, totalPages]);
-
-  /* LOAD USERS */
-
-  const loadUsers = useCallback(async () => {
-    try {
-      const response = await usersApi.directory();
-
-      const map = new Map<string, UserOption>();
-
-      response.items.forEach((item: any) => {
-        map.set(item.id, item);
-      });
-
-      setUserMap(map);
-    } catch {
-      // Не блокируем загрузку отзывов
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!isClient) void loadUsers();
-  }, [loadUsers,isClient]);
-
-  /* LOAD TICKET INFO */
-
-  const loadTicketInfo = useCallback(async () => {
-    try {
-      const response = await collectPages((page, size) => ticketsApi.getAllWithFilters(page, size, {}));
-
-      const map = new Map<string, { number: string; title: string }>();
-
-      response.items.forEach((ticket: any) => {
-        map.set(ticket.id, {
-          number: String(ticket.number),
-          title: String(ticket.title || ''),
-        });
-      });
-
-      setTicketMap(map);
-    } catch {
-      // Отзывы могут отображаться без данных заявки
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadTicketInfo();
-  }, [loadTicketInfo]);
 
   useEffect(() => {
     if (!filterAuthorId) {
@@ -161,53 +124,10 @@ export default function FeedbacksPage() {
     }
   }, [filterTicketId, ticketMap]);
 
-  /* FETCH */
-
-  const latest = useRef(0);
-  const fetchFeedbacks = useCallback(
-    async (silent = false) => {
-      const request = ++latest.current;
-      if (silent) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
-      }
-
-      try {
-        const result = await collectPages((number, size) => feedbacksApi.getAll(number, size, {
-          ticketId: filterTicketId || undefined,
-          author_id: filterAuthorId || undefined,
-        }));
-        if (request === latest.current) setReviews(result.items);
-      } catch (error: any) {
-        if (request !== latest.current) return;
-        if (!silent) setReviews([]);
-        toast({
-          title: 'Ошибка загрузки',
-          description: apiErr(error),
-          variant: 'destructive',
-        });
-      } finally {
-        if (request === latest.current) {
-          setLoading(false);
-          setRefreshing(false);
-        }
-      }
-    },
-    [
-      filterTicketId,
-      filterAuthorId,
-      toast,
-    ],
-  );
-
   useEffect(() => {
-    void fetchFeedbacks();
-  }, [fetchFeedbacks]);
-
-  const refresh = () => {
-    void fetchFeedbacks(true);
-  };
+    if (result.error) toast({ title: 'Ошибка загрузки', description: apiErr(result.error), variant: 'destructive' });
+  }, [result.error, toast]);
+  const refresh = () => void result.refetch();
 
   const resetFilters = () => {
     setFilterRating(null);
@@ -371,7 +291,6 @@ export default function FeedbacksPage() {
             onClose={() => setShowCreate(false)}
             onCreated={() => {
               setShowCreate(false);
-              void fetchFeedbacks();
             }}
           />
         )}
@@ -383,7 +302,6 @@ export default function FeedbacksPage() {
           onClose={() => setEditFeedback(null)}
           onUpdated={() => {
             setEditFeedback(null);
-            void fetchFeedbacks();
           }}
         />
       )}
@@ -394,7 +312,6 @@ export default function FeedbacksPage() {
           onClose={() => setDeleteFeedback(null)}
           onDeleted={() => {
             setDeleteFeedback(null);
-            void fetchFeedbacks();
           }}
         />
       )}

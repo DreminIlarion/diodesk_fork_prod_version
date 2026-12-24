@@ -1,3 +1,4 @@
+import { displayText } from '@/shared/lib/displayText';
 import { closeHistory } from '@tiptap/pm/history';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { useEditor, EditorContent, type Editor } from '@tiptap/react';
@@ -54,13 +55,23 @@ export function TicketEditor({ blocks, onChange }: TicketEditorProps) {
     ],
     content:initial,
     editorProps:{
+      transformPastedText: text=>displayText(text),
       attributes:{class:'description-input', 'aria-label':'Описание', role:'textbox', 'aria-multiline':'true'},
       handlePaste:(_,event): boolean => insert(event.clipboardData?.files),
       handleDrop:(view,event): boolean => insert(event.dataTransfer?.files,
         view.posAtCoords({left:event.clientX, top:event.clientY})?.pos),
     },
     onUpdate:({editor:ed}) => {
-      const next = fromDocument(ed.getJSON());
+      const raw = fromDocument(ed.getJSON());
+      let changed = false;
+      const next = raw.map(block=>{
+        if (block.type!=='text') return block;
+        const value = displayText(block.value);
+        if (value===block.value) return block;
+        changed = true;
+        return {...block,value};
+      });
+      if (changed) ed.commands.setContent(toDocument(next),{emitUpdate:false});
       synced.current = next;
       onChange(next);
       setResult(null);

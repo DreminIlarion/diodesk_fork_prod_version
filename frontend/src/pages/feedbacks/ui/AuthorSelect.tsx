@@ -1,7 +1,7 @@
+import { directories } from '@/entities/api/directories';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Loader2, Check, ChevronDown, User, Search } from 'lucide-react';
-import { usersApi } from '@/entities/api/client';
 import { type UserOption } from '../model/types';
 import { useDropdownPosition } from '../model/useDropdownPosition';
 import { INPUT_CLS } from '../model/config';
@@ -52,7 +52,7 @@ export function AuthorSelect({
       setLoading(true);
 
       try {
-        const response = await usersApi.directory();
+        const response = await directories.users();
         const query = search.trim().toLowerCase();
 
         const filtered = query
@@ -64,7 +64,7 @@ export function AuthorSelect({
             )
           : response.items;
 
-        setOptions(filtered);
+        setOptions(filtered.map(user => ({ ...user, full_name: user.full_name ?? undefined })));
       } catch {
         setOptions([]);
       } finally {

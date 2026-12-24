@@ -1,3 +1,5 @@
+import { TicketInsights } from '@/entities/ticket/ui/TicketInsights';
+import { ProjectReport } from '@/widgets/project-report/ProjectReport';
 import { useState } from 'react';
 import { ActionButton, ActionLink } from '@/shared/ui/ActionButton';
 import { ProjectOverview } from './ProjectOverview';
@@ -38,6 +40,14 @@ export function ProjectTabs({
 
   return (
     <div className="min-w-0">
+      {activeTab === 'analytics' && (
+        <div className="space-y-5">
+          <ProjectReport projectId={project.id} stages={model.stages} />
+          {projectTickets.length > 0 && (
+            <TicketInsights tickets={projectTickets} title="Заявки по статусам" />
+          )}
+        </div>
+      )}
       {activeTab === 'info' && <ProjectOverview model={model} />}
       {activeTab === 'contracts' && !project.counterparty_id && (
         <div className="pd-panel">Для договора укажите контрагента проекта.</div>

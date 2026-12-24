@@ -25,7 +25,7 @@ import { CounterpartyList } from './ui/CounterpartyList';
 export default function CounterpartiesPage() {
   const model = useCounterpartiesModel();
   const {
-    initialLoad,
+    failed, retry, initialLoad,
     totalItems,
     navigate,
     isSearchMode,
@@ -52,6 +52,10 @@ export default function CounterpartiesPage() {
   } = model;
 
   /* ── Initial loading ──────────────────────────────────────────────── */
+
+  if (failed) return <div role="alert">Не удалось загрузить контрагентов.{' '}
+    <button className="underline" onClick={() => void retry()}>Повторить</button>
+  </div>;
 
   if (initialLoad) {
     return (

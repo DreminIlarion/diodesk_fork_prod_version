@@ -1331,3 +1331,13 @@ html.dios-resizing .app-content-shift {
     margin-right: 0 !important;
   }
 }
+
+/* Break long unspaced display strings without changing code samples or form values. */
+:where(#main-content, [role="dialog"], dialog) :where(h1,h2,h3,h4,p,dt,dd,strong,td,label) {
+  overflow-wrap:anywhere;
+  unicode-bidi:isolate;
+}
+:where(#main-content, [role="dialog"], dialog) :where(input,textarea,[contenteditable=true]) {
+  min-width:0;
+  max-width:100%;
+}

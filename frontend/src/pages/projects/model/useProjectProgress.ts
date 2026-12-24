@@ -1,42 +1,30 @@
-import { useEffect, useState } from 'react';
-import { tasksApi } from '@/entities/api/client';
+import { useEffect, useRef, useState } from 'react';
+import { useQueries } from '@tanstack/react-query';
+import { progressOptions } from '@/entities/project/progress';
 import type { Project } from '@/entities/types';
 
-type Counts = { done: number; total: number };
-
 export function useProjectProgress(projects: Project[], enabled: boolean) {
-  const [counts, setCounts] = useState<Record<string, Counts | null>>({});
-
+  const root = useRef<HTMLDivElement>(null);
+  const [seen, setSeen] = useState<Set<string>>(() => new Set());
+  const observe = typeof IntersectionObserver !== 'undefined';
   useEffect(() => {
-    if (!enabled || !projects.length) return;
-    let cancelled = false;
-    let index = 0;
-    // The board totals cover every page. Fetch the minimum page size with bounded concurrency.
-    async function worker() {
-      while (!cancelled && index < projects.length) {
-        const { id } = projects[index++];
-        let result: Counts | null = null;
-        try {
-          const board = await tasksApi.getKanban({ type: 'project', project_id: id }, { size: 1 });
-          result = {
-            total: board.total_tasks,
-            done: board.columns.find((c) => c.status === 'done')?.tasks.total_items ?? 0,
-          };
-        } catch {
-          // A project may be visible even when its task board isn't.
-        }
-        if (!cancelled) setCounts((prev) => ({ ...prev, [id]: result }));
-      }
-    }
+    if (!enabled || !observe || !root.current) return;
+    const observer = new IntersectionObserver(entries => {
+      const ids = entries.filter(entry => entry.isIntersecting)
+        .map(entry => (entry.target as HTMLElement).dataset.projectId!);
+      if (ids.length) setSeen(previous => ids.every(id => previous.has(id))
+        ? previous : new Set([...previous, ...ids]));
+    }, { rootMargin: '40px' });
+    root.current.querySelectorAll('[data-project-id]').forEach(tile => observer.observe(tile));
+    return () => observer.disconnect();
+  }, [projects, enabled, observe]);
 
-    const timer = setTimeout(() => {
-      for (let n = 0; n < Math.min(3, projects.length); n++) void worker();
-    }, 60);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [projects, enabled]);
-
-  return counts;
+  const visible = projects.filter(project => !observe || seen.has(project.id));
+  const results = useQueries({
+    queries: enabled ? visible.map(project => progressOptions(project.id)) : [],
+  });
+  const counts = Object.fromEntries(results.map((result, index) => [
+    visible[index].id, result.data ?? (result.isError ? null : undefined),
+  ]));
+  return { root, counts };
 }

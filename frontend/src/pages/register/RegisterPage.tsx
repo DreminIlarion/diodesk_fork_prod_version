@@ -1,7 +1,8 @@
+import { singleLine } from '@/shared/lib/displayText';
 // pages/RegisterPage.tsx
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, EyeOff, Loader2, CheckCircle, Shield, AlertCircle, Pencil, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, Loader2, CheckCircle, AlertCircle, Pencil, Sparkles } from 'lucide-react';
 import { authApi } from '@/entities/api/client';
 import { useToast } from '@/shared/ui/use-toast';
 
@@ -162,7 +163,7 @@ export default function RegisterPage() {
   const [usernameManual, setUsernameManual] = useState(false);
   // Показать анимацию генерации
   const [usernameJustGenerated, setUsernameJustGenerated] = useState(false);
-  const genTimer = useRef<ReturnType<typeof setTimeout>>();
+  const genTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   /* авто-генерация username из ФИО */
   useEffect(() => {
@@ -248,7 +249,7 @@ export default function RegisterPage() {
     try {
       await authApi.register(token, {
         username: formData.username,
-        full_name: formData.fullName,
+        full_name: singleLine(formData.fullName),
         password: formData.password,
       });
 

@@ -1,3 +1,4 @@
+import type { Product } from '@/entities/product/ProductCard';
 import api from './transport';
 
 //API Product
@@ -8,8 +9,8 @@ export const productsApi = {
     category?: string;
     status?: string;
     query?: string;
-  }) => {
-    const response = await api.get('/api/v1/products', { params });
+  }, signal?: AbortSignal) => {
+    const response = await api.get('/api/v1/products', { params, signal });
     return response.data;
   },
 
@@ -23,6 +24,13 @@ export const productsApi = {
     attributes: Record<string, any>;
   }) => {
     const response = await api.post('/api/v1/products', payload);
+    return response.data;
+  },
+
+  updateRegistrationNumber: async (id: string, registrationNumber: string) => {
+    const response = await api.patch<Product>(`/api/v1/products/${id}`, {
+      registration_number: registrationNumber,
+    });
     return response.data;
   },
 

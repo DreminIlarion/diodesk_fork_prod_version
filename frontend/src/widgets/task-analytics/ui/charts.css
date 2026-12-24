@@ -1,0 +1,46 @@
+.tc {
+  --tc-green:#249c78; --tc-red:#e56759; --tc-grey:#939ba8; --tc-blue:#718dd9;
+  display:grid;grid-template-columns:minmax(0,1.8fr) minmax(310px,1fr);gap:14px;
+}
+.tc .ta-panel {container-type:inline-size}
+.tc .tc-key,.tc-key button,.tc-key span,.tc .tc-stat {display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.tc .tc-key {gap:4px;padding-block:4px}
+.tc-key span {padding:6px 8px}
+.tc i {display:block;border-radius:6px}
+.tc-key i,.tc-stat i {width:10px;height:10px}
+.tc-created {background:var(--tc-blue)}
+.tc-done {background:var(--tc-green)}
+.tc button:disabled {cursor:default;background:transparent}
+.tc-bars {display:flex;margin:16px 6px 26px;background:repeating-linear-gradient(to top,var(--border-color) 0 1px,transparent 1px 25%)}
+.tc-bars>div {position:relative;flex:1;display:flex;justify-content:center;height:190px;min-width:0}
+.tc .tc-bars button {display:flex;flex-direction:column;justify-content:flex-end;align-items:center;width:45%;max-width:42px;padding:0 1px;min-width:0}
+.tc-bars button i {width:100%;border-radius:4px 4px 0 0;transition:height .25s}
+.tc-bars small {font-size:12px;padding-bottom:3px}
+.tc-bars>div>small {position:absolute;top:102%;white-space:nowrap}
+.tc .tc-ring {display:block;margin:14px auto;width:142px;height:142px;border-radius:50%;padding:16px}
+.tc-ring span {display:grid;place-content:center;background:var(--bg-card);border-radius:50%;width:100%;height:100%;text-align:center;font-size:13px}
+.tc-ring b {font-size:26px}
+.tc-stat {width:100%}
+.tc-stat b {margin-left:auto}
+.tc-stat small {min-width:40px;text-align:right}
+.tc .tc-row {display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px;width:100%;padding-block:10px}
+.tc-row strong {font-weight:550;overflow-wrap:anywhere}
+.tc-row span {font-size:14px;font-variant-numeric:tabular-nums}
+.tc-row i {grid-column:1/-1;height:8px}
+.tc-row small {grid-column:1/-1}
+.tc dialog {margin:auto;width:min(560px,94vw);max-height:75dvh;padding:0;border:1px solid var(--border-color);border-radius:16px;background:var(--bg-card);color:var(--text-primary)}
+.tc dialog::backdrop {background:#10131a88}
+.tc dialog>div {padding:0 12px 12px}
+.tc dialog header {position:sticky;top:0;background:var(--bg-card);padding:12px 0;flex-wrap:nowrap}
+.tc dialog .ta-item {grid-template-columns:1fr 18px}
+@container(max-width:900px) {
+  .tc {grid-template-columns:1fr}
+}
+@container(max-width:540px) {
+  .tc-bars>div:nth-child(even)>small {display:none}
+  .tc-bars small {font-size:10px}
+  .tc-bars button:nth-child(2) small {transform:translateY(-10px)}
+  .tc .tc-key {gap:0}
+  .tc-key button {font-size:13px;padding:6px}
+  .tc .tc-row {font-size:14px}
+}

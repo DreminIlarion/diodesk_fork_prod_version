@@ -8,6 +8,7 @@ from src.crm.domain.entities import Counterparty
 from src.crm.domain.repo import CounterpartyRepository
 from src.iam.domain.authz import Subject
 from src.iam.domain.entities import User
+from src.iam.domain.vo import UserRole
 from src.iam.domain.exceptions import PermissionDeniedError
 from src.iam.domain.repos import UserRepository
 from src.projects.domain.entities import Project
@@ -205,6 +206,12 @@ class TicketService:
         )
 
         return map_ticket_to_response(ticket)
+
+    async def delete_permanently(self, ticket_id: UUID, number: str, current_subject: Subject) -> None:
+        if not current_subject.is_user or UserRole.ADMIN not in current_subject.roles:
+            raise PermissionDeniedError("Только администратор может удалить заявку")
+        await self.ticket_repo.delete_permanently(ticket_id, number, current_subject.id)
+        await self.uow.commit()
 
     async def archive(self, ticket_id: UUID, current_subject: Subject) -> TicketResponse:
         """

@@ -1,3 +1,4 @@
+import { singleLine } from '@/shared/lib/displayText';
 import '@/shared/ui/ticketPage.css';
 import './newTicket.css';
 import { TicketNavigation } from './ui/TicketNavigation';
@@ -107,9 +108,9 @@ function TicketScreen() {
         <span>Шаг {step} из 3</span>
       </header>
       <nav className="nt-steps" aria-label="Этапы создания заявки">
-        {['Описание', 'Классификация', 'Проверка'].map((label,i) => (
-          <button key={label} disabled={submitting || i + 1 === step || i + 1 > step + 1 || (i === step && !!missingFields.length)} aria-current={i + 1 === step ? 'step' : undefined}
-            onClick={() => i === step ? goToNextStep() : setStep(i+1)}>
+        {['Заявка', 'Тип и приоритет', 'Проверка'].map((label,i) => (
+          <button key={label} disabled={submitting || i + 1 === step || (step === 1 && i > 0 && !!missingFields.length)} aria-current={i + 1 === step ? 'step' : undefined}
+            onClick={() => i===2 ? model.review() : i===step ? goToNextStep() : setStep(i+1)}>
             <b>{i + 1 < step ? <Check size={16}/> : i + 1}</b>{label}
           </button>
         ))}
@@ -167,7 +168,7 @@ function TicketScreen() {
                   <input aria-invalid={validationErrors.includes('Укажите тему заявки')}
                     type="text"
                     value={title}
-                    onChange={(event) => setTitle(event.target.value)}
+                    onChange={(event) => setTitle(singleLine(event.target.value))}
                     placeholder="Кратко опишите проблему или задачу"
                     className={`
                       input-field w-full py-3.5 text-lg
@@ -198,7 +199,10 @@ function TicketScreen() {
 
               {/* Files */}
 
-                <TicketFiles model={model} />
+                <details className="nt-optional">
+                  <summary>Приложить файлы{model.generalFiles.length ? ' · '+model.generalFiles.length : ''}</summary>
+                  <TicketFiles model={model} />
+                </details>
               </div>
               <aside className="nt-context">
               {/* Binding */}
@@ -232,7 +236,7 @@ function TicketScreen() {
                 </section>
               )}
 
-              {workTypeCounterpartyId && (!isCustomer || loadingWorkTypes || workTypeOptions.length > 0) && (
+              {workTypeCounterpartyId && (loadingWorkTypes || workTypeOptions.length > 0) && (
                 <section>
                   <label className="mb-2 block text-base font-medium text-[var(--text-primary)]">
                     Вид работ
@@ -298,15 +302,10 @@ function TicketScreen() {
                     )}
                   </div>
 
-                  {!loadingWorkTypes && workTypeOptions.length === 0 && (
-                    <p className="mt-1 text-sm text-[var(--text-primary)]/45">
-                      В подписанных договорах контрагента не найдены виды работ.
-                    </p>
-                  )}
                 </section>
               )}
 
-              <div className="border-t border-[var(--border-color)]" />
+
 
               </aside>
             </>

@@ -1,16 +1,18 @@
+import { directories } from '@/entities/api/directories';
 import { canViewTasks } from '@/entities/session/model/taskAccess';
 import { collectPages } from '@/shared/lib/pagination';
 import { useEntryState } from '@/shared/hooks/useEntryState';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { tasksApi, contractsApi, projectsApi, ticketsApi, counterpartiesApi, usersApi } from '@/entities/api/client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { progressOptions } from '@/entities/project/progress';
+import { contractsApi, projectsApi, ticketsApi, counterpartiesApi } from '@/entities/api/client';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { useToast } from '@/shared/ui/use-toast';
 import type {
   Project,
   ProjectStageResponse,
   Counterparty,
-  TicketListItem,
   SimpleUser,
 } from '@/entities/types';
 import { type TabType, type ProjectMember, type UserDisplay } from './types';
@@ -33,25 +35,18 @@ export function useProjectDetailModel() {
   const [projectUsers, setProjectUsers] = useState<SimpleUser[]>([]);
   const [loadingMembers, setLoadingMembers] = useState(false);
 
-  const [projectTickets, setProjectTickets] = useState<TicketListItem[]>([]);
-  const [loadingTickets, setLoadingTickets] = useState(false);
-  const [taskCounts, setTaskCounts] = useState<{ active: number; total: number } | null>(null);
+  const { data: projectTickets = [], isLoading: loadingTickets } = useQuery({
+    queryKey: ['tickets', 'project', id],
+    enabled: !!id,
+    queryFn: async ({ signal }) => (await collectPages((page, size) =>
+      ticketsApi.getAll(page, size, { project_ids: [id!] }, signal))).items,
+  });
+
   const showTasks = canViewTasks(account);
-  useEffect(() => {
-    setTaskCounts(null);
-    if (!id || !showTasks) return;
-    let cancelled = false;
-    tasksApi.getKanban({ type: 'project', project_id: id }, { page: 1, size: 1 })
-      .then(({ columns, total_tasks }) => {
-        if (cancelled) return;
-        // «На паузе» (paused) и «Приостановлено» (blocked) — разные статусы доски.
-        const active = columns.reduce((count, column) =>
-          ['blocked', 'cancelled', 'done'].includes(column.status) ? count : count + column.tasks.total_items, 0);
-        setTaskCounts({ active, total: total_tasks });
-      })
-      .catch(() => { if (!cancelled) setTaskCounts(null); });
-    return () => { cancelled = true; };
-  }, [id, showTasks]);
+  const { data: taskCounts = null } = useQuery({
+    ...progressOptions(id ?? ''),
+    enabled: !!id && showTasks,
+  });
 
   const [contractsCount, setContractsCount] = useState(0);
 
@@ -87,6 +82,7 @@ export function useProjectDetailModel() {
      LOAD PROJECT
   ═══════════════════════════════════════════════════════════ */
 
+  const client = useQueryClient();
   const loadProject = useCallback(
     async (silent = false) => {
       if (!id) return;
@@ -94,17 +90,26 @@ export function useProjectDetailModel() {
       if (!silent) setLoading(true);
 
       try {
-        const data = await projectsApi.getById(id);
+        const data = await client.fetchQuery({
+          queryKey: ['projects', 'detail', id], queryFn: () => projectsApi.getById(id),
+          staleTime: silent ? 0 : 30_000,
+        });
 
         setProject(data);
         setStages((data as Project & { stages?: ProjectStageResponse[] }).stages ?? []);
 
         if (data.counterparty_id) {
           const [company, contracts] = await Promise.all([
-            counterpartiesApi.getById(data.counterparty_id).catch(() => null),
-            contractsApi
-              .list({ counterparty_id: data.counterparty_id, project_id: data.id, page: 1, size: 1 })
-              .catch(() => null),
+            client.fetchQuery({
+              queryKey: ['counterparties', 'detail', data.counterparty_id],
+              queryFn: () => counterpartiesApi.getById(data.counterparty_id!),
+            }).catch(() => null),
+            client.fetchQuery({
+              queryKey: ['contracts', 'project', data.id, data.counterparty_id],
+              queryFn: () => contractsApi.list({
+                counterparty_id: data.counterparty_id!, project_id: data.id, page: 1, size: 1,
+              }),
+            }).catch(() => null),
           ]);
           setCounterparty(company);
           setContractsCount(contracts?.total_items ?? 0);
@@ -140,12 +145,14 @@ export function useProjectDetailModel() {
     setMemberError(false);
 
     try {
-      const memberships = await projectsApi.getMembers(id);
+      const memberships = await client.fetchQuery({
+        queryKey: ['projects', 'members', id], queryFn: () => projectsApi.getMembers(id),
+      });
       let users: SimpleUser[] = [];
 
       try {
         // Размер страницы API ограничен 100 пользователями.
-        const usersResponse = await usersApi.directory();
+        const usersResponse = await directories.users();
         users = usersResponse.items ?? [];
         setProjectUsers(users);
       } catch (error) {
@@ -182,28 +189,10 @@ export function useProjectDetailModel() {
      LOAD TICKETS
   ═══════════════════════════════════════════════════════════ */
 
-  const loadTickets = useCallback(async () => {
-    if (!id) return;
-
-    setLoadingTickets(true);
-
-    try {
-      const response = await collectPages((page, size) => ticketsApi.getAll(page, size, { project_ids: [id], }));
-
-      setProjectTickets(response.items ?? []);
-    } catch (error) {
-      console.error('Failed to load project tickets:', error);
-      setProjectTickets([]);
-    } finally {
-      setLoadingTickets(false);
-    }
-  }, [id]);
-
   useEffect(() => {
     void loadProject();
     void loadMembers();
-    void loadTickets();
-  }, [loadProject, loadMembers, loadTickets]);
+  }, [loadProject, loadMembers]);
 
   useEffect(() => {
     if (!statusMenuOpen) return;

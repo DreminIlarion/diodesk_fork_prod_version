@@ -72,7 +72,7 @@ export type LastMove = {
 };
 
 /* ───────────────── dropdown primitives ───────────────── */
-export interface DDOpt { value: string; label: string; sublabel?: string; icon?: React.ReactNode; dotColor?: string; }
+export interface DDOpt { isMe?: boolean; value: string; label: string; sublabel?: string; icon?: React.ReactNode; dotColor?: string; }
 
 /* ───────────────── task card ───────────────── */
 export interface TCardProps {

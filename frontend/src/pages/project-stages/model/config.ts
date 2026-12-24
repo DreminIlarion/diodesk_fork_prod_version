@@ -52,7 +52,7 @@ export const VIEWS: { id: ViewType; label: string; icon: React.ElementType }[] =
   { id: 'table', label: 'Список', icon: TableIcon },
   { id: 'overview', label: 'Сводка', icon: Activity },
   { id: 'roadmap', label: 'Карта этапов', icon: MapIcon },
-  { id: 'timeline', label: 'График', icon: GanttChart },
+  { id: 'timeline', label: 'Диаграмма Ганта', icon: GanttChart },
   { id: 'board', label: 'Доска', icon: LayoutGrid },
   { id: 'analytics', label: 'Аналитика', icon: BarChart3 },
 ];

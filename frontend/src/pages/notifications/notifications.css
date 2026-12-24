@@ -74,3 +74,5 @@
   .nf-page .section-actions .btn-action { flex:1; }
   .nf-page .section-actions button:first-child { width:44px; flex:none; }
 }
+
+.nf-event strong {overflow-wrap:anywhere;unicode-bidi:isolate;overflow:hidden;min-width:0;max-width:100%}

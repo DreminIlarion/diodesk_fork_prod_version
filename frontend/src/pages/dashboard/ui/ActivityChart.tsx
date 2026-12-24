@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ChevronLeft, ChevronRight, CalendarDays, ArrowDown } from 'lucide-react';
 import { ticketsApi } from '@/entities/api/client';
-import type { TicketListItem } from '@/entities/types';
-import { pagesOf } from '@/shared/lib/pagination';
+import { useQuery } from '@tanstack/react-query';
+import { collectPages } from '@/shared/lib/pagination';
 
 function shift(d: Date, days: number) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
@@ -17,28 +17,17 @@ export function ActivityChart({onPick, selected}: {
 }) {
   const [length, setLength] = useState(7);
   const [offset, setOffset] = useState(0);
-  const [retry, refresh] = useState(0);
   const [hover, setHover] = useState<number>();
-  const [data, setData] = useState<TicketListItem[] | null>();
   const end = shift(new Date(), -offset);
   const start = shift(end, 1-length);
   const after = start.toISOString();
   const before = new Date(shift(end,1).getTime()-1).toISOString();
-  useEffect(() => {
-    let live = true;
-    setData(undefined);
-    async function load() {
-      const rows: TicketListItem[] = [];
-      for await (const batch of pagesOf<TicketListItem>((page,size) =>
-        ticketsApi.getAll(page,size,{ created_after:after, created_before:before }))) {
-        if (!live) return;
-        rows.push(...batch);
-      }
-      if (live) setData(rows);
-    }
-    load().catch(() => { if (live) setData(null); });
-    return () => { live = false; };
-  },[after,before,retry]);
+  const chart = useQuery({
+    queryKey: ['tickets', 'dashboard', 'chart', after, before],
+    queryFn: ({ signal }) => collectPages((page, size) =>
+      ticketsApi.getAll(page, size, { created_after: after, created_before: before }, signal)),
+  });
+  const data = chart.isError ? null : chart.data?.items;
 
   const days = Array.from({length}, (_,i) => ({date:shift(start,i),total:0,done:0}));
   const index = new Map(days.map(d => [d.date.getTime(),d]));
@@ -72,7 +61,7 @@ export function ActivityChart({onPick, selected}: {
       {!!offset && <button onClick={()=>move(0)}>Сегодня</button>}
     </div>
     {data == null ? <div className="chart-message">{data===null
-      ? <button onClick={()=>refresh(x=>x+1)}>Не удалось загрузить. Повторить</button> : 'Загружаем данные…'}</div> :
+      ? <button onClick={() => void chart.refetch()}>Не удалось загрузить. Повторить</button> : 'Загружаем данные…'}</div> :
     <>
       <div className="chart-numbers">
         <b>{sum}</b> создано <span/><b>{done}</b> решено или закрыто из них

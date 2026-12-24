@@ -1,11 +1,11 @@
-import { collectPages } from '@/shared/lib/pagination';
+import { useQuery } from '@tanstack/react-query';
+import { directories, myProjectDirectory, companyDirectory, projectDirectory, staffDirectory } from '@/entities/api/directories';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { counterpartiesApi, projectsApi, usersApi } from '@/entities/api/client';
 import { useAuthStore } from '@/entities/session/model/authStore';
-import type { TicketListItem, Counterparty, Project, ProjectStageResponse, SimpleUser } from '@/entities/types';
+import type { ProjectStageResponse } from '@/entities/types';
 import { type TicketsViewMode } from './types';
-import { sameStringArray, toItems } from '../lib/helpers';
+import { sameStringArray } from '../lib/helpers';
 
 const filterKeys = new Set([
   'search', 'status', 'priority', 'ticket_type', 'type', 'counterparty_id', 'project_id',
@@ -34,13 +34,6 @@ export function useTicketFilters() {
       return searchParams;
     }
   });
-
-  const [stats, setStats] = useState<{
-    total: number; new: number; in_progress: number; critical: number;
-  } | null>(null);
-
-
-
 
   /* ── Роли ── */
   const roles = user?.roles ?? [];
@@ -234,11 +227,6 @@ const initialReporter = initialParams.get('reporter_id') || '';
 const initialDateFrom = initialParams.get('created_after') || '';
 const initialDateTo = initialParams.get('created_before') || '';
 
-  const [tickets, setTickets] = useState<TicketListItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [initialLoad, setInitialLoad] = useState(true);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalItems, setTotalItems] = useState(0);
 
   const [search, setSearch] = useState(initialSearch);
   const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
@@ -260,30 +248,10 @@ const [dateTo, setDateTo] = useState(initialDateTo);
 
   const [showFilters, setShowFilters] = useState(false);
 
-  const [counterparties, setCounterparties] = useState<Counterparty[]>([]);
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [users, setUsers] = useState<SimpleUser[]>([]);
-  const [loadingCounterparties, setLoadingCounterparties] = useState(false);
-  const [loadingProjects, setLoadingProjects] = useState(false);
-  const [loadingUsers, setLoadingUsers] = useState(false);
-
-  const [viewMode, setViewMode] = useState<TicketsViewMode>('list');
-  // --- Kanban data (догрузка) ---
-  const [boardTickets, setBoardTickets] = useState<TicketListItem[]>([]);
-  const [boardPage, setBoardPage] = useState(1);
-  const [boardTotalPages, setBoardTotalPages] = useState(1);
-  const [boardLoadingMore, setBoardLoadingMore] = useState(false);
-
-  const boardHasMore = boardPage < boardTotalPages;
-
-  // Что показываем в UI
-  const shownTickets = viewMode === 'board' ? boardTickets : tickets;
 
 
-  useEffect(() => {
-    const saved = localStorage.getItem('tickets-view-mode') as TicketsViewMode | null;
-    if (saved === 'list' || saved === 'board') setViewMode(saved);
-  }, []);
+  const [viewMode, setViewMode] = useState<TicketsViewMode>(() =>
+    localStorage.getItem('tickets-view-mode') === 'board' ? 'board' : 'list');
 
   useEffect(() => {
     localStorage.setItem('tickets-view-mode', viewMode);
@@ -426,34 +394,8 @@ useEffect(() => {
     if (ticketId) sessionStorage.setItem('tickets-highlight', ticketId);
   }, [page]);
 
-  // 4. Восстановление
-  const [highlightTicketId, setHighlightTicketId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (loading || initialLoad) return;
 
-    const savedScroll = sessionStorage.getItem('tickets-scroll');
-    const savedPage = sessionStorage.getItem('tickets-page');
-    const savedHighlight = sessionStorage.getItem('tickets-highlight');
-
-    if (savedScroll && savedPage && parseInt(savedPage, 10) === page) {
-      let frame = requestAnimationFrame(() => {
-        frame = requestAnimationFrame(() => {
-          window.scrollTo({top:parseInt(savedScroll, 10), behavior:'instant'});
-
-          if (savedHighlight) {
-            setHighlightTicketId(savedHighlight);
-            setTimeout(() => setHighlightTicketId(null), 2000);
-          }
-
-          sessionStorage.removeItem('tickets-scroll');
-          sessionStorage.removeItem('tickets-page');
-          sessionStorage.removeItem('tickets-highlight');
-        });
-      });
-      return () => cancelAnimationFrame(frame);
-    }
-  }, [loading, initialLoad, page]);
 
 
 
@@ -467,46 +409,19 @@ useEffect(() => {
     return () => clearTimeout(t);
   }, [search, debouncedSearch]);
 
-  /* ── Загрузка проектов для клиентов ── */
-  useEffect(() => {
-    if (!isClientUser) return;
-    setLoadingProjects(true);
-    collectPages((page, size) => projectsApi.getMyProjects('all', page, size))
-      .then((res: any) => setProjects(toItems<Project>(res)))
-      .catch(() => setProjects([]))
-      .finally(() => setLoadingProjects(false));
-  }, [isClientUser]);
-
-
-
-  /* ── Загрузка справочников при открытии фильтров ── */
-  useEffect(() => {
-    if (!showFilters && !counterpartyFilter && !projectFilter.length && !assigneeFilter && !reporterFilter) return;
-
-    if (showCounterpartyFilter && counterparties.length === 0) {
-      setLoadingCounterparties(true);
-      collectPages((page, size) => counterpartiesApi.getAll(page, size))
-        .then(res => setCounterparties(toItems<Counterparty>(res)))
-        .catch(() => setCounterparties([]))
-        .finally(() => setLoadingCounterparties(false));
-    }
-
-    if (!isClientUser && projects.length === 0) {
-      setLoadingProjects(true);
-      collectPages((page, size) => projectsApi.getAll(page, size))
-        .then(res => setProjects(toItems<Project>(res)))
-        .catch(() => setProjects([]))
-        .finally(() => setLoadingProjects(false));
-    }
-
-    if ((showAssigneeFilter || showReporterFilter) && users.length === 0) {
-      setLoadingUsers(true);
-      usersApi.directory()
-        .then(res => setUsers(toItems<SimpleUser>(res)))
-        .catch(() => setUsers([]))
-        .finally(() => setLoadingUsers(false));
-    }
-  }, [showFilters, counterpartyFilter, projectFilter, assigneeFilter, reporterFilter]);
+  const needsFilters = !!(showFilters || counterpartyFilter || projectFilter.length || assigneeFilter || reporterFilter);
+  const { data: companies, isLoading: loadingCounterparties } = useQuery({
+    ...companyDirectory, enabled: needsFilters && showCounterpartyFilter,
+  });
+  const { data: staff, isLoading: loadingUsers } = useQuery({
+    ...staffDirectory, enabled: needsFilters && (showAssigneeFilter || showReporterFilter),
+  });
+  const mine = useQuery({ ...myProjectDirectory(user?.id ?? user?.user_id), enabled: isClientUser });
+  const shared = useQuery({ ...projectDirectory, enabled: !isClientUser && needsFilters });
+  const { data: catalog, isLoading: loadingProjects } = isClientUser ? mine : shared;
+  const counterparties = companies?.items ?? [];
+  const users = staff?.items ?? [];
+  const projects = catalog?.items ?? [];
 
   useEffect(() => {
     let cancelled = false;
@@ -525,7 +440,7 @@ useEffect(() => {
 
         for (const projectId of projectFilter) {
           try {
-            const project = await projectsApi.getById(projectId);
+            const project = await directories.project(projectId);
             allStages.push(...(project.stages ?? []));
           } catch {
             // пропускаем недоступные проекты
@@ -572,10 +487,8 @@ useEffect(() => {
   return {
     debouncedSearch, statusFilter, priorityFilter, typeFilter, showCounterpartyFilter,
     counterpartyFilter, projectFilter, showAssigneeFilter, assigneeFilter,
-    showReporterFilter, reporterFilter, dateFrom, dateTo, stageFilter, setLoading, page,
-    setTickets, setTotalPages, setTotalItems, setInitialLoad, viewMode, setBoardTickets,
-    setBoardPage, setBoardTotalPages, boardLoadingMore, boardPage, boardTotalPages,
-    setBoardLoadingMore, setPage, setProjectStages, setSearch,
+    showReporterFilter, reporterFilter, dateFrom, dateTo, stageFilter, page,
+    viewMode, setPage, setProjectStages, setSearch,
     setStatusFilter: filterChange(setStatusFilter),
     setPriorityFilter: filterChange(setPriorityFilter),
     setTypeFilter: filterChange(setTypeFilter),
@@ -587,14 +500,14 @@ useEffect(() => {
     setDebouncedSearch: filterChange(setDebouncedSearch),
     setDateFrom: filterChange(setDateFrom),
     setDateTo: filterChange(setDateTo),
-    setStats, loading, boardTickets, setFixedBoardScrollbarStyle,
+    setFixedBoardScrollbarStyle,
     syncBoardScrollbarMetrics, boardScrollRef, boardInnerRef, counterparties, projects,
-    projectStages, users, initialLoad, isClientUser, totalItems, navigate, stats,
+    projectStages, users, isClientUser, navigate,
     search, setShowFilters, showFilters, setViewMode, loadingCounterparties,
-    loadingProjects, loadingStages, loadingUsers, shownTickets, handleBoardScroll,
-    boardHasMore, boardScrollWidth, boardViewportWidth, fixedBoardScrollbarStyle,
+    loadingProjects, loadingStages, loadingUsers, handleBoardScroll,
+    boardScrollWidth, boardViewportWidth, fixedBoardScrollbarStyle,
     bottomTrackRef, handleScrollbarTrackClick, handleScrollbarPointerDown,
     handleScrollbarPointerMove, handleScrollbarPointerUp, scrollbarThumbPercentRef,
-    showAssigneeCol, showReporterCol, saveScrollState, highlightTicketId, totalPages,
+    showAssigneeCol, showReporterCol, saveScrollState,
   };
 }

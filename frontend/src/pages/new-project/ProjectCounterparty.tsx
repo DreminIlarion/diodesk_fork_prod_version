@@ -1,8 +1,7 @@
+import { directories } from '@/entities/api/directories';
 import { useEffect, useState } from 'react';
 import { Building2 } from 'lucide-react';
-import { counterpartiesApi } from '@/entities/api/client';
 import type { Counterparty } from '@/entities/types';
-import { collectPages } from '@/shared/lib/pagination';
 import { FilterDropdown } from '@/shared/ui/FilterDropdown';
 
 interface Props {
@@ -22,8 +21,8 @@ export function ProjectCounterparty({ initialId, value, onChange }: Props) {
     setLoading(true);
     setFailed(false);
     const load = initialId
-      ? counterpartiesApi.getById(initialId).then(cp => [cp])
-      : collectPages((page, size) => counterpartiesApi.getAll(page, size)).then(res => res.items);
+      ? directories.company(initialId).then(cp => [cp])
+      : directories.companies().then(res => res.items);
     load.then(items => {
       if (!active) return;
       setList(items);

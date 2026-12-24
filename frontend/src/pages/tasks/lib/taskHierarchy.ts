@@ -37,3 +37,40 @@ export function withParentSummaries(columns: TaskViewColumn[]): TaskViewColumn[]
     },
   }));
 }
+
+export function taskTree(items: TaskViewItem[], folded: Set<string>) {
+  const byId = new Map(items.map(item => [item.id, item]));
+  const branches = new Map<string, TaskViewItem[]>();
+  const parents = new Map<string, string>();
+  for (const task of items) {
+    const parent = parentIdOf(task);
+    if (parent) parents.set(task.id, parent);
+  }
+  for (const task of items) {
+    for (const id of task.subtasks ?? []) if (!parents.has(id)) parents.set(id, task.id);
+  }
+  const roots: TaskViewItem[] = [];
+  for (const task of byId.values()) {
+    const parent = parents.get(task.id);
+    if (!parent || !byId.has(parent) || parent === task.id) roots.push(task);
+    else {
+      if (!branches.has(parent)) branches.set(parent, []);
+      branches.get(parent)!.push(task);
+    }
+  }
+  const rows: { task: TaskViewItem; depth: number; count: number; guides: boolean[] }[] = [];
+  const seen = new Set<string>();
+  function visit(task: TaskViewItem, depth: number, hidden: boolean, guides: boolean[] = []) {
+    if (seen.has(task.id)) return;
+    seen.add(task.id);
+    const children = branches.get(task.id) ?? [];
+    if (!hidden) rows.push({task, depth, count: children.length, guides});
+    children.forEach((child,i)=>visit(child, depth + 1, hidden || folded.has(task.id),
+      [...guides.slice(-4),i<children.length-1]));
+  }
+  roots.sort((a,b) => Number(branches.has(b.id)) - Number(branches.has(a.id)));
+  for (const root of roots) visit(root, 0, false);
+  // Keep even malformed cycles visible once, without reintroducing folded descendants.
+  for (const item of byId.values()) if (!seen.has(item.id)) visit(item, 0, false);
+  return { rows, branches };
+}

@@ -67,7 +67,7 @@ export function TasksToolbar({ model }: { model: ReturnType<typeof useTasksModel
           type="button"
           title="Обновить"
           aria-label="Обновить"
-          onClick={() => fetchBoard(true)}
+          onClick={() => fetchBoard()}
           disabled={refreshing || loading}
         >
           <RefreshCw size={18} className={refreshing ? 'animate-spin' : ''} />

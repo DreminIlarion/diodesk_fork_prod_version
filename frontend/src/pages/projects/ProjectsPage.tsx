@@ -1,15 +1,14 @@
+import { TicketInsights } from '@/entities/ticket/ui/TicketInsights';
 import { Pagination } from '@/shared/ui/Pagination';
 import { canViewTasks } from '@/entities/session/model/taskAccess';
-import { collectPages } from '@/shared/lib/pagination';
+import { useProjectCatalog } from './model/useProjectCatalog';
 import { StatCard } from '@/shared/ui/StatCard';
 import { Archive, CircleCheck, CirclePause, CirclePlay, CircleX, Folders, LayoutGrid, List } from 'lucide-react';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, Loader2, X, Filter, Building2 } from 'lucide-react';
 import { useAuthStore } from '@/entities/session/model/authStore';
-import type { Project } from '@/entities/types';
-import { projectsApi, counterpartiesApi } from '@/entities/api/client';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { type ProjectRole, type ProjectStatus } from './model/types';
 import { RoleDropdown } from './ui/RoleDropdown';
@@ -52,14 +51,9 @@ function ProjectCatalog({ storageKey }: { storageKey: string }) {
   const isCustomerOrAdmin = isCustomer || isCustomerAdmin;
 
   /* ── Состояния ── */
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
   const [search, setSearch] = useState(saved.get('search') ?? '');
   const [debouncedSearch, setDebouncedSearch] = useState(search);
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalItems, setTotalItems] = useState(0);
   const [projectRole, setProjectRole] = useState<ProjectRole>(() =>
     isCustomer ? ROLE_OPTIONS.find(r => r.value === saved.get('role'))?.value ?? 'all' : 'all');
   const [showFilters, setShowFilters] = useState(false);
@@ -79,19 +73,9 @@ function ProjectCatalog({ storageKey }: { storageKey: string }) {
       else localStorage.removeItem(storageKey);
     } catch { /* Фильтрация доступна и без локального хранилища. */ }
   }, [storageKey, search, projectRole, counterpartyFilter, statusFilters]);
-  const [counterparties, setCounterparties] = useState<{ id: string; name: string }[]>([]);
   const [view, setView] = useState<'grid' | 'list'>(() =>
     localStorage.getItem('desk.projects.view') === 'list' ? 'list' : 'grid',
   );
-
-  const [stats, setStats] = useState({
-    total: 0,
-    active: 0,
-    on_hold: 0,
-    archived: 0,
-    completed: 0,
-    cancelled: 0,
-  });
 
   /* ── Производные ── */
   const hasActiveFiltersCount = [
@@ -110,131 +94,16 @@ function ProjectCatalog({ storageKey }: { storageKey: string }) {
 
   /* ── Debounce ── */
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search), 400);
+    if (search === debouncedSearch) return;
+    const timer = setTimeout(() => { setDebouncedSearch(search); setPage(1); }, 400);
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search, debouncedSearch]);
 
-  /* ── Сброс страницы ── */
-  useEffect(() => {
-    setPage(1);
-  }, [projectRole, debouncedSearch, statusFilters, counterpartyFilter]);
-
-  /* ── Загрузка статистики ── */
-  const loadStats = useCallback(async () => {
-    if (isCustomerOrAdmin) return;
-
-    try {
-      const [all, active, onHold, archived, completed, cancelled] = await Promise.all([
-        projectsApi.getAll(1, 1, {}),
-        projectsApi.getAll(1, 1, { statuses: ['active'] }),
-        projectsApi.getAll(1, 1, { statuses: ['on_hold'] }),
-        projectsApi.getAll(1, 1, { statuses: ['archived'] }),
-        projectsApi.getAll(1, 1, { statuses: ['completed'] }),
-        projectsApi.getAll(1, 1, { statuses: ['cancelled'] }),
-      ]);
-
-      setStats({
-        total: all.total_items,
-        active: active.total_items,
-        on_hold: onHold.total_items,
-        archived: archived.total_items,
-        completed: completed.total_items,
-        cancelled: cancelled.total_items,
-      });
-    } catch (e) {
-      console.error('loadStats error:', e);
-    }
-  }, [isCustomerOrAdmin]);
-
-  useEffect(() => {
-    loadStats();
-  }, [loadStats]);
-
-  /* ── Загрузка контрагентов ── */
-  useEffect(() => {
-    if (isCustomerOrAdmin) return;
-
-    let cancelled = false;
-
-    (async () => {
-      try {
-        const all: { id: string; name: string }[] = [];
-        let page = 1;
-        let totalPages = 1;
-
-        do {
-          const res = await counterpartiesApi.getAll(page, 100);
-          all.push(...res.items.map((c: any) => ({ id: c.id, name: c.name })));
-          totalPages = res.total_pages ?? 1;
-          page += 1;
-        } while (page <= totalPages);
-
-        if (!cancelled) setCounterparties(all);
-      } catch {
-        if (!cancelled) setCounterparties([]);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [isCustomerOrAdmin]);
-
-  /* ── Загрузка проектов ── */
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    let stale = false;
-    async function loadProjects() {
-      setLoading(true);
-      setFailed(false);
-      try {
-        const filters = {
-          counterparty_id: counterpartyFilter || undefined,
-          statuses: statusFilters.length ? statusFilters : undefined,
-          q: debouncedSearch || undefined,
-        };
-
-        if (isCustomerOrAdmin && (filters.q || filters.statuses || projectRole === 'member')) {
-          const { items } = await collectPages((page, size) => projectsApi.getMyProjects(projectRole, page, size));
-          if (stale) return;
-          const query = filters.q?.trim().toLowerCase();
-          const matches = items.filter(project =>
-            (projectRole !== 'member' || project.owner_id !== (account?.id ?? account?.user_id)) &&
-            (!filters.statuses || filters.statuses.includes(project.status)) &&
-            (!query || [project.name, project.key].some(value => value?.toLowerCase().includes(query)))
-          );
-          setProjects(matches.slice((page - 1) * 20, page * 20));
-          setTotalPages(Math.max(1, Math.ceil(matches.length / 20)));
-          setTotalItems(matches.length);
-          return;
-        }
-        const response = isCustomerOrAdmin
-          ? await projectsApi.getMyProjects(projectRole, page, 20)
-          : await projectsApi.getAll(page, 20, filters);
-
-        if (stale) return;
-        setProjects(response.items || []);
-        setTotalPages(response.total_pages || 1);
-        setTotalItems(response.total_items || 0);
-      } catch (e) {
-        if (!stale) setFailed(true);
-      } finally {
-        if (!stale) setLoading(false);
-      }
-    }
-    void loadProjects();
-    return () => {
-      stale = true;
-    };
-  }, [
-    page,
-    projectRole,
-    isCustomerOrAdmin,
-    statusFilters,
-    counterpartyFilter,
-    debouncedSearch,
-    retry,
-  ]);
+  const { projects, totalPages, totalItems, loading, failed, refetch, stats, counterparties } =
+    useProjectCatalog({
+      page, projectRole, statusFilters, counterpartyFilter, search: debouncedSearch,
+      customer: isCustomerOrAdmin, accountId: account?.id ?? account?.user_id,
+    });
 
   const resetFilters = () => {
     setSearch('');
@@ -251,15 +120,16 @@ function ProjectCatalog({ storageKey }: { storageKey: string }) {
         subtitle={<span aria-live="polite">{loading || isSearching ? 'Загрузка…' : failed ? 'Ошибка загрузки' : hasFilters ? 'Результаты поиска и фильтрации' : 'Проекты и ход выполнения задач'}</span>}>
         {canCreateProject && <ActionButton onClick={() => navigate('/projects/new', { state: { projectOrigin: 'projects' } })}><Plus size={18}/>Создать проект</ActionButton>}
       </SectionHeader>
+      <TicketInsights projects title="Заявки по проектам"/>
 
       {!isCustomerOrAdmin && (
         <div className="section-stats project-stats" role="group" aria-label="Статус проекта">
-          <StatCard label="Все проекты" value={stats.total} icon={Folders}
-            active={!statusFilters.length} onClick={() => setStatusFilters([])} />
+          <StatCard label="Все проекты" value={stats?.total ?? '—'} icon={Folders}
+            active={!statusFilters.length} onClick={() => { setStatusFilters([]); setPage(1); }} />
           {STATUS_OPTIONS.map(({ value, label }) => (
-            <StatCard key={value} label={label} value={stats[value]} icon={statusIcons[value]}
+            <StatCard key={value} label={label} value={stats?.[value] ?? '—'} icon={statusIcons[value]}
               active={statusFilters.includes(value)}
-              onClick={() => setStatusFilters(statusFilters.includes(value) ? [] : [value])} />
+              onClick={() => { setStatusFilters(statusFilters.includes(value) ? [] : [value]); setPage(1); }} />
           ))}
         </div>
       )}
@@ -456,7 +326,7 @@ function ProjectCatalog({ storageKey }: { storageKey: string }) {
                   label={opt?.label || s}
                   icon={<Filter size={14} />}
                   colorClass="bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--accent)]/15"
-                  onRemove={() => setStatusFilters((prev) => prev.filter((x) => x !== s))}
+                  onRemove={() => { setStatusFilters((prev) => prev.filter((x) => x !== s)); setPage(1); }}
                 />
               );
             })}
@@ -465,7 +335,7 @@ function ProjectCatalog({ storageKey }: { storageKey: string }) {
               <FilterTag
                 label={counterparties.find((c) => c.id === counterpartyFilter)?.name || 'Контрагент'}
                 icon={<Building2 size={14} />}
-                onRemove={() => setCounterpartyFilter('')}
+                onRemove={() => { setCounterpartyFilter(''); setPage(1); }}
               />
             )}
 
@@ -481,7 +351,7 @@ function ProjectCatalog({ storageKey }: { storageKey: string }) {
       {failed ? (
         <div role="alert" className="py-12 text-center">
           Не удалось загрузить проекты.
-          <button onClick={() => setRetry((n) => n + 1)} className="ml-2 underline">
+          <button onClick={() => void refetch()} className="ml-2 underline">
             Повторить
           </button>
         </div>

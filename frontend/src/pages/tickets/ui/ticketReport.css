@@ -1,0 +1,53 @@
+.tr-report {
+  --tr-green:#249c78;--tr-blue:#718dd9;--tr-orange:#d78a3f;--tr-grey:#969eab;
+  --tr-line:1px solid var(--border-color);container-type:inline-size;color:var(--text-primary);font-size:15px;
+}
+.tr-switch,.tr-switch button,.tr-controls,.tr-controls>div,.tr-legend,.tr-report header {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tr-switch,.tr-controls>div,.tr-controls select {width:fit-content;max-width:100%;border:1px solid var(--border-color);border-radius:12px;padding:4px;background:var(--bg-card);font-size:14px}
+.tr-switch button,.tr-report button {padding:8px;border-radius:8px;cursor:pointer;transition:background .16s}
+.tr-switch button {padding-inline:14px}
+.tr-report button:disabled {cursor:default}
+.tr-switch button:hover,.tr-report button:enabled:hover,.tr-line:hover {background:var(--hover-2)}
+.tr-switch button[aria-pressed=true],.tr-controls button[aria-pressed=true] {background:var(--text-primary);color:var(--bg-card)}
+.tr-controls {gap:12px;margin-bottom:16px}
+.tr-controls select {padding:11px;max-width:min(100%,290px);color:inherit}
+.tr-controls .date-trigger {width:auto}
+.tr-grid {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(325px,1fr);gap:14px}
+.tr-grid article,.tr-report dialog {border-radius:16px;background:var(--bg-card);border:var(--tr-line);padding:18px;min-width:0}
+.tr-grid article {container-type:inline-size}
+.tr-report h3 {font-size:17px;font-weight:650;margin:0 6px 10px}
+.tr-report p,.tr-report small {font-size:13px;color:var(--text-secondary)}
+.tr-report p {margin:8px 6px}
+.tr-report .tr-ring {display:block;margin:12px auto;width:138px;height:138px;border-radius:50%;padding:16px}
+.tr-ring span {display:grid;place-content:center;background:var(--bg-card);border-radius:50%;height:100%;font-size:13px}
+.tr-ring b {font-size:26px}
+.tr-legend {width:100%;font-size:14px}
+.tr-legend i {width:10px;height:10px;border-radius:50%}
+.tr-legend b {margin-left:auto}
+.tr-plot {display:flex;height:182px;margin:18px 0 34px;background:repeating-linear-gradient(to top,var(--border-color) 0 1px,transparent 1px 25%)}
+.tr-plot button {position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;flex:1;min-width:0;padding:0 3px}
+.tr-plot span {display:flex;flex-direction:column;width:min(78%,48px);border-radius:5px 5px 0 0;overflow:hidden;transition:height .25s}
+.tr-plot small {position:absolute;top:104%;font-size:12px}
+.tr-plot b {font-size:13px;padding-bottom:4px}
+.tr-bar {display:grid;grid-template-columns:1fr auto;gap:6px;width:100%;text-align:left;overflow-wrap:anywhere}
+.tr-bar b {font-size:14px}
+.tr-bar span {grid-column:1/-1;background:var(--hover-2)}
+.tr-bar span,.tr-bar i {display:block;height:8px;border-radius:8px}
+.tr-bar i {background:var(--tr-blue)}
+.tr-wide {grid-column:1/-1}
+.tr-line {display:grid;align-items:center;grid-template-columns:1fr auto 16px;gap:8px;padding:12px 6px;border-top:var(--tr-line);overflow-wrap:anywhere}
+.tr-line small {display:block}
+.tr-report dialog {margin:auto;width:min(620px,94vw);max-height:76dvh;padding:0;color:inherit}
+.tr-report dialog>div {padding:0 14px}
+.tr-report dialog::backdrop {background:#12141c88}
+.tr-report header {position:sticky;top:0;background:var(--bg-card);padding:10px 0;justify-content:space-between}
+.tr-report header h3 {margin-bottom:0}
+@container(max-width:850px) {.tr-grid {grid-template-columns:1fr}}
+@container(max-width:540px) {
+  .tr-plot button:nth-child(even) small {display:none}
+  .tr-plot small {font-size:10px}
+  .tr-grid article {padding:12px}
+  .tr-controls button {font-size:13px;padding:7px 5px}
+  .tr-controls>div {gap:2px}
+  .tr-bar {font-size:14px}
+}

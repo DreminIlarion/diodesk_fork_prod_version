@@ -1,3 +1,5 @@
+import { hashKey, useMutation, useQueryClient } from '@tanstack/react-query';
+import { moveCard, type BoardData, type BoardMove } from './boardCache';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { useRef, useState } from 'react';
 import { tasksApi } from '@/entities/api/client';
@@ -17,16 +19,48 @@ export type MoveIntent = {
 export type MoveFields = { assignee: string; reviewer: string; hours: number | null };
 
 export function useTaskTransitions({
-  cols, showUndoMove, highlightMovedTask, toast, fetchBoard, revealTask,
+  cols, showUndoMove, highlightMovedTask, toast, boardKey, revealTask,
   visibleStatuses, lastMove, setLastMove, pauseUndoTimer, resumeUndoTimer,
 }: ReturnType<typeof useTaskBoardState> & ReturnType<typeof useTaskQueries>) {
   const [intent, setIntent] = useState<MoveIntent | null>(null);
   const [step, setStep] = useState<TaskStatus | null>(null);
   const [undoingMove, setUndoingMove] = useState(false);
   const busy = useRef(false);
+  const client = useQueryClient();
+  const boards = { queryKey: ['tasks', 'board'] };
+  const move = useMutation({
+    mutationKey: ['tasks', 'move'],
+    mutationFn: (change: BoardMove) => change.run(),
+    onMutate: change => client.cancelQueries({ queryKey: change.boardKey }),
+    onSuccess: async (updated, change) => {
+      const data = client.getQueryData<BoardData>(change.boardKey);
+      const first = data?.pages[0];
+      const destination = first?.columns.find(c => c.status === updated.status);
+      // Only patch a complete page when the task still belongs to the same selection.
+      const local = data && first && data.pages.length === 1 && destination &&
+        destination.tasks.total_items < destination.tasks.size &&
+        first.columns.every(c => !c.tasks.has_next) &&
+        first.columns.some(c => c.tasks.items.some(t => t.id === updated.id)) &&
+        updated.assignee_id === change.task.assignee_id && updated.status === change.to &&
+        updated.priority === change.task.priority &&
+        (updated.project_id ?? null) === (change.task.project_id ?? null) &&
+        (updated.ticket_id ?? null) === (change.task.ticket_id ?? null) &&
+        (updated.stage_id ?? null) === (change.task.stage_id ?? null) &&
+        !boardKey[3].overdue_only;
+      if (local) {
+        client.setQueryData(change.boardKey, {
+          ...data, pages: [{ ...first, columns: moveCard(first.columns, { ...change.task, ...updated }, updated.status) }],
+        });
+      }
+      await client.invalidateQueries({
+        ...boards, predicate: q => !local || q.queryHash !== hashKey(change.boardKey),
+      });
+    },
+    onError: () => client.invalidateQueries(boards),
+  });
 
   function moveTo(id: string, from: TaskStatus, to: TaskStatus) {
-    if (busy.current || intent) return;
+    if (busy.current || intent || client.isMutating({ mutationKey: ['tasks', 'move'] })) return;
     const task = cols.find(c => c.status === from)?.tasks.items.find(t => t.id === id);
     if (task && from === 'to_review' && ['done','to_fix','to_test'].includes(to) &&
         task.reviewer_id !== useAuthStore.getState().user?.id) {
@@ -46,31 +80,39 @@ export function useTaskTransitions({
     setStep(steps[0]);
     setLastMove(null);
     try {
-      const current = await tasksApi.getById(id);
-      if (current.status !== task.status || current.assignee_id !== task.assignee_id) {
-        throw new Error('Статус или исполнитель изменился. Проверьте задачу на доске.');
-      }
-      if (current.status !== 'cancelled' && !current.assignee_id && needsAssignee(task.status, steps)) {
-        if (!assignee) throw new Error('Нужен исполнитель');
-        await tasksApi.assign(id, { assignee_id: assignee });
-      }
-      for (const target of steps) {
-        setStep(target);
-        if (target === 'to_review') {
-          await tasksApi.requestReview(id, { reviewer_id: reviewer });
-        } else {
-          if (target === 'done' && hours !== null) await tasksApi.update(id, { actual_hours: hours });
-          if (current.status==='to_review' && target===steps[0] &&
-              (target==='done' || target==='to_fix' || target==='to_test')) {
-            await tasksApi.review(id,{decision:target});
-          } else {
-            await tasksApi.changeStatus(id, target);
+      if (steps.length === 1) setIntent(null);
+      await move.mutateAsync({
+        task, to, boardKey,
+        run: async () => {
+          const current = await tasksApi.getById(id);
+          let updated = current;
+          if (current.status !== task.status || current.assignee_id !== task.assignee_id) {
+            throw new Error('Статус или исполнитель изменился. Проверьте задачу на доске.');
           }
-          if (task.status === 'cancelled' && target === 'todo' && steps.includes('in_progress')) {
-            await tasksApi.assign(id, { assignee_id: assignee });
+          if (current.status !== 'cancelled' && !current.assignee_id && needsAssignee(task.status, steps)) {
+            if (!assignee) throw new Error('Нужен исполнитель');
+            updated = await tasksApi.assign(id, { assignee_id: assignee });
           }
-        }
-      }
+          for (const target of steps) {
+            setStep(target);
+            if (target === 'to_review') {
+              updated = await tasksApi.requestReview(id, { reviewer_id: reviewer });
+            } else {
+              if (target === 'done' && hours !== null) await tasksApi.update(id, { actual_hours: hours });
+              if (current.status==='to_review' && target===steps[0] &&
+                  (target==='done' || target==='to_fix' || target==='to_test')) {
+                updated = await tasksApi.review(id,{decision:target});
+              } else {
+                updated = await tasksApi.changeStatus(id, target);
+              }
+              if (task.status === 'cancelled' && target === 'todo' && steps.includes('in_progress')) {
+                updated = await tasksApi.assign(id, { assignee_id: assignee });
+              }
+            }
+          }
+          return updated;
+        },
+      });
       if (undo) toast({ title: 'Статус возвращён', description: task.number + ' · ' + ST_LABEL[to] });
       else showUndoMove({ taskId:id, number:task.number, title:task.title, from:task.status, to });
       highlightMovedTask(id);
@@ -85,12 +127,8 @@ export function useTaskTransitions({
     } finally {
       setStep(null);
       setIntent(null);
-      try {
-        await fetchBoard(true);
-        revealTask(id);
-      } finally {
-        busy.current = false;
-      }
+      busy.current = false;
+      revealTask(id);
     }
   }
 
@@ -101,28 +139,42 @@ export function useTaskTransitions({
     pauseUndoTimer();
     setUndoingMove(true);
     try {
-      const task = await tasksApi.getById(taskId);
-      if (task.status !== to) {
-        setLastMove(null);
-        throw new Error('Статус уже изменился. Проверьте задачу на доске.');
-      }
       const steps = returnRoute(to, from);
       if (!steps) throw new Error('Прямой возврат недоступен. Откройте задачу для выбора статуса.');
+      const task = cols.find(c => c.status === to)?.tasks.items.find(t => t.id === taskId)
+        ?? await tasksApi.getById(taskId);
+      const checkStatus = (actual: TaskStatus) => {
+        if (actual !== to) {
+          setLastMove(null);
+          throw new Error('Статус уже изменился. Проверьте задачу на доске.');
+        }
+      };
+      if (task.status !== to) {
+        void client.invalidateQueries(boards);
+        checkStatus(task.status);
+      }
       if (steps.length > 1 || from === 'to_review' || from === 'done' ||
           (!task.assignee_id && needsAssignee(to, steps)) || from === 'cancelled' || from === 'backlog') {
+        // submitMove checks server state after confirmation.
         setIntent({task, steps, undo:true});
         return;
       }
-      await tasksApi.changeStatus(taskId, from);
+      await move.mutateAsync({
+        task, to: from, boardKey,
+        run: async () => {
+          const current = await tasksApi.getById(taskId);
+          checkStatus(current.status);
+          if (current.assignee_id !== task.assignee_id) throw new Error('Исполнитель уже изменился.');
+          return tasksApi.changeStatus(taskId, from);
+        },
+      });
       setLastMove(null);
       toast({title:'Статус возвращён', description:task.number + ' · ' + ST_LABEL[from]});
       highlightMovedTask(taskId);
-      await fetchBoard(true);
       revealTask(taskId);
     } catch (error) {
       toast({title:'Не удалось вернуть статус', description:apiErr(error), variant:'destructive'});
       resumeUndoTimer();
-      await fetchBoard(true);
     } finally {
       busy.current = false;
       setUndoingMove(false);

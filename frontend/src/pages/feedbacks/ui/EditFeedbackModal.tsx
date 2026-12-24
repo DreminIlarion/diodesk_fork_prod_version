@@ -1,3 +1,4 @@
+import { displayText } from '@/shared/lib/displayText';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
@@ -117,7 +118,7 @@ export function EditFeedbackModal({
 
             <textarea
               value={comment}
-              onChange={(event) => setComment(event.target.value)}
+              onChange={(event) => setComment(displayText(event.target.value))}
               rows={3}
               className={`${INPUT_CLS} resize-none`}
             />

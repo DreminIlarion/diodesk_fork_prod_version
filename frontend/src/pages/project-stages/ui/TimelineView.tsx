@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useEntryState } from '@/shared/hooks/useEntryState';
 import { STATUS } from '../model/config';
 import { Download, CalendarDays } from 'lucide-react';
@@ -25,6 +25,7 @@ export function TimelineView({ stages, users, projectId, onOpen }: {
   const [scale, setScale] = useEntryState<Scale>('phase-scale','fit');
   const [lateOnly, setLateOnly] = useEntryState('phase-late',false);
   const scroll = useRef<HTMLDivElement>(null);
+  const [periods,setPeriods] = useState<boolean | null>(null);
   const today = day(new Date());
   const rows = sortStages([...stages]).flatMap(stage=>{
     const from = parseDate(stage.planned_start);
@@ -52,10 +53,11 @@ export function TimelineView({ stages, users, projectId, onOpen }: {
   if (!rows.length) return <><EmptyState icon={CalendarDays} title="Нет этапов с датами"
     description="Укажите начало и окончание этапа, чтобы увидеть его на графике."/>{missingLinks}</>;
   const late = rows.filter(r=>r.overdue);
-  const limited = lateOnly && late.length>0;
+  const datesOnly = periods ?? (late.length===rows.length && rows.every(r=>!r.actual));
+  const limited = !datesOnly && lateOnly && late.length>0;
   const visible = limited ? late : rows;
   const first = Math.min(...rows.map(r=>Math.min(r.a,r.actual?.a ?? r.a)));
-  const last = Math.max(...rows.map(r=>Math.max(r.b,r.actual?.b ?? r.b,r.overdue ? today : r.b)));
+  const last = Math.max(...rows.map(r=>Math.max(r.b,r.actual?.b ?? r.b,r.overdue && !datesOnly ? today : r.b)));
   const days = last-first+1;
   const includesToday = today>=first && today<=last;
   function showToday() {
@@ -83,8 +85,9 @@ export function TimelineView({ stages, users, projectId, onOpen }: {
     <div className="st-between chart-summary">
       <strong>{dateAt(first).toLocaleDateString('ru',{timeZone:'UTC'})} — {dateAt(last).toLocaleDateString('ru',{timeZone:'UTC'})}</strong>
       <div className="st-buttons">
-        <button aria-pressed={!limited} onClick={()=>setLateOnly(false)}>Все · {rows.length}</button>
-        <button disabled={!late.length} aria-pressed={limited} onClick={()=>setLateOnly(!limited)}>Просрочены · {late.length}</button>
+        <button aria-pressed={datesOnly} onClick={()=>setPeriods(true)}>Периоды</button>
+        <button aria-pressed={!datesOnly && !limited} onClick={()=>{setPeriods(false);setLateOnly(false);}}>Все · {rows.length}</button>
+        <button disabled={!late.length} aria-pressed={limited} onClick={()=>{setPeriods(false);setLateOnly(!limited);}}>Просрочены · {late.length}</button>
       </div>
     </div>
     <div className="st-between">
@@ -97,7 +100,7 @@ export function TimelineView({ stages, users, projectId, onOpen }: {
     </div>
     <div className="chart-key">
       <span>План</span><span>Фактический период</span><span>После срока</span>
-      {visible.some(r=>r.overdue && !r.actual) && <small className="chart-unstarted">┄ Просрочен без даты начала</small>}
+      {!datesOnly && visible.some(r=>r.overdue && !r.actual) && <small className="chart-unstarted">┄ Просрочен без даты начала</small>}
       {includesToday && <small>┊ Сегодня · {label(today)}</small>}
     </div>
     <div className="chart-scroll" ref={scroll} key={scale}>
@@ -109,11 +112,11 @@ export function TimelineView({ stages, users, projectId, onOpen }: {
           const dates = formatShort(s.planned_start)+' — '+formatShort(s.planned_end);
           const title = s.name+' · '+STATUS[s.status].label+' · '+note+' · План '+dates+(actual ? ' · Факт '+label(actual.a)+' — '+label(actual.b) : '');
           return <button key={s.id} className="chart-row" title={title} aria-label={title} onClick={()=>onOpen(s)}>
-            <b>{s.execution_order}. {s.name}<small>{dates}</small><small data-late={overdue}>{note}</small></b>
+            <b>{s.execution_order}. {s.name}<small>{dates}</small><small data-late={!datesOnly && overdue}>{datesOnly ? STATUS[s.status].label : note}</small></b>
             <div className="chart-track">
               {ticks.map(n=><i key={n} style={{left:position(n)}}/>)}
               <span style={span(a,b)}/>
-              {overdue && !actual && <em style={span(b+1,today)}/>}
+              {!datesOnly && overdue && !actual && <em style={span(b+1,today)}/>}
               {actual && actual.a<=b && <span className="chart-actual" style={span(actual.a,Math.min(actual.b,b))}/>}
               {actual && actual.b>b && <span className="chart-late" style={span(Math.max(actual.a,b+1),actual.b)}/>}
               {includesToday && <i title="Сегодня" className="chart-today" style={{left:position(today+.5)}}/>}

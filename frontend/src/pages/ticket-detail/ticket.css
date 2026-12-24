@@ -168,7 +168,7 @@
 @container ticket (max-width:660px) {
   .td-page[data-tab=chat] .td-title { flex-wrap:wrap; gap:4px; }
   .td-page[data-tab=chat] .td-title > div:first-child { flex-basis:100%; }
-  .td-page[data-tab=chat] .td-title > div:first-child { flex:1; }
+
   .td-page[data-tab=chat] .td-title .flex-wrap { gap:5px; }
   .td-page[data-tab=chat] .td-code { font-size:14px; }
   .td-page[data-tab=chat] .ticket-badge[data-kind=status] { font-size:12px; }
@@ -187,4 +187,18 @@
 .td-main .td-title > div:first-child { flex:1 1 360px; }
 @container ticket (max-width:660px) {
   .td-title .td-actions { width:100%; justify-content:flex-start; }
+}
+
+.td-main .td-title > div:first-child {min-width:0;max-width:100%}
+.td-title .td-actions {max-width:100%;min-width:0}
+.td-title .td-actions > * {max-width:100%}
+.td-title h1,.td-code {white-space:normal;overflow-wrap:anywhere;unicode-bidi:isolate;overflow:hidden}
+.td-title .td-code {min-width:0}
+.td-title .td-dates > div {flex-wrap:wrap}
+@container ticket (max-width:720px) {
+  .td-main .td-title,.td-page[data-tab=chat] .td-main .td-title {display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+  .td-main .td-title > div:first-child {display:grid;grid-template-columns:auto minmax(0,1fr);width:100%;gap:6px}
+  .td-main .td-title .td-actions {width:100%;margin:0;justify-content:flex-start;gap:6px}
+  .td-main .td-title .td-actions button {max-width:100%;white-space:normal;overflow-wrap:anywhere}
+  .td-title .td-code {font-size:14px}
 }

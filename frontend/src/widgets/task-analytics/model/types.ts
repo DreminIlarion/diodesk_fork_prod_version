@@ -1,4 +1,4 @@
-import type { TaskKanbanContext, TaskKanbanItem, TaskPriority } from '@/entities/types';
+import type { SimpleUser, CounterpartyCustomer, TaskKanbanItem } from '@/entities/types';
 
 export type AnalyticsTask = TaskKanbanItem & {
   description?: string | null;
@@ -21,9 +21,12 @@ export type AnalyticsTask = TaskKanbanItem & {
 };
 
 export interface TaskAnalyticsProps {
-  context: TaskKanbanContext;
-  priorities?: TaskPriority[];
-  overdueOnly?: boolean;
+  users: Map<string, SimpleUser | CounterpartyCustomer>;
+  tasks: AnalyticsTask[];
+  loading: boolean;
+  refreshing: boolean;
+  error: string | null;
+  load: () => void;
   onTaskOpen?: (
     task: AnalyticsTask,
   ) => void;

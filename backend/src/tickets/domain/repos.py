@@ -20,6 +20,8 @@ class TicketRepository(Repository[Ticket]):
         query: QueryDTO | None = None,
     ) -> Page[Ticket]: ...
 
+    async def delete_permanently(self, ticket_id: UUID, number: str, actor_id: UUID) -> None: ...
+
     async def get_total(
         self, project_id: UUID | None = None, counterparty_id: UUID | None = None
     ) -> int:

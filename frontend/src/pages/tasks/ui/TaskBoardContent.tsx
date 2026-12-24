@@ -8,7 +8,7 @@ import { TaskConnections } from './TaskConnections';
 
 export function TaskBoardContent({ model }: { model: ReturnType<typeof useTasksModel> }) {
   const {
-    viewMode, mode, selP, selA, selT, ctx, fp, fo, loading, disp, umap, cols,
+    viewMode, mode, selP, selA, selT, loading, disp, umap, cols,
     boardScrollRef, handleBoardScroll, boardInnerRef, dragO, drag, highlightTaskId,
     moreCol, onDS, onDE, onDO, onDL, onDrop, createTask, more, openTask, surface
   } = model;
@@ -32,9 +32,12 @@ export function TaskBoardContent({ model }: { model: ReturnType<typeof useTasksM
           </div>
         ) : (
           <TaskAnalytics
-            context={ctx()}
-            priorities={fp}
-            overdueOnly={fo}
+            users={umap}
+            tasks={disp.flatMap(column=>column.tasks.items)}
+            loading={model.analyticsLoading}
+            refreshing={model.refreshing}
+            error={model.boardError}
+            load={model.fetchBoard}
             onTaskOpen={openTask}
           />
         )

@@ -1,4 +1,4 @@
-import { type TaskViewItem, type TaskViewColumn, type TaskTag } from '../model/types';
+import { type TaskViewItem, type TaskTag } from '../model/types';
 
 /* ───────────────── helpers ───────────────── */
 export const ini = (n?: string | null) =>
@@ -125,9 +125,6 @@ export const apiErr = (e: any) =>
   e?.response?.data?.error?.message ??
   e?.response?.data?.detail?.[0]?.msg ??
   e?.message ?? 'Неизвестная ошибка';
-
-const snapCols = (c: TaskViewColumn[]) =>
-  c.map((x) => ({ ...x, tasks: { ...x.tasks, items: [...x.tasks.items] } }));
 
 export const getTaskTags = (t: TaskViewItem): TaskTag[] => t.tags ?? t.tag ?? [];
 

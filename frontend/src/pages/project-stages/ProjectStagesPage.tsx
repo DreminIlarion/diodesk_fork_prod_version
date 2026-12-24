@@ -1,3 +1,4 @@
+import { ProjectReport } from '@/widgets/project-report/ProjectReport';
 import { useLayoutEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -23,7 +24,7 @@ import './stages.css';
    ═══════════════════════════════════════════════════════════════ */
 export default function ProjectStagesPage() {
   const { state } = useLocation();
-  const originLabel = state?.fromTicket ? 'К заявке' : state?.fromTask ? 'К задаче' : state?.fromProject && !state?.stagesOrigin ? 'К проекту' : null;
+  const originLabel = state?.fromTaskBoard ? 'К задачам' : state?.fromTicket ? 'К заявке' : state?.fromTask ? 'К задаче' : state?.fromProject && !state?.stagesOrigin ? 'К проекту' : null;
   const {
     loading, projectId, project, navigate, screen, view, goCreate, setView, stages,
     users, goDetail, moveStage, selectedStage, editing, busy, updateStage, setEditing,
@@ -125,7 +126,10 @@ export default function ProjectStagesPage() {
             )}
 
             {view === 'analytics' && (
-              <AnalyticsView stages={stages} users={users} onOpen={goDetail} />
+              <>
+                <ProjectReport projectId={projectId} stages={stages}/>
+                <AnalyticsView stages={stages} users={users} onOpen={goDetail} />
+              </>
             )}
           </motion.div>
         )}

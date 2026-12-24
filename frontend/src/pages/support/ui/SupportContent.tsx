@@ -1,3 +1,4 @@
+import { displayText } from '@/shared/lib/displayText';
 import { useState } from 'react';
 import { Loader2, Paperclip, Send, X, FileText, UserRound } from 'lucide-react';
 import { ActionButton } from '@/shared/ui/ActionButton';
@@ -29,7 +30,7 @@ export function SupportContent({model:m}:{model:ReturnType<typeof useSupportMode
         onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))setDrag(false)}}
         onDrop={e=>{e.preventDefault();setDrag(false);if(!m.submitting)m.addFiles(Array.from(e.dataTransfer.files))}}>
         <textarea id="support-message" placeholder={example} rows={5} required
-          value={m.description} onChange={e=>m.setDescription(e.target.value)}
+          value={m.description} onChange={e=>m.setDescription(displayText(e.target.value))}
           onPaste={e=>{if(e.clipboardData.files.length){e.preventDefault();m.addFiles(Array.from(e.clipboardData.files))}}}/>
         {m.files.map((file,i)=><div className="help-file" key={i}>
           <FileText size={16}/><span>{file.name}</span><small>{formatFileSize(file.size)}</small>

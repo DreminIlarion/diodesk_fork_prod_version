@@ -9,7 +9,6 @@ export const getWLStatusMeta = (s: string) => WORKLOG_STATUSES.find(x => x.value
 // ═══════════════════════════════════════════════════════════════════════════
 // УТИЛИТЫ
 // ═══════════════════════════════════════════════════════════════════════════
-const fmtDate = (d: string) => new Date(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 
 const fmtShort = (d: string) => new Date(d).toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
 

@@ -1,3 +1,4 @@
+import { TicketProcess } from './TicketProcess';
 import { TicketFeedback } from './TicketFeedback';
 import { Fragment, type CSSProperties } from "react";
 import { FileText, History, Loader2, Download, ChevronDown, ChevronUp, Tag,
@@ -131,6 +132,7 @@ export function TicketTabs({ model }: { model: ReturnType<typeof useTicketDetail
                   })}
                 </div>
             </div>}
+            <TicketProcess ticket={ticket} history={sortedHistory} onHistory={()=>setActiveTab('history')}/>
             <button className="td-discuss" onClick={() => setActiveTab('chat')}>
               <MessageCircle size={18}/>Перейти к обсуждению
             </button>

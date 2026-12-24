@@ -1,3 +1,4 @@
+import { singleLine } from '@/shared/lib/displayText';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import type { useContactsTabModel } from '../model/useContactsTabModel';
 import { PhoneInput } from './PhoneInput';
@@ -8,7 +9,7 @@ export function ContactsList({ model }: { model: ReturnType<typeof useContactsTa
   const field=(key:keyof typeof form,label:string,example='')=>
     <label className="work-label">{label}
       <input className="work-input" value={form[key]} type={key==='email'?'email':'text'}
-        placeholder={example} onChange={e=>set(key)(key==='extension'?e.target.value.replace(/\D/g,''):e.target.value)}/>
+        placeholder={example} onChange={e=>set(key)(key==='extension'?e.target.value.replace(/\D/g,''):key==='email'?e.target.value:singleLine(e.target.value))}/>
     </label>;
   return <form className="work-panel work-stack mb-6" onSubmit={e=>{e.preventDefault();void handleSave()}}>
     <div className="work-row">

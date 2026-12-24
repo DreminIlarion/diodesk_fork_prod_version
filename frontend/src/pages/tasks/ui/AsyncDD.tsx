@@ -1,3 +1,5 @@
+import { taskOptionGroups } from '../lib/taskOptionGroups';
+import { useTaskPages } from '@/entities/task/useTaskPages';
 import { handleOptionKey } from '../lib/optionKeys';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import React from 'react';
@@ -6,13 +8,30 @@ import { Search, Loader2, X, Check, ChevronDown } from 'lucide-react';
 import { type DDOpt } from '../model/types';
 import { useDDPos } from '../lib/dropdownPosition';
 
-export function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabled, wide }: {
+export function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabled, wide, countBy, selectedLabel }: {
+  selectedLabel?: string;
+  countBy?: "project_id" | "assignee_id" | "ticket_id";
   value: string; onChange: (v: string) => void;
   loadFn: (q: string, p: number) => Promise<{ items: DDOpt[]; hasNext: boolean }>;
   placeholder?: string; icon?: React.ComponentType<{ className?: string }>;
   disabled?: boolean; wide?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const board = useTaskPages({type:'internal'},{size:100},open && !!countBy,true);
+  const counts = React.useMemo(()=>{
+    if (!countBy || !open || !board.data || board.hasNextPage || board.isError) return null;
+    const result = new Map<string,number>();
+    const seen = new Set<string>();
+    for (const page of board.data.pages) for (const column of page.columns) {
+      for (const task of column.tasks.items) {
+        const id = task[countBy];
+        if (!id || seen.has(task.id)) continue;
+        seen.add(task.id);
+        result.set(id,(result.get(id)??0)+1);
+      }
+    }
+    return result;
+  },[countBy,open,board.data,board.hasNextPage,board.isError]);
   const [q, setQ] = useState('');
   const [opts, setOpts] = useState<DDOpt[]>([]);
   const [ld, setLd] = useState(false);
@@ -44,7 +63,7 @@ export function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabl
       const r = await loadFn(search, page);
       if (id !== requestId.current) return;
       setOpts(prev => append ? [...prev, ...r.items] : r.items);
-      setMore(r.hasNext);
+      setMore(r.hasNext && r.items.length > 0);
       setPg(page);
     } catch {
       if (id === requestId.current) setFailed(true);
@@ -68,6 +87,7 @@ export function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabl
     if (!open) return;
     setLd(true);
     setFailed(false);
+    setLdMore(false);
     setOpts([]);
     setMore(false);
     const timer = setTimeout(() => void doLoad(q, 1), q ? 300 : 0);
@@ -77,11 +97,24 @@ export function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabl
     };
   }, [q, open, doLoad]);
 
+  const {ordered,split} = React.useMemo(()=>taskOptionGroups(opts,counts),[opts,counts]);
+  // Another page may still contain linked options. Keep empty ones below them.
+  const collecting = !!counts && more && split < counts.size && !failed;
+  useEffect(()=>{
+    if (open && collecting && !ld && !ldMore) void doLoad(q,pg+1,true);
+  },[open,collecting,ld,ldMore,doLoad,q,pg]);
+  const pendingCounts = countBy && !counts && !board.isError;
+  const visible = collecting ? ordered.slice(0,split) : ordered;
+
   const selected = useRef<DDOpt | undefined>(undefined);
   useEffect(() => {
     if (!value) {
       selected.current = undefined;
       setSelLbl('');
+      return;
+    }
+    if (selectedLabel !== undefined) {
+      setSelLbl(selectedLabel || '…');
       return;
     }
     const match = opts.find(option => option.value === value);
@@ -97,7 +130,7 @@ export function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabl
       setSelLbl(selected.current?.label ?? '…');
     }).catch(() => { if (!cancelled) setSelLbl('…'); });
     return () => { cancelled = true; };
-  }, [value, opts, loadFn]);
+  }, [value, opts, loadFn, selectedLabel]);
 
   const dd = open
     ? createPortal(
@@ -124,7 +157,9 @@ export function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabl
             Ошибка загрузки · Повторить
           </button>}
           {!failed && !ld && opts.length === 0 && <div className="px-3 py-4 text-center text-sm text-[var(--text-primary)]/40">{q ? 'Не найдено' : 'Нет данных'}</div>}
-          {!ld && opts.map((o) => (
+          {!ld && !pendingCounts && visible.map((o,index) => (
+            <React.Fragment key={o.value}>
+            {split>0 && index===split && <div className="mt-1 border-t border-[var(--border-color)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)]">Без задач</div>}
             <div data-selected={o.value === value} key={o.value} role="button" tabIndex={0} onClick={() => { selected.current = o; onChange(o.value); setSelLbl(o.label); setOpen(false); }}
               className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm cursor-pointer ${o.value === value
                 ? 'bg-[var(--accent)]/10 text-[var(--accent)] font-medium'
@@ -145,12 +180,19 @@ export function AsyncDD({ value, onChange, loadFn, placeholder, icon: LI, disabl
                     </span>
                   )}
                 </div>
-                {o.sublabel && <span className="block text-xs text-[var(--text-primary)]/40 truncate mt-0.5">{o.sublabel}</span>}
+                <span className="block text-xs text-[var(--text-secondary)] truncate mt-0.5">
+                  {o.sublabel}
+                  {countBy && <strong title="Все доступные задачи без фильтров">
+                    {o.sublabel && ' · '}{counts ? (counts.has(o.value) ? 'Задач: '+counts.get(o.value) : 'Нет задач') : board.isError ? 'Нет данных' : 'Считаем…'}
+                  </strong>}
+                </span>
               </div>
               {o.value === value && <Check className="w-4 h-4 text-[var(--accent)] shrink-0" />}
             </div>
+            </React.Fragment>
           ))}
-          {!failed && !ld && more && (
+          {!ld && !failed && (pendingCounts || collecting) && <div className="flex justify-center p-3"><Loader2 className="size-4 animate-spin"/></div>}
+          {!failed && !ld && more && !collecting && !pendingCounts && (
             <div role="button" tabIndex={0} onClick={() => !ldMore && doLoad(q, pg + 1, true)}
               className="flex items-center justify-center gap-1.5 py-2 text-sm text-[var(--text-primary)]/50 hover:bg-[var(--hover-2)] hover:text-[var(--text-primary)] rounded-lg cursor-pointer transition-colors">
               {ldMore ? <Loader2 className="w-4 h-4 animate-spin" /> : <ChevronDown className="w-4 h-4" />} Ещё

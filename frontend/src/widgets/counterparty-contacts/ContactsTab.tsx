@@ -114,7 +114,7 @@ function ContactPersonModal({ counterpartyId, person, onClose, onSaved }: {
   )
 }
 
-export function ContactsTab({ counterpartyId, persons, customers, onRefresh }: {
+export function ContactsTab({ counterpartyId, persons, onRefresh }: {
   counterpartyId: string
   persons: ContactPerson[]
   customers: CounterpartyCustomer[]

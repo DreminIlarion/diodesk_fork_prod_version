@@ -25,7 +25,8 @@ export function TaskAttachmentItem({ attachment, onPreview, onDelete, deleting =
     let cancelled = false;
     let objectUrl: string | null = null;
 
-    if (!attachment.id) {
+    const attachmentId = attachment.id;
+    if (!attachmentId) {
       setError(true);
       setLoading(false);
       return;
@@ -33,7 +34,7 @@ export function TaskAttachmentItem({ attachment, onPreview, onDelete, deleting =
 
     (async () => {
       try {
-        const { download_url } = await attachmentsApi.getPresignedDownloadUrl(attachment.id);
+        const { download_url } = await attachmentsApi.getPresignedDownloadUrl(attachmentId);
         const fixedUrl = fixPresignedUrl(download_url);
         const res = await fetch(fixedUrl);
         if (!res.ok) throw new Error('download failed');

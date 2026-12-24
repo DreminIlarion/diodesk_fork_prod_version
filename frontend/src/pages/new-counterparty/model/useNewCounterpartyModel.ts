@@ -286,7 +286,7 @@ export function useNewCounterpartyModel() {
     );
 
   const duplicates = findDuplicateEmails(
-    formData.email,
+    formData.email ?? '',
     contactPersons,
     includeContacts,
     branches,
@@ -295,7 +295,7 @@ export function useNewCounterpartyModel() {
 
   const companyContactsValid =
     (companyPhone.isEmpty || companyPhone.isComplete) &&
-    isEmailValid(formData.email);
+    isEmailValid(formData.email ?? '');
 
   const isFormValid =
     isMainValid &&
@@ -340,7 +340,7 @@ export function useNewCounterpartyModel() {
         phone: companyPhone.isEmpty ? undefined : companyPhone.rawValue,
       };
 
-      if (formData.email.trim()) {
+      if (formData.email?.trim()) {
         payload.email =
           formData.email.trim();
       }

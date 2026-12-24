@@ -1,6 +1,9 @@
+import { displayText, singleLine } from '@/shared/lib/displayText';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Loader2, Plus } from 'lucide-react';
+import { useAuthStore } from '@/entities/session/model/authStore';
 import { productsApi } from '@/entities/api/client';
 import { DynamicAttributesFields } from '@/features/product-attributes/DynamicAttributesFields';
 import { useToast } from '@/shared/ui/use-toast';
@@ -20,14 +23,42 @@ export default function CreateProductPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const [form, setForm] = useState<ProductForm>({
-    ...EMPTY_FORM,
-  });
+  const client = useQueryClient();
+  const location = useLocation();
+  const account = useAuthStore(state => state.user?.id || state.user?.user_id);
+  const draftKey = ['products', 'failed-draft', account];
+  const sameAccount = () => {
+    const user = useAuthStore.getState().user;
+    return !!user && account === (user.id || user.user_id);
+  };
+  const draft = location.state?.restoreProduct
+    ? client.getQueryData<{ form: ProductForm; schema: unknown }>(draftKey) : undefined;
+  const [form, setForm] = useState<ProductForm>(() => draft?.form ?? { ...EMPTY_FORM });
 
-  const [schema, setSchema] = useState<any | null>(null);
+  const [schema, setSchema] = useState<any | null>(draft?.schema ?? null);
   const [schemaLoading, setSchemaLoading] = useState(false);
   const [schemaError, setSchemaError] = useState(false);
-  const [creating, setCreating] = useState(false);
+  const creating = useIsMutating({ mutationKey: ['products', 'create'] }) > 0;
+  const create = useMutation({
+    mutationKey: ['products', 'create'],
+    mutationFn: productsApi.createProduct,
+    onSuccess: () => {
+      if (!sameAccount()) return;
+      if (location.state?.restoreProduct) client.setQueryData(draftKey, null);
+      void client.invalidateQueries({ queryKey: ['products', 'list'] });
+      toast({ variant: 'success', title: 'Продукт создан' });
+    },
+    onError: (error: any) => {
+      if (!sameAccount()) return;
+      client.setQueryData(draftKey, { form, schema });
+      const message = error?.response?.data?.error?.public_message ??
+        error?.response?.data?.error?.message ?? error?.response?.data?.detail;
+      toast({
+        title: 'Ошибка создания', variant: 'destructive',
+        description: typeof message === 'string' ? message : 'Проверьте заполненные данные',
+      });
+    },
+  });
 
   // Защита от устаревших ответов API
   const drafts = useRef<Record<string, ProductForm["attributes"]>>({});
@@ -80,7 +111,10 @@ export default function CreateProductPage() {
 
       try {
         const response =
-          await productsApi.getCategorySchema(category);
+          await client.fetchQuery({
+            queryKey: ['products', 'schema', category],
+            queryFn: () => productsApi.getCategorySchema(category), staleTime: 180_000,
+          });
 
         // Игнорируем ответ предыдущего запроса
         if (requestId !== categoryRequestRef.current) {
@@ -118,7 +152,7 @@ export default function CreateProductPage() {
         }
       }
     },
-    [toast],
+    [client, toast],
   );
 
   /* ═══════════════════════════════════════════════════════════════
@@ -156,50 +190,18 @@ export default function CreateProductPage() {
      CREATE
      ═══════════════════════════════════════════════════════════════ */
 
-  const handleCreate = async () => {
+  const handleCreate = () => {
     if (!canCreate) return;
-
-    setCreating(true);
-
-    try {
-      await productsApi.createProduct({
-        name: form.name.trim(),
-        vendor: form.vendor.trim(),
-        category: form.category,
-        description: form.description.trim() || undefined,
-        version: form.version.trim() || undefined,
-        status: form.status,
-        attributes: cleanAttributes(
-          form.attributes,
-          requiredAttributes,
-        ),
-      });
-
-      toast({
-        variant: 'success',
-        title: 'Продукт создан',
-        description: 'Продукт успешно добавлен в каталог',
-      });
-
-      navigate('/products');
-    } catch (error: any) {
-      const message =
-        error?.response?.data?.error?.public_message ||
-        error?.response?.data?.error?.message ||
-        error?.response?.data?.detail ||
-        'Не удалось создать продукт';
-
-      toast({
-        title: 'Ошибка создания',
-        description:
-          typeof message === 'string'
-            ? message
-            : 'Проверьте заполненные данные',
-        variant: 'destructive',
-      });
-    } finally {
-      setCreating(false);
-    }
+    create.mutate({
+      name: form.name.trim(),
+      vendor: form.vendor.trim(),
+      category: form.category,
+      description: form.description.trim() || undefined,
+      version: form.version.trim() || undefined,
+      status: form.status,
+      attributes: cleanAttributes(form.attributes, requiredAttributes),
+    });
+    navigate('/products', { replace: true });
   };
 
   /* ═══════════════════════════════════════════════════════════════
@@ -231,11 +233,11 @@ export default function CreateProductPage() {
             <div className="product-basics">
               <label>Название <em>*</em>
                 <input required className={INPUT_CLASS} value={form.name} placeholder="Например, Бухгалтерия"
-                  onChange={e => updateForm('name', e.target.value)}/>
+                  onChange={e => updateForm('name', singleLine(e.target.value))}/>
               </label>
               <label>Вендор <em>*</em>
                 <input required className={INPUT_CLASS} value={form.vendor} placeholder="Название компании"
-                  onChange={e => updateForm('vendor', e.target.value)}/>
+                  onChange={e => updateForm('vendor', singleLine(e.target.value))}/>
               </label>
             </div>
             <div className="product-basics">
@@ -258,7 +260,7 @@ export default function CreateProductPage() {
               </div>
               <label>Версия
                 <input className={INPUT_CLASS} value={form.version} placeholder="1.0.0"
-                  onChange={e => updateForm('version', e.target.value)}/>
+                  onChange={e => updateForm('version', singleLine(e.target.value))}/>
               </label>
             </div>
               <fieldset>
@@ -275,7 +277,7 @@ export default function CreateProductPage() {
             <label>Описание
               <textarea rows={3} className={INPUT_CLASS} value={form.description}
                 placeholder="Для чего нужен продукт и как его используют"
-                onChange={e => updateForm('description', e.target.value)}/>
+                onChange={e => updateForm('description', displayText(e.target.value))}/>
             </label>
           </section>
           <section id="product-specification" className="desk-surface product-attributes">

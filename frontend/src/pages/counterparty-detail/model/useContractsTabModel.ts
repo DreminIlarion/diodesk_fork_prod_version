@@ -1,3 +1,4 @@
+import type { Contract, ContractRate as ContractRateInput } from '@/entities/types';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { contractsApi } from '@/entities/api/client';
 import { parseContractRate, isInvalidContractRate } from '../lib/helpers';

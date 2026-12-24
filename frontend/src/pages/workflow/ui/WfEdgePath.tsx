@@ -24,7 +24,7 @@ export function WfEdgePath({ transition, fromNode, toNode, isSelected, onClick }
                     strokeWidth={2} strokeDasharray="6 4" opacity={0.4} className="animate-flow" />
             )}
             {transition.label && (
-                <g className="cursor-pointer" style={{ pointerEvents: 'bounding-box' }}
+                <g className="cursor-pointer" pointerEvents="bounding-box"
                     onClick={(e) => { e.stopPropagation(); onClick(); }}>
                     <rect x={midX - 54} y={midY - 13} width={108} height={26} rx={8}
                         fill={isSelected ? 'var(--accent)' : 'var(--bg-card)'}

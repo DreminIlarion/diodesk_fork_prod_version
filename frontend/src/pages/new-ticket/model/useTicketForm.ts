@@ -1,8 +1,10 @@
+import { singleLine } from '@/shared/lib/displayText';
+import { directories } from '@/entities/api/directories';
 import { collectPages } from '@/shared/lib/pagination';
 import { useEffect, useRef, useState, useMemo } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuthStore } from '@/entities/session/model/authStore';
-import { counterpartiesApi, projectsApi, ticketsApi, usersApi } from '@/entities/api/client';
+import { ticketsApi, usersApi } from '@/entities/api/client';
 import type {
   Counterparty,
   Project,
@@ -69,7 +71,7 @@ export function useTicketForm() {
   // =============================================================================
 
   const [step, setStep] = useState(1);
-  const [title, setTitle] = useState(draft?.title || '');
+  const [title, setTitle] = useState(singleLine(draft?.title || ''));
 
   const [descriptionBlocks, setDescriptionBlocks] = useState<DescriptionBlock[]>(
     draft?.descriptionBlocks?.length
@@ -210,7 +212,7 @@ export function useTicketForm() {
           setSelectionType('project');
 
           try {
-            const project = await projectsApi.getById(full.project_id);
+            const project = await directories.project(full.project_id);
             if (cancelled) return;
 
             setTicketViewType(
@@ -225,7 +227,7 @@ export function useTicketForm() {
 
             if (project.counterparty_id) {
               try {
-                const cp = await counterpartiesApi.getById(project.counterparty_id);
+                const cp = await directories.company(project.counterparty_id);
                 if (!cancelled) {
                   setSelectedCounterparty(cp);
                   setCounterpartySearch(cp.name || cp.legal_name || '');
@@ -242,7 +244,7 @@ export function useTicketForm() {
           setSelectionType('counterparty');
 
           try {
-            const cp = await counterpartiesApi.getById(full.counterparty_id);
+            const cp = await directories.company(full.counterparty_id);
             if (!cancelled) {
               setSelectedCounterparty(cp);
               setCounterpartySearch(cp.name || cp.legal_name || '');

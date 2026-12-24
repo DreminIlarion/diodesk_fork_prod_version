@@ -1,6 +1,7 @@
 import { ActionButton, ActionLink } from '@/shared/ui/ActionButton';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
+  BarChart3,
   ArrowLeft,
   Building2,
   CalendarDays,
@@ -197,6 +198,9 @@ export default function ProjectDetailPage() {
               Этапы{stages.length > 0 && <span>{stages.length}</span>}
               <ArrowUpRight size={14} />
             </Link>
+            {stages.length > 0 && <Link state={{ fromProject: true }} to={`/projects/${project.id}/stages?view=timeline`}>
+              Диаграмма Ганта <ArrowUpRight size={14}/>
+            </Link>}
             {model.showTasks && <Link state={{ fromProject: true }} to={`/tasks?project_id=${project.id}`}>
               <Layers size={16} />
               Задачи
@@ -215,6 +219,7 @@ export default function ProjectDetailPage() {
           <div className="pd-tabs">
             {[
               { id: 'info', label: 'Информация', icon: FolderOpen, count: 0 },
+              { id: 'analytics', label: 'Аналитика', icon: BarChart3, count: 0 },
               { id: 'members', label: 'Участники', icon: Users, count: members.length },
               { id: 'tickets', label: 'Заявки', icon: Ticket, count: projectTickets.length },
               { id: 'contracts', label: 'Договоры', icon: FileText, count: contractsCount },

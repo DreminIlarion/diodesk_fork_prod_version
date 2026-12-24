@@ -1,10 +1,11 @@
+import { directories } from '@/entities/api/directories';
 import { Link } from 'react-router-dom';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Check, Loader2, Search, X } from 'lucide-react';
 import { ActionButton } from '@/shared/ui/ActionButton';
-import { projectsApi, usersApi } from '@/entities/api/client';
+import { projectsApi } from '@/entities/api/client';
 import type { SimpleUser } from '@/entities/types';
 import type { useProjectDetailModel } from '../model/useProjectDetailModel';
 import type { RoleValue } from '../model/types';
@@ -32,7 +33,7 @@ export function AddMembersModal({model}: {model: ReturnType<typeof useProjectDet
   useEffect(() => {
     let active = true;
     setPhase('loading');
-    usersApi.directory().then(({items}) => {
+    directories.users().then(({items}) => {
       if (!active) return;
       setPeople(items.filter(isUserActive));
       setPhase('ready');

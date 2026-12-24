@@ -6,10 +6,10 @@ import type {
   SimpleUser,
 } from '@/entities/types';
 
-const userByIdCache = new Map<string, SimpleUser>();
+
 
 // ==== Users API ====
-let pendingDirectory: Promise<{ items: SimpleUser[]; total_items: number }> | undefined;
+
 
 export const usersApi = {
   getAvatars: async (ids: string[], signal: AbortSignal): Promise<Record<string, string>> => {
@@ -23,11 +23,8 @@ export const usersApi = {
     return photos;
   },
 
-  directory() {
-    pendingDirectory ??= collectPages(usersApi.getAllUsers).finally(() => {
-      pendingDirectory = undefined;
-    });
-    return pendingDirectory;
+  directory(signal?: AbortSignal) {
+    return collectPages((page, size) => usersApi.getAllUsers(page, size, signal));
   },
   // Получить клиентов (пользователей) контрагента
   getCustomers: async (
@@ -48,19 +45,15 @@ export const usersApi = {
     return response.data;
   },
   // В usersApi добавьте:
-  getAllUsers: async (page: number = 1, size: number = 100): Promise<PaginatedResponse<SimpleUser>> => {
+  getAllUsers: async (page: number = 1, size: number = 100, signal?: AbortSignal): Promise<PaginatedResponse<SimpleUser>> => {
     const response = await api.get<PaginatedResponse<SimpleUser>>('/api/v1/users', {
-      params: { page, size }
+      signal, params: { page, size }
     });
     return response.data;
   },
 
   getById: async (userId: string): Promise<SimpleUser> => {
-    const cached = userByIdCache.get(userId);
-    if (cached) return cached;
-
     const response = await api.get<SimpleUser>(`/api/v1/users/${userId}`);
-    userByIdCache.set(userId, response.data);
     return response.data;
   },
 

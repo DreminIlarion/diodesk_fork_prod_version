@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { counterpartiesApi } from '@/entities/api/client';
-import type { Counterparty, CreateCounterpartyInput, ContactPersonInput, ContactPerson, CounterpartyCustomer, PaginatedResponse } from '@/entities/types';
+import type { Counterparty, CreateCounterpartyInput, UpdateContactPersonInput, ContactPerson, CounterpartyCustomer, PaginatedResponse } from '@/entities/types';
 
 interface CounterpartyState {
   counterparties: Counterparty[];
@@ -25,7 +25,7 @@ interface CounterpartyState {
   updateCounterparty: (id: string, data: Partial<CreateCounterpartyInput>) => Promise<void>;
   deleteCounterparty: (id: string) => Promise<void>;
   fetchContactPerson: (id: string) => Promise<void>;
-  updateContactPerson: (id: string, data: ContactPersonInput) => Promise<void>;
+  updateContactPerson: (id: string, personId: string, data: UpdateContactPersonInput) => Promise<void>;
   fetchCustomers: (id: string) => Promise<void>;
   fetchBranches: (id: string) => Promise<void>;
   clearCurrent: () => void;
@@ -132,10 +132,12 @@ export const useCounterpartyStore = create<CounterpartyState>((set) => ({
     }
   },
 
-  updateContactPerson: async (id: string, data: ContactPersonInput) => {
+  updateContactPerson: async (id: string, personId: string, data: UpdateContactPersonInput) => {
     set({ isLoading: true, error: null });
     try {
-      const contactPerson = await counterpartiesApi.updateContactPerson(id, data);
+      const company = await counterpartiesApi.updateContactPerson(id, personId, data);
+      const contactPerson = company.contact_persons?.find(person => person.id === personId)
+        ?? (company.contact_person?.id === personId ? company.contact_person : null);
       set({ contactPerson, isLoading: false });
     } catch (error) {
       set({ error: 'Ошибка обновления контактного лица', isLoading: false });

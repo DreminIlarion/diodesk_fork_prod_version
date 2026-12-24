@@ -1,29 +1,27 @@
+import { directories } from '@/entities/api/directories';
+import { useTicketStatus } from '@/entities/ticket/queries';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ticketsApi, usersApi } from '@/entities/api/client';
-import { useAuthStore } from '@/entities/session/model/authStore';
+import { ticketsApi } from '@/entities/api/client';
+import { useIsMutating } from '@tanstack/react-query';
 import type { TicketListItem, SimpleUser } from '@/entities/types';
 import { useToast } from '@/shared/ui/use-toast';
 import { STATUS_MAP } from './config';
 
 export function useTicketActionsModel({
   ticket,
-  onTicketUpdated,
 }: {
   ticket: TicketListItem;
-  onTicketUpdated?: () => void;
 }) {
 
-  const { user } = useAuthStore();
+  const pending = useIsMutating({ mutationKey: ['tickets', 'change-status', ticket.id] }) > 0;
   const navigate = useNavigate();
   const { toast } = useToast();
 
   const [open, setOpen] = useState(false);
-  const [openUp, setOpenUp] = useState(false);
 
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
   const [archiving, setArchiving] = useState(false);
-    const [copying, setCopying] = useState(false);
 
   const [showAssigneeMenu, setShowAssigneeMenu] = useState(false);
   const [supportUsers, setSupportUsers] = useState<SimpleUser[]>([]);
@@ -78,7 +76,6 @@ export function useTicketActionsModel({
     left = Math.max(PAD, Math.min(left, window.innerWidth - MENU_W - PAD));
     top = Math.max(PAD, Math.min(top, window.innerHeight - menuH - PAD));
 
-    setOpenUp(shouldOpenUp);
     setMenuStyle({
       position: 'fixed',
       top,
@@ -169,10 +166,10 @@ export function useTicketActionsModel({
 
     setLoadingUsers(true);
 
-    usersApi.directory()
+    directories.users()
       .then((res) => {
         const staff = res.items.filter((user) =>
-          user.roles?.some((role) =>
+          (user.roles ?? [user.role]).some((role) =>
             ['admin', 'support_agent', 'support_manager', 'executor'].includes(role),
           ),
         );
@@ -209,7 +206,6 @@ export function useTicketActionsModel({
       setShowArchiveConfirm(false);
       closeMenu();
 
-      onTicketUpdated?.();
     } catch (error: any) {
       toast({
         title: 'Ошибка',
@@ -225,11 +221,14 @@ export function useTicketActionsModel({
   // Статус
   // ---------------------------------------------------------------------------
 
+  const statusMutation = useTicketStatus(ticket.id);
   const handleStatusChange = async (status: string) => {
     setUpdatingStatus(true);
 
     try {
-      await ticketsApi.updateTicketStatus(ticket.id, status as any);
+      await statusMutation.mutateAsync({
+        id: ticket.id, number: ticket.number, previous: ticket.status, status,
+      });
 
       toast({
         variant: 'success',
@@ -238,7 +237,6 @@ export function useTicketActionsModel({
       });
 
       closeMenu();
-      onTicketUpdated?.();
     } catch (error: any) {
       toast({
         title: 'Ошибка',
@@ -266,7 +264,6 @@ export function useTicketActionsModel({
       });
 
       closeMenu();
-      onTicketUpdated?.();
     } catch (error: any) {
       toast({
         title: 'Ошибка',
@@ -319,7 +316,7 @@ export function useTicketActionsModel({
 
   return {
     ref, buttonRef, open, handleToggleMenu, menuRef, menuStyle,
-    handleCopyTicket, closeMenu, navigate, ticket, availableStatuses, updatingStatus,
+    handleCopyTicket, closeMenu, navigate, ticket, availableStatuses, updatingStatus: updatingStatus || pending,
     handleStatusChange, setShowAssigneeMenu, showAssigneeMenu, loadingUsers,
     updatingAssignee, handleAssigneeChange, supportUsers, setShowArchiveConfirm,
     showArchiveConfirm, archiving, handleArchive,

@@ -1,13 +1,17 @@
+import { DeleteTicketDialog } from '@/entities/ticket/ui/DeleteTicketDialog';
+import { useState } from 'react';
 import { TicketBadge } from '@/entities/ticket/ui/TicketBadge';
 import { CopyValue } from '@/shared/ui/CopyValue';
 import { canViewTasks } from '@/entities/session/model/taskAccess';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { Plus, ChevronRight, Loader2, User, X, ChevronDown, Check, FolderOpen, UserCheck,
-  MoreVertical, Archive, Copy } from 'lucide-react';
+  MoreVertical, Archive, Copy, Trash2 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useTicketActionsModel } from '../model/useTicketActionsModel';
 
 export function TicketActions(props: Parameters<typeof useTicketActionsModel>[0]) {
+  const admin = useAuthStore(state => state.user?.roles?.includes('admin'));
+  const [deleting, setDeleting] = useState(false);
   const showTasks = useAuthStore(state => canViewTasks(state.user));
   const {
     ref, buttonRef, open, handleToggleMenu, menuRef, menuStyle,
@@ -38,6 +42,7 @@ export function TicketActions(props: Parameters<typeof useTicketActionsModel>[0]
         </button>
       </div>
 
+      {admin && deleting && <DeleteTicketDialog ticket={ticket} onClose={() => setDeleting(false)}/>}
       {/* MENU (PORTAL) */}
       {open &&
         createPortal(
@@ -329,6 +334,10 @@ export function TicketActions(props: Parameters<typeof useTicketActionsModel>[0]
               <Archive size={16} className="shrink-0 text-[var(--text-primary)]/40" />
               <span>В архив</span>
             </button>
+            {admin && <button type="button" className="flex w-full items-center gap-3 px-4 py-3 text-sm text-[var(--accent)] hover:bg-[var(--hover-1)]"
+              onClick={() => { closeMenu(); setDeleting(true); }}>
+              <Trash2 size={16}/>Удалить навсегда
+            </button>}
           </div>,
           document.body,
         )}
