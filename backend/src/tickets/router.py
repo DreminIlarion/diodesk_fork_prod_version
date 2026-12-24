@@ -21,8 +21,8 @@ from .dependencies import (
     LegacyTicketSearchExpressionDep,
     ReactionServiceDep,
     TicketQueryServiceDep,
-    TicketServiceDep,
     TicketRepoDep,
+    TicketServiceDep,
     get_ticket_or_404,
 )
 from .domain.activity_logs import AGGREGATE_TYPE
@@ -166,6 +166,29 @@ async def delete_ticket(
     ticket_id: UUID, current_subject: CurrentSubjectDep, service: TicketServiceDep
 ) -> TicketResponse:
     return await service.archive(ticket_id=ticket_id, current_subject=current_subject)
+
+
+@router.delete(
+    path="/{ticket_id}/permanent",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Безвозвратно удалить заявку",
+    description="Доступно только агентам поддержки и системным администраторам.",
+    responses={
+        401: {"description": "Требуется авторизация"},
+        403: {"description": "Недостаточно прав"},
+        404: {"description": "Заявка не найдена"},
+        409: {"description": "Ключ файла не соответствует владельцу вложения"},
+    },
+)
+async def hard_delete_ticket(
+    ticket_id: UUID,
+    current_subject: CurrentSubjectDep,
+    service: TicketServiceDep,
+) -> None:
+    await service.hard_delete(
+        ticket_id=ticket_id,
+        current_subject=current_subject,
+    )
 
 
 async def _ticket_author_names(

@@ -2,7 +2,13 @@ from uuid import UUID
 
 from src.iam.domain.authz import AllOf, AnyOf, PermissionResult, Subject
 from src.iam.domain.entities import User
-from src.iam.domain.rules import HasAnyUserRoleRule, IsAdminRule, IsStaffRule, IsSupportRule
+from src.iam.domain.rules import (
+    HasAnyUserRoleRule,
+    IsAdminRule,
+    IsStaffRule,
+    IsSupportRule,
+    IsUserRule,
+)
 from src.iam.domain.vo import UserRole
 from src.projects.domain.repos import ProjectMemberRepository
 from src.projects.domain.rules import (
@@ -101,6 +107,21 @@ class TicketAuthZService:
             )
 
         return AnyOf(*rules).check()
+
+    @staticmethod
+    def can_hard_delete_ticket(subject: Subject) -> PermissionResult:
+        """Проверка прав на безвозвратное удаление заявки."""
+
+        return AllOf(
+            IsUserRule(subject),
+            HasAnyUserRoleRule(
+                subject,
+                required_roles=[
+                    UserRole.ADMIN,
+                    UserRole.SUPPORT_AGENT,
+                ],
+            ),
+        ).check()
 
     @staticmethod
     def can_edit_ticket(subject: Subject, ticket: Ticket) -> PermissionResult:

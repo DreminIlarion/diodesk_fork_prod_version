@@ -13,6 +13,21 @@ from src.shared.domain.vo import Priority
 from ..domain.vo import TicketStatus, TicketType
 
 
+class TicketSequence(Base):
+    """Счётчик порядковых номеров заявок."""
+
+    __tablename__ = "ticket_sequences"
+
+    prefix: Mapped[str] = mapped_column(
+        String(10),
+        primary_key=True,
+    )
+
+    last_number: Mapped[int] = mapped_column(
+        nullable=False,
+    )
+
+
 class TicketOrm(EntityMixin, Base):
     __tablename__ = "tickets"
 

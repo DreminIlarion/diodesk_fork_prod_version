@@ -2,13 +2,25 @@ import pytest
 from ddf.infra.database.sqlalchemy import Base
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from testcontainers.core.wait_strategies import PortWaitStrategy
+from testcontainers.core.container import DockerContainer
+from testcontainers.core.wait_strategies import LogMessageWaitStrategy, PortWaitStrategy
 from testcontainers.minio import MinioContainer
 from testcontainers.postgres import PostgresContainer
 from testcontainers.redis import RedisContainer
 
 from src.media.infra.repo import SqlAttachmentRepository
 from src.media.infra.s3 import S3Storage
+
+
+@pytest.fixture
+def rabbit_url():
+    container = (
+        DockerContainer("rabbitmq:4.3-management-alpine")
+        .with_exposed_ports(5672)
+        .waiting_for(LogMessageWaitStrategy("Server startup complete"))
+    )
+    with container as rabbit:
+        yield f"amqp://guest:guest@{rabbit.get_container_host_ip()}:{rabbit.get_exposed_port(5672)}"
 
 
 @pytest.fixture(scope="session")
