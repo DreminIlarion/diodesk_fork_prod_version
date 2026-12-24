@@ -9,12 +9,11 @@ export interface RowProps {
   ticket: TicketListItem;
   showAssignee: boolean;
   showReporter: boolean;
-  onTicketUpdated?: () => void;
   onNavigate?: (ticketId:string) => void;
   highlighted?: boolean;
 }
 
-export function TicketRow({ ticket:t, showAssignee, showReporter, onTicketUpdated, onNavigate, highlighted, board }:RowProps & {board?:boolean}) {
+export function TicketRow({ ticket:t, showAssignee, showReporter, onNavigate, highlighted, board }:RowProps & {board?:boolean}) {
   const support = t.title.startsWith('[Поддержка DIO Desk] ');
   const title = support ? t.title.slice('[Поддержка DIO Desk] '.length) || t.title : t.title;
   const assignee = t.assignee?.full_name || t.assignee?.username || t.assignee?.email;
@@ -42,6 +41,6 @@ export function TicketRow({ ticket:t, showAssignee, showReporter, onTicketUpdate
       </div>
       <time dateTime={t.created_at} title={new Date(t.created_at).toLocaleString('ru-RU')}>{formatDate(t.created_at)}</time>
     </Link>
-    <div className="tl-menu"><TicketActions ticket={t} onTicketUpdated={onTicketUpdated}/></div>
+    <div className="tl-menu"><TicketActions ticket={t}/></div>
   </article>;
 }

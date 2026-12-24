@@ -8,10 +8,8 @@ import { TicketKanbanCard } from './TicketKanbanCard';
 
 export function TicketsKanbanColumns({
   tickets, showAssignee, showReporter,
-  onTicketUpdated,
 }: {
   tickets: TicketListItem[]; showAssignee:boolean; showReporter:boolean;
-  onTicketUpdated?: () => void;
 }) {
   const byStatus = useMemo(() => {
     const m = new Map<string, TicketListItem[]>();
@@ -66,7 +64,6 @@ export function TicketsKanbanColumns({
                   <TicketKanbanCard
                     key={t.id}
                     ticket={t} showAssignee={showAssignee} showReporter={showReporter}
-                    onTicketUpdated={onTicketUpdated}
                   />
                 ))
               )}

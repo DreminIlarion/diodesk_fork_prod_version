@@ -1,3 +1,4 @@
+import { displayText, singleLine } from '@/shared/lib/displayText';
 import { DateField } from '@/shared/ui/DateField';
 import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
@@ -131,7 +132,7 @@ export function StageFormView({
               <div className="st-name-order">
                 <label>Название этапа <em>*</em>
                   <input required autoFocus={!editing} aria-label="Название этапа" aria-invalid={!!errors.name} value={form.name}
-                    onChange={event => update('name', event.target.value)}
+                    onChange={event => update('name', singleLine(event.target.value))}
                     placeholder="Например, Согласование макетов" className={inputCls}/>
                   {errors.name && <span role="alert">{errors.name}</span>}
                 </label>
@@ -148,7 +149,7 @@ export function StageFormView({
               </small>}
               <label>Ожидаемый результат
                 <textarea value={form.description} rows={3} className={inputCls}
-                  onChange={event => update('description', event.target.value)} placeholder="Какой результат ожидается?"/>
+                  onChange={event => update('description', displayText(event.target.value))} placeholder="Какой результат ожидается?"/>
               </label>
             </div>
           </SectionCard>
@@ -167,7 +168,7 @@ export function StageFormView({
                     update('completion_criteria',next);
                   }} value={criterion} aria-label={'Критерий ' + (index + 1)}
                     placeholder={index ? 'Ещё одно условие' : 'Например, заказчик утвердил макеты'}
-                    onChange={event => updateCriterion(index, event.target.value)}
+                    onChange={event => updateCriterion(index, singleLine(event.target.value))}
                     onKeyDown={event => {
                       if (event.key !== 'Enter' || !criterion.trim()) return;
                       event.preventDefault();

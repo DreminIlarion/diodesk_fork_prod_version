@@ -42,7 +42,6 @@ export const getAttachmentName = (a: TaskAttachment) =>
   a.original_filename || a.original_name || a.file_name || a.filename || a.name ||
   (a.storage_key ? a.storage_key.split('/').pop() : null) || 'Файл';
 
-const getAttachmentUrl = (a: TaskAttachment) => a.file_url || a.url || '';
 
 export const getAttachmentMime = (a: TaskAttachment) => a.mime_type || a.content_type || null;
 

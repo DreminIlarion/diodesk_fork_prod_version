@@ -1,34 +1,45 @@
 import { Pagination } from '@/shared/ui/Pagination';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { collectPages } from '@/shared/lib/pagination';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import type { Product } from '@/entities/product/ProductCard';
 import { Building2, Trash2, Loader2, Hash, Package, X, Tag, Link2, Layers, RefreshCcw,
   ChevronUp, ChevronDown } from 'lucide-react';
 import { counterpartiesApi, productsApi } from '@/entities/api/client';
 import { catMeta, statusDot, statusMeta, statusLabel, getAttrLabel, formatAttrValue } from '../lib/helpers';
 
 // ─── Вкладка продуктов ────────────────────────────────────────────────────────
-export function ProductsTab({
-  counterpartyId,
-  onCountChange,
-}: {
-  counterpartyId: string;
-  onCountChange?: (n: number) => void;
-}) {
-  const [products, setProducts] = useState<any[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
+export function ProductsTab({ counterpartyId }: { counterpartyId: string }) {
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalItems, setTotalItems] = useState(0);
+  const linked = useQuery({
+    queryKey: ['counterparties', 'detail', counterpartyId, 'products', page],
+    queryFn: () => counterpartiesApi.getProducts(counterpartyId, page, 10),
+  });
+  const products: any[] = (linked.data?.items ?? []).map((it: any) => ({
+    ...it.product, id: it.id, link_id: it.id, product_id: it.product_id,
+    serial_number: it.serial_number, counterparty_id: it.counterparty_id,
+  }));
+  const totalPages = linked.data?.total_pages ?? 1;
+  const totalItems = linked.data?.total_items ?? 0;
+  const loading = linked.isPending;
+  const error = linked.isError ? 'Не удалось загрузить продукты' : null;
+  useEffect(() => {
+    if (linked.data && page > Math.max(1, totalPages)) setPage(Math.max(1, totalPages));
+  }, [linked.data, page, totalPages]);
 
   const [expandedId, setExpandedId] =
     useState<string | null>(null);
 
   const [showForm, setShowForm] = useState(false);
-  const [allProducts, setAllProducts] = useState<any[]>([]);
-  const [loadingAll, setLoadingAll] = useState(false);
+  const choices = useQuery({
+    queryKey: ['products', 'list', 'all'],
+    enabled: showForm,
+    queryFn: ({ signal }) => collectPages<Product>((page, size) =>
+      productsApi.getProducts({ page, size }, signal)),
+  });
+  const allProducts = choices.data?.items ?? [];
+  const loadingAll = choices.isPending;
   const [filterQuery, setFilterQuery] = useState('');
   const [selectedProduct, setSelectedProduct] =
     useState<any | null>(null);
@@ -43,72 +54,6 @@ export function ProductsTab({
   const [editingSerialFor, setEditingSerialFor] = useState<string | null>(null);
   const [serialDraft, setSerialDraft] = useState('');
   const [savingSerial, setSavingSerial] = useState(false);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
-const res =
-  await counterpartiesApi.getProducts(
-    counterpartyId,
-    page,
-    10,
-  );
-
-setProducts(
-  res.items.map((it: any) => ({
-    ...it.product,
-    id: it.id,
-    link_id: it.id,
-    product_id: it.product_id,
-    serial_number: it.serial_number,
-    counterparty_id: it.counterparty_id,
-  })),
-);
-setTotalPages(res.total_pages);
-setTotalItems(res.total_items);
-onCountChange?.(res.total_items);
-    } catch {
-      setError('Не удалось загрузить продукты');
-    } finally {
-      setLoading(false);
-    }
-  }, [counterpartyId, page]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  useEffect(() => {
-    if (!showForm) return;
-
-    let cancelled = false;
-
-    (async () => {
-      setLoadingAll(true);
-
-      try {
-        const res = await collectPages((page, size) => productsApi.getProducts({
-          page, size,
-        }));
-
-        if (!cancelled) {
-          setAllProducts(res.items);
-        }
-      } catch {
-        // noop
-      } finally {
-        if (!cancelled) {
-          setLoadingAll(false);
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [showForm]);
 
   const filtered = filterQuery.trim()
     ? allProducts.filter(
@@ -136,7 +81,6 @@ onCountChange?.(res.total_items);
       setSerialNumber('');
       setShowForm(false);
       setPage(1);
-      load();
     } catch (err: any) {
       setLinkError(
         typeof err?.response?.data?.detail === 'string'
@@ -158,7 +102,6 @@ onCountChange?.(res.total_items);
       );
 
       setUnlinkingProduct(null);
-      load();
     } catch (e) {
       console.error(e);
     } finally {
@@ -191,7 +134,7 @@ onCountChange?.(res.total_items);
 
         <div className="flex items-center gap-2">
           <button
-            onClick={load}
+            onClick={() => void linked.refetch()}
             className="p-2 rounded-xl hover:bg-[var(--hover-2)] text-[var(--text-primary)]/40 hover:text-[var(--text-primary)]/70 transition-colors"
           >
             <RefreshCcw size={16} />
@@ -224,7 +167,7 @@ onCountChange?.(res.total_items);
               <input type="search" className="work-input" value={filterQuery} onChange={e=>setFilterQuery(e.target.value)} placeholder="Название или производитель"/>
             </label>
             <div className="grid gap-1 max-h-60 overflow-auto">
-              {loadingAll?'Загрузка…':!filtered.length?'Нет подходящих продуктов':filtered.map(p=>
+              {choices.isError?'Не удалось загрузить продукты':loadingAll?'Загрузка…':!filtered.length?'Нет подходящих продуктов':filtered.map(p=>
                 <button key={p.id} className="work-choice text-left" aria-pressed={p.id===selectedProduct?.id} disabled={linking}
                   onClick={()=>{setSelectedProduct(p);setLinkError(null);setSerialNumber('')}}>
                   <span className="flex-1">{p.display_name||p.name}<small className="block work-muted">{p.vendor}</small></span>
@@ -418,7 +361,6 @@ onCountChange?.(res.total_items);
                                   { serial_number: serialDraft.trim() || null },
                                 );
                                 setEditingSerialFor(null);
-                                load();
                               } catch (e) {
                                 console.error(e);
                               } finally {

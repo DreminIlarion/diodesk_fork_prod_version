@@ -1,8 +1,9 @@
+import { TicketInsights } from '@/entities/ticket/ui/TicketInsights';
 import { ContactLink } from '@/shared/ui/CopyValue';
-import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ticketsApi } from '@/entities/api/client';
-import type { TicketListItem } from '@/entities/types';
+
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
 import { ArrowRight, CheckCircle2, MessagesSquare, Headphones, Folder } from 'lucide-react';
@@ -23,17 +24,13 @@ const statuses:Record<string,string> = {
 export default function SupportPage() {
   const model = useSupportModel();
   const uid = useAuthStore(s => s.user?.id || s.user?.user_id);
-  const [recent,setRecent] = useState<TicketListItem[]|null>();
-  const [attempt,retry] = useState(0);
-  useEffect(() => {
-    if (!uid || model.createdTicket) return;
-    let live = true;
-    setRecent(undefined);
-    ticketsApi.getAll(1,25,{query:'Поддержка DIO Desk',reporter_id:uid})
-      .then(r => {if(live) setRecent(r.items.filter(t=>t.title.startsWith('[Поддержка DIO Desk]')).slice(0,6))})
-      .catch(()=>{if(live) setRecent(null)});
-    return ()=>{live=false};
-  },[uid,model.createdTicket,attempt]);
+  const history = useQuery({
+    queryKey: ['tickets', 'support', uid],
+    enabled: !!uid && !model.createdTicket,
+    queryFn: ({ signal }) => ticketsApi.getAll(1, 25, { query: 'Поддержка DIO Desk', reporter_id: uid }, signal),
+    select: response => response.items.filter(t => t.title.startsWith('[Поддержка DIO Desk]')).slice(0, 6),
+  });
+  const recent = history.isError ? null : history.data;
   const {
     createdTicket, uploadWarning, resetForm
   } = model;
@@ -45,6 +42,7 @@ export default function SupportPage() {
   return (
     <div className="desk-section help-page">
       <SectionHeader title="Поддержка DIO Desk" subtitle="Опишите, что случилось. Команда DIO Desk ответит в разделе «Мои обращения»." />
+      <TicketInsights supportUser={uid} title="Аналитика обращений в поддержку"/>
 
       {/* Success */}
 
@@ -109,7 +107,7 @@ export default function SupportPage() {
               <section className="work-panel help-history">
                 <h2><MessagesSquare size={20}/>Мои обращения</h2>
                 <p className="work-muted">Здесь можно прочитать ответ и продолжить переписку с поддержкой.</p>
-                {recent===null ? <button className="work-choice" onClick={()=>retry(i=>i+1)}>Повторить загрузку</button>
+                {recent===null ? <button className="work-choice" onClick={() => void history.refetch()}>Повторить загрузку</button>
                   : !recent ? 'Загрузка…' : !recent.length ? <div className="help-empty">Здесь появится ваше первое обращение</div>
                   : recent.map(t=><Link className="work-link" key={t.id} to={'/tickets/'+t.number+'?tab=chat'}>
                     <span><small>{statuses[t.status] ?? 'Обращение'} · {new Date(t.created_at).toLocaleDateString('ru-RU')}</small>

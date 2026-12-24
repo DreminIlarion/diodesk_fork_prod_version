@@ -59,23 +59,36 @@ function LinkGroup({ links, kind, navigation }: {
   kind: 'child' | 'related';
   navigation?: Navigation;
 }) {
+  const [search,setSearch] = useState('');
+  const [openOnly,setOpenOnly] = useState(false);
+  const [limit,setLimit] = useState(6);
+  const [collapsed,setCollapsed] = useState(false);
   if (!links.loading && !links.failed && !links.items.length) return null;
-  return (
-    <div className="task-link-group">
-      <div className="task-link-label">
-        {kind === 'child' ? 'Подзадачи' : 'Связанные задачи'}
-        {links.loading ? <Loader2 className="size-3 animate-spin" /> : !links.failed && <span>{links.total}</span>}
-      </div>
-      {links.items.map(task => <LinkRow key={task.id} id={task.id} task={task} kind={kind} navigation={navigation} />)}
-      {links.failed ? (
-        <button type="button" onClick={links.retry} className="w-full p-3 text-sm">Ошибка загрузки · Повторить</button>
-      ) : links.hasNext && !links.loading && (
-        <button type="button" onClick={links.more} className="w-full p-3 text-sm hover:bg-[var(--hover-1)]">
-          Показать ещё · {links.total - links.items.length}
+  const ongoing = links.items.filter(t=>!['done','cancelled'].includes(t.status));
+  const query = search.trim().toLowerCase();
+  const matches = (openOnly?ongoing:links.items).filter(t=>
+    ('#'+t.number+' '+t.title+' '+ST_LABEL[t.status]).toLowerCase().includes(query));
+  return <div className="task-link-group">
+    <button className="task-link-label" aria-expanded={!collapsed} onClick={()=>setCollapsed(!collapsed)} type="button">
+      <ChevronRight size={16} className={collapsed?'':'rotate-90'}/>
+      {kind==='child'?'Подзадачи':'Связанные задачи'}
+      {links.loading ? <Loader2 className="size-3 animate-spin"/> : !links.failed && <span>{links.total}</span>}
+    </button>
+    {!collapsed && !links.loading && <>
+      {links.failed && <button type="button" onClick={links.retry} className="w-full p-3 text-sm">Ошибка загрузки · Повторить</button>}
+      {links.total>6 && <div className="relation-tools">
+        <input type="search" value={search} placeholder="Номер, название или статус" aria-label="Поиск по связям"
+          onChange={e=>{setSearch(e.target.value);setLimit(6);}}/>
+        <button type="button" aria-pressed={openOnly} onClick={()=>{setOpenOnly(!openOnly);setLimit(6);}}>
+          Только открытые · {ongoing.length}
         </button>
-      )}
-    </div>
-  );
+      </div>}
+      {matches.slice(0,limit).map(task=><LinkRow key={task.id} id={task.id} task={task} kind={kind} navigation={navigation}/>)}
+      {!matches.length && !links.failed && <p className="py-3">Нет совпадений</p>}
+      {matches.length>limit && <button type="button" className="w-full p-3 text-sm hover:bg-[var(--hover-1)]"
+        onClick={()=>setLimit(limit+10)}>Показать ещё · осталось {matches.length-limit}</button>}
+    </>}
+  </div>;
 }
 
 export function TaskLinksPanel({ task, navigation, onCreate, onRefresh }: {
@@ -109,8 +122,8 @@ export function TaskLinksPanel({ task, navigation, onCreate, onRefresh }: {
       }} />}
       {navigation?.error && <p role="alert" className="px-4 py-3 text-sm">{navigation.error}</p>}
       {parentId && <LinkRow id={parentId} task={task.parentSummary} navigation={navigation} kind="parent" />}
-      <LinkGroup links={children} kind="child" navigation={navigation} />
-      <LinkGroup links={related} kind="related" navigation={navigation} />
+      <LinkGroup key={task.id+"children"} links={children} kind="child" navigation={navigation} />
+      <LinkGroup key={task.id+"related"} links={related} kind="related" navigation={navigation} />
       {!parentId && !linking && [children, related].every(group => !group.loading && !group.failed && !group.total) && (
         <p className="mt-4 text-[var(--text-secondary)]">У этой задачи пока нет связей.</p>
       )}

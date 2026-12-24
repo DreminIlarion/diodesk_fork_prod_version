@@ -645,7 +645,7 @@ export function useDashboardModel() {
   ];
 
   return {
-    loading, GreetingIcon, greeting, handleSearch, searchQuery, setSearchQuery,
+    productsCount, greetingName, loading, GreetingIcon, greeting, handleSearch, searchQuery, setSearchQuery,
     navigate, statCards, tickets, displayedTickets, formatDate, formatTime,
     ticketsLast7Days, isSupport, goToTickets, stats, projects, counterparties,
     isCustomer, counterparty,

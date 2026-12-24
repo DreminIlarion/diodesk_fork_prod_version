@@ -229,7 +229,7 @@ export function TicketMessenger({ ticket }: { ticket: Ticket }) {
       }
     });
     return () => controller.abort();
-  }, [ticket, attempt]);
+  }, [ticket.id, attempt]);
 
   if (failed) return (
     <button className={action} onClick={() => setAttempt(attempt + 1)}>

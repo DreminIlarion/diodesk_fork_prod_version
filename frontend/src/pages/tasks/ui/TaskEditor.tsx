@@ -1,3 +1,4 @@
+import { singleLine } from '@/shared/lib/displayText';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { Plus, Loader2, X, Check, File as FileIcon, Trash2 } from 'lucide-react';
 import { TaskEditorSettings } from './TaskEditorSettings';
@@ -57,7 +58,7 @@ export function TaskEditor(props: Parameters<typeof useTaskEditorModel>[0] & {
               <label htmlFor="task-title" className="mb-2 block text-sm font-bold">
                 Название <span className="text-red-400">*</span>
               </label>
-              <input id="task-title" required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Что нужно сделать?" autoFocus className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--hover-1)] px-3 py-3 text-base font-semibold outline-none focus:border-[var(--accent)]" />
+              <input id="task-title" required value={title} onChange={(e) => setTitle(singleLine(e.target.value))} placeholder="Что нужно сделать?" autoFocus className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--hover-1)] px-3 py-3 text-base font-semibold outline-none focus:border-[var(--accent)]" />
             </div>
 
             {/* Описание */}

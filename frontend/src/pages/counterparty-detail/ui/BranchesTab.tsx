@@ -38,7 +38,6 @@ export function BranchesTab({
 
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [rateValidationAttempted, setRateValidationAttempted] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);

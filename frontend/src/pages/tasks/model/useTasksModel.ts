@@ -8,13 +8,12 @@ import { useBoardView } from './useBoardView';
 
 export function useTasksModel() {
   const taskBoardState = useTaskBoardState();
-  const boardScroll = useBoardScroll(taskBoardState);
-  const taskQueries = useTaskQueries(taskBoardState);
-  const taskTransitions = useTaskTransitions({ ...taskBoardState, ...taskQueries });
-  const taskDrag = useTaskDrag({ ...taskBoardState, ...taskTransitions, ...taskQueries });
-  const boardView = useBoardView(taskBoardState);
+  const board = { ...taskBoardState, ...useTaskQueries(taskBoardState) };
+  const boardScroll = useBoardScroll(board);
+  const taskTransitions = useTaskTransitions(board);
+  const taskDrag = useTaskDrag({ ...board, ...taskTransitions });
+  const boardView = useBoardView(board);
+  const navigation = useBoardNavigation(board);
 
-  const navigation = useBoardNavigation({ ...taskBoardState, ...taskQueries });
-
-  return { ...navigation, ...taskBoardState, ...boardScroll, ...taskQueries, ...taskTransitions, ...taskDrag, ...boardView };
+  return { ...navigation, ...board, ...boardScroll, ...taskTransitions, ...taskDrag, ...boardView };
 }

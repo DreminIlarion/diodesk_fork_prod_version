@@ -8,7 +8,7 @@ import { type ViewMode, type Timesheet, type Worklog, type Task } from './model/
 import { MOCK_TIMESHEETS, MOCK_WORKLOGS, MOCK_USER_ID, MOCK_APPROVER_ID, MOCK_TASKS,
   TIMESHEET_STATUSES } from './model/config';
 import { dateISO, todayISO } from './lib/dates';
-import { fmtHours, getGreeting, fmtRelative, getTSStatusMeta, fmtPeriod,
+import { fmtHours, fmtRelative, getTSStatusMeta, fmtPeriod,
   getCounterpartyName, getProjectName } from './lib/helpers';
 import { StatCard } from './ui/StatCard';
 import { WorklogRow } from './ui/WorklogRow';
@@ -209,8 +209,6 @@ export default function TimesheetsPage() {
     </div>
   );
 
-  const greeting = getGreeting();
-  const GreetIcon = greeting.icon;
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">

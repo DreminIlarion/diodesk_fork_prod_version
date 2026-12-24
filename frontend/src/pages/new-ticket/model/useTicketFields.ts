@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { counterpartiesApi } from '@/entities/api/client';
 import type { Counterparty, Project, TicketTag } from '@/entities/types';
 import type { useTicketForm } from './useTicketForm';
@@ -161,6 +161,13 @@ export function useTicketFields({
     if (!actualReporter?.id) missingFields.push({field:'reporter', message:'Укажите инициатора'});
   }
 
+  const previousStep = useRef(1);
+  const review = () => {
+    if (missingFields.length) return;
+    previousStep.current = step;
+    setValidationErrors([]);
+    setStep(3);
+  };
   const goToNextStep = () => {
     if (missingFields.length) {
       setValidationErrors(missingFields.map(item => item.message));
@@ -168,13 +175,14 @@ export function useTicketFields({
     }
     setValidationErrors([]);
 
-    setStep((current) => Math.min(3, current + 1));
+    if (step === 2) review();
+    else setStep(2);
   };
 
   const goToPreviousStep = () => {
     setValidationErrors([]);
 
-    setStep((current) => Math.max(1, current - 1));
+    setStep(step === 3 ? previousStep.current : 1);
   };
 
   useEffect(() => {
@@ -264,8 +272,8 @@ export function useTicketFields({
   };
 
   return {
-    selectCounterparty, selectProject, handleGeneralFileSelect, openFilePicker,
+    handleSelectionTypeChange, selectCounterparty, selectProject, handleGeneralFileSelect, openFilePicker,
     handleGeneralDrop, removeGeneralFile, removeTag, toggleTag, addCustomTag,
-    goToPreviousStep, goToNextStep, missingFields,
+    goToPreviousStep, goToNextStep, review, missingFields,
   };
 }

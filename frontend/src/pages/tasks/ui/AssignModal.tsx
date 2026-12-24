@@ -6,7 +6,7 @@ import { type TaskViewItem, type DDOpt } from '../model/types';
 import { SelectDD } from './SelectDD';
 
 /* ───────────────── assign modal ───────────────── */
-export function AssignModal({ task, targetStatus, umap, loading, onClose, onOk }: {
+export function AssignModal({ task, umap, loading, onClose, onOk }: {
   task: TaskViewItem;
   targetStatus: 'todo' | 'in_progress';
   umap: Map<string, SimpleUser | CounterpartyCustomer>;

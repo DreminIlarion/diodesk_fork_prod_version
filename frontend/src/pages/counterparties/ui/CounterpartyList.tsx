@@ -35,11 +35,6 @@ export function CounterpartyList({ model }: { model: ReturnType<typeof useCounte
             ? matchedBranches
             : branches;
 
-        const hiddenBranchesCount =
-          hasSearch && hasMatchedBranch
-            ? branches.length - matchedBranches.length
-            : 0;
-
         const contactPerson =
           (company as any).contact_person ||
           ((company as any).contact_persons?.[0] ?? null);

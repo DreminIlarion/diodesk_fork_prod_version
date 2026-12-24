@@ -1,12 +1,14 @@
+import { useQuery } from '@tanstack/react-query';
+import { ticketsApi } from '@/entities/api/client';
 import { canViewTasks } from '@/entities/session/model/taskAccess';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import React from 'react';
 import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
-import { projectsApi } from '@/entities/api/client';
+import { directories } from '@/entities/api/directories';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { useToast } from '@/shared/ui/use-toast';
 import type { TaskStatus, TaskPriority, TaskKanbanContext, SimpleUser, CounterpartyCustomer } from '@/entities/types';
-import { type CtxMode, type TaskViewColumn, type LastMove, type ViewMode } from './types';
+import { type CtxMode, type LastMove, type ViewMode } from './types';
 import { COL_ORDER } from './config';
 
 export function useTaskBoardState() {
@@ -65,23 +67,39 @@ export function useTaskBoardState() {
 
   const mode = (searchParams.get('mode') as CtxMode)
     ?? (up ? 'project' : ua ? 'assignee' : ut ? 'ticket' : 'my');
-  const setMode = (m: CtxMode) => setFilter({ mode: m === 'my' ? null : m });
+  const selP = mode === 'project' ? up ?? '' : '';
+  const selA = mode === 'assignee' ? ua ?? '' : '';
+  const selT = mode === 'ticket' ? ut ?? '' : '';
+  const selStage = selP ? searchParams.get('stage_id') ?? '' : '';
 
-  const selP = searchParams.get('project_id') ?? '';
-  const selA = searchParams.get('assignee_id') ?? '';
-  const selT = searchParams.get('ticket_id') ?? '';
-  const selStage = searchParams.get('stage_id') ?? '';
+  function setMode(next: CtxMode) {
+    if (next === mode) return;
+    setSelTLabel('');
+    setFilter({
+      mode: next === 'my' ? null : next,
+      project_id: null,
+      stage_id: null,
+      ticket_id: null,
+      assignee_id: null,
+    });
+  }
+
+  const [projectName,setProjectName] = useState('');
   const [projectStages, setProjectStages] = useState<any[]>([]);
   const [loadingStages, setLoadingStages] = useState(false);
   const [selTLabel, setSelTLabel] = useState('');
   const ticketLabelsRef = useRef<Record<string, string>>({});
   const ticketNumbersRef = useRef<Record<string, string>>({});
+  const ticket = useQuery({
+    queryKey: ['tickets','task-filter',selT],
+    enabled: !!selT && !ticketNumbersRef.current[selT],
+    queryFn: () => ticketsApi.getById(selT),
+    staleTime: 60_000,
+  });
+  const selectedTicketNumber = ticketNumbersRef.current[selT] || ticket.data?.number;
+  const selectedTicketLabel = ticketLabelsRef.current[selT] ||
+    (ticket.data ? ticket.data.number + ' — ' + ticket.data.title : '');
 
-  const [umap, setUmap] = useState<Map<string, SimpleUser | CounterpartyCustomer>>(new Map());
-  const [cols, setCols] = useState<TaskViewColumn[]>([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [moreCol, setMoreCol] = useState<TaskStatus | null>(null);
 
   const [drag, setDrag] = useState<{ id: string; from: TaskStatus } | null>(null);
@@ -149,7 +167,6 @@ export function useTaskBoardState() {
 
   const q = searchParams.get('q') ?? '';
     const fp = (searchParams.get('priorities')?.split(',').filter(Boolean) ?? []) as TaskPriority[];
-  const fpKey = fp.join(',');
   const fo = searchParams.get('overdue') === '1';
   const setQ = (v: string) => setFilter({ q: v });
   const setFp = (v: TaskPriority[] | ((prev: TaskPriority[]) => TaskPriority[])) => {
@@ -190,22 +207,20 @@ export function useTaskBoardState() {
 
     const viewMode = (searchParams.get('view') ?? 'kanban') as ViewMode;
   const setViewMode = (v: ViewMode) => setFilter({ view: v === 'kanban' ? null : v });
-  const fpR = useRef(fp);
-  const foR = useRef(fo);
-  fpR.current = fp;
-  foR.current = fo;
 
   useEffect(() => {
     let cancelled = false;
     if (!selP) {
+      setProjectName('');
       setProjectStages([]);
-      if (selStage) setFilter({ stage_id: null });
+      setLoadingStages(false);
       return;
     }
     setLoadingStages(true);
-    projectsApi.getById(selP)
+    directories.project(selP)
       .then(proj => {
         if (cancelled) return;
+        setProjectName(proj.name);
         const sorted = [...(proj.stages ?? [])].sort(
           (a: any, b: any) => a.execution_order - b.execution_order,
         );
@@ -230,17 +245,17 @@ export function useTaskBoardState() {
   return {
     boardScrollRef, bottomTrackRef, scrollRafRef, boardInnerRef,
     setFixedBoardScrollbarStyle, scrollbarThumbPercentRef, setBoardScrollWidth,
-    setBoardViewportWidth, viewMode, loading, cols, setUmap, mode, selP, selT, selA,
-    setCols, setTotal, setLoading, setRefreshing, ctx, fpR, foR, selStage, toast, fpKey,
+    setBoardViewportWidth, viewMode, mode, selP, selT, selA,
+    ctx, selStage, toast,
     fo, setMoreCol, showUndoMove, highlightMovedTask, revealTask,
     setDrag, setDragO, drag, lastMove,
     setLastMove, q, visibleStatuses, fp, staff, ticketLabelsRef, ticketNumbersRef,
-    scrollbarDragRef, total, refreshing, setQ, setSf, sf, setFp, setFo, setFilter,
+    scrollbarDragRef, setQ, setSf, sf, setFp, setFo, setFilter,
     setShowStatusFilter, showStatusFilter, setVisibleStatuses, setMode,
-    projectStages, loadingStages, navigate, setSelTLabel, umap, setProfileUser,
+    projectStages, loadingStages, navigate, setSelTLabel, setProfileUser,
     setViewMode, dragO, highlightTaskId, moreCol,
     boardScrollWidth, boardViewportWidth, fixedBoardScrollbarStyle, pauseUndoTimer,
-    resumeUndoTimer, selTLabel,
+    resumeUndoTimer, selTLabel: selectedTicketLabel || selTLabel, selectedTicketNumber, projectName,
     profileUser,
   };
 }

@@ -4,7 +4,7 @@ import { PROJECT_ROLES } from './config';
 /* ═══════════════════════════════════════════════════════════════
    TYPES
 ═══════════════════════════════════════════════════════════════ */
-export type TabType = 'info' | 'members' | 'tickets' | 'contracts';
+export type TabType = 'info' | 'analytics' | 'members' | 'tickets' | 'contracts';
 
 export type UserOption = CounterpartyCustomer | SimpleUser;
 

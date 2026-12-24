@@ -1,3 +1,4 @@
+import { singleLine } from '@/shared/lib/displayText';
 import { ArrowLeft, UserCircle, Package, AlertCircle, ChevronDown } from 'lucide-react';
 import { useNewCounterpartyModel } from './model/useNewCounterpartyModel';
 import { CompanyFields } from './ui/CompanyFields';
@@ -119,11 +120,11 @@ export default function NewCounterpartyPage() {
                   />
               </label>
               <div className="work-label">Электронная почта
-                <EmailInput value={formData.email} onChange={email=>setFormData(prev=>({...prev,email}))}/>
+                <EmailInput value={formData.email ?? ''} onChange={email=>setFormData(prev=>({...prev,email}))}/>
               </div>
             </div>
             <label className="work-label">Фактический адрес
-              <input className="work-input" value={formData.address || ''} onChange={e=>setFormData(prev=>({...prev,address:e.target.value}))} placeholder="Город, улица, дом"/>
+              <input className="work-input" value={formData.address || ''} onChange={e=>setFormData(prev=>({...prev,address:singleLine(e.target.value)}))} placeholder="Город, улица, дом"/>
             </label>
           </section>
 

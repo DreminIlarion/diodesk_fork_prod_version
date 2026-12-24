@@ -1,3 +1,4 @@
+import { useTicketStatus } from '@/entities/ticket/queries';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Image, File } from 'lucide-react';
 import { ticketsApi } from '@/entities/api/client';
@@ -14,7 +15,7 @@ export function useTicketActions({
   setEditTitle, setEditDescBlocks, setEditPriority, setEditTags, setShowEditModal,
   setSavingEdit, editDescBlocks, editTitle, editPriority, editTags,
   activeTab, setImagePreviews, setPreviewErrors,
-  ticketNumber, loadTicketByNumber, setPreviewFile, project
+  setPreviewFile, project
 }: ReturnType<typeof useTicketData>) {
 
   const handleReply = useCallback((cid: string) => {
@@ -38,15 +39,18 @@ export function useTicketActions({
     finally { setDownloadingId(null); }
   }, [toast]);
 
+  const { mutateAsync: changeStatus } = useTicketStatus(ticket?.id);
   const handleStatusChange = useCallback(async (s: string) => {
     if (!ticket || updatingStatus || !availableStatuses.includes(s)) return;
 
     setUpdatingStatus(true);
 
     try {
-      const updated = await ticketsApi.updateTicketStatus(ticket.id, s as any);
+      const updated = await changeStatus({
+        id: ticket.id, number: ticket.number, previous: ticket.status, status: s,
+      });
 
-      setTicket({ ...ticket, ...updated, history: ticket.history });
+      setTicket(current => current?.id === ticket.id ? { ...current, ...updated, history: current.history } : current);
 
 
       toast({
@@ -65,7 +69,7 @@ export function useTicketActions({
     } finally {
       setUpdatingStatus(false);
     }
-  }, [availableStatuses, updatingStatus, ticket, toast]);
+  }, [availableStatuses, updatingStatus, ticket, toast, changeStatus, setTicket]);
 
   const handleAssign = useCallback(async (aid: string | null) => {
     if (!ticket) return;
@@ -146,7 +150,7 @@ export function useTicketActions({
       }
       let finalDesc = serializeBlocks(editDescBlocks);
       for (const [blockId, attachmentId] of Object.entries(uploadMap)) {
-        finalDesc = finalDesc.replaceAll(`![image](local:${blockId})`, `![image](media://${attachmentId})`);
+        finalDesc = finalDesc.split(`![image](local:${blockId})`).join(`![image](media://${attachmentId})`);
       }
       if (/!\[image\]\(local:[^)]+\)/.test(finalDesc)) {
         toast({ title: 'Ошибка', description: 'В описании остались незагруженные изображения.', variant: 'destructive' });
@@ -210,7 +214,6 @@ export function useTicketActions({
     };
   }, [activeTab, ticket?.attachments, setImagePreviews, setPreviewErrors]);
 
-  useEffect(() => { if (ticketNumber) loadTicketByNumber(ticketNumber); }, [ticketNumber, loadTicketByNumber]);
 
   const openPreview = useCallback((f: any) => setPreviewFile(f), []);
   const closePreview = useCallback(() => setPreviewFile(null), []);

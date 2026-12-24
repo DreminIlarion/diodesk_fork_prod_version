@@ -1,3 +1,5 @@
+import { taskOptionGroups } from '../lib/taskOptionGroups';
+import { useTaskPages } from '@/entities/task/useTaskPages';
 import { handleOptionKey } from '../lib/optionKeys';
 import { useState, useEffect, useRef } from 'react';
 import React from 'react';
@@ -6,12 +8,26 @@ import { Search, X, Check, ChevronDown } from 'lucide-react';
 import { type DDOpt } from '../model/types';
 import { useDDPos } from '../lib/dropdownPosition';
 
-export function SelectDD({ value, onChange, options, placeholder, icon: LI, searchable, disabled }: {
+export function SelectDD({ value, onChange, options, placeholder, icon: LI, searchable, disabled, stageProject }: {
+  stageProject?: string;
   value: string; onChange: (v: string) => void; options: DDOpt[];
   placeholder?: string; icon?: React.ComponentType<{ className?: string }>;
   searchable?: boolean; disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const board = useTaskPages({type:'project',project_id:stageProject || ''},{size:20},
+    !!stageProject && open,true);
+  const counts = React.useMemo(()=>{
+    if (!stageProject || !board.data || board.hasNextPage || board.isError) return null;
+    const result = new Map<string,number>();
+    const seen = new Set<string>();
+    for (const page of board.data.pages) for (const col of page.columns) for (const task of col.tasks.items) {
+      if (!task.stage_id || seen.has(task.id)) continue;
+      seen.add(task.id);
+      result.set(task.stage_id,(result.get(task.stage_id)??0)+1);
+    }
+    return result;
+  },[stageProject,board.data,board.hasNextPage,board.isError]);
   const [q, setQ] = useState('');
   const tRef = useRef<HTMLDivElement>(null);
   const dRef = useRef<HTMLDivElement>(null);
@@ -39,6 +55,7 @@ export function SelectDD({ value, onChange, options, placeholder, icon: LI, sear
       (o.sublabel || '').toLowerCase().includes(q.toLowerCase()),
     )
     : options;
+  const {ordered,split} = taskOptionGroups(fl,counts);
 
   const dd = open
     ? createPortal(
@@ -62,17 +79,25 @@ export function SelectDD({ value, onChange, options, placeholder, icon: LI, sear
             {!value && <Check className="w-4 h-4 text-[var(--accent)]" />}
           </div>
           {fl.length === 0 && q && <div className="px-3 py-4 text-center text-sm text-[var(--text-primary)]/40">Не найдено</div>}
-          {fl.map((o) => (
+          {ordered.map((o,index) => (
+            <React.Fragment key={o.value}>
+            {split>0 && index===split && <div className="mt-1 border-t border-[var(--border-color)] px-3 py-2 text-xs font-semibold text-[var(--text-secondary)]">Без задач</div>}
             <div data-selected={o.value === value} key={o.value} role="button" tabIndex={0} onClick={() => { onChange(o.value); setOpen(false); }}
               className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm cursor-pointer ${o.value === value ? 'bg-[var(--accent)]/10 text-[var(--accent)] font-medium' : 'hover:bg-[var(--hover-2)] text-[var(--text-primary)]'}`}>
               {o.dotColor && <span className={`w-2 h-2 rounded-full shrink-0 ${o.dotColor}`} />}
               {o.icon && <span className="shrink-0">{o.icon}</span>}
               <div className="flex-1 min-w-0">
                 <span className="block truncate">{o.label}</span>
-                {o.sublabel && <span className="block text-xs text-[var(--text-primary)]/40 truncate">{o.sublabel}</span>}
+                <span className="block text-xs text-[var(--text-secondary)]">
+                  {o.sublabel}
+                  {stageProject && <strong title="Все доступные задачи этапа без фильтров">
+                    {' · '}{counts ? (counts.has(o.value) ? 'Задач: '+counts.get(o.value) : 'Нет задач') : board.isError ? 'Нет данных' : 'Считаем…'}
+                  </strong>}
+                </span>
               </div>
               {o.value === value && <Check className="w-4 h-4 text-[var(--accent)] shrink-0" />}
             </div>
+            </React.Fragment>
           ))}
         </div>
       </div>,

@@ -5,7 +5,7 @@ import { VIEWS } from '../model/config';
 import '@/shared/ui/detailPage.css';
 
 export function ViewNavigation({view,onChange}:{view:ViewType;onChange:(view:ViewType)=>void}) {
-  const primary = ['plan','timeline'];
+  const primary = ['plan','timeline','analytics'];
   const more = VIEWS.filter(item=>item.id!=='table' && !primary.includes(item.id));
   const selected = more.find(item=>item.id===view);
   return <nav className="pd-tabs stage-views" aria-label="Вид этапов">

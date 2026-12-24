@@ -2,6 +2,7 @@ import { collectPages, pagesOf } from '@/shared/lib/pagination';
 import { usersApi } from './users';
 import api from './transport';
 import type {
+  Comment,
   CounterpartyCustomer,
   PaginatedResponse,
   Ticket,
@@ -53,7 +54,7 @@ export const ticketsApi = {
     size: number = 10,
     filters?: {
       status?: TicketStatus | ApiTicketStatus | (TicketStatus|ApiTicketStatus)[];  //  Поддержка массива
-      priority?: TicketPriority;
+      priority?: TicketPriority | 'low' | 'medium' | 'high' | 'critical';
       ticket_type?: string;
       tags?: string[];
       query?: string;
@@ -64,7 +65,8 @@ export const ticketsApi = {
       created_after?: string;
       created_before?: string;
       stage_ids?: string[];
-    }
+    },
+    signal?: AbortSignal
   ): Promise<PaginatedResponse<TicketListItem>> => {
     const response = await api.post<PaginatedResponse<TicketListItem>>(
       '/api/v1/tickets/search',
@@ -103,6 +105,7 @@ export const ticketsApi = {
 
       },
       {
+        signal,
         params: {
           page, size,
           created_after: filters?.created_after || undefined,
@@ -303,6 +306,10 @@ export const ticketsApi = {
     await api.post(`/api/v1/tickets/comments/${commentId}/reactions`, {
       reaction_type: reactionType
     });
+  },
+
+  deletePermanently: async (id: string, number: string) => {
+    await api.delete(`/api/v1/tickets/${id}/permanent`, { params: { number } });
   },
 
   archiveTicket: (ticketId: string) =>

@@ -27,10 +27,10 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
       <section data-field="kind">
         <div className="mb-4">
           <h2 className="text-xl font-semibold text-[var(--text-primary)]">
-            Вид заявки
+            От кого заявка?
           </h2>
           <p className="mt-1 text-base text-[var(--text-primary)]/50">
-            От кого поступило обращение?
+            Выберите источник обращения
           </p>
         </div>
 
@@ -243,13 +243,8 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
         <section data-field="binding">
           <div className="mb-4">
             <h2 className="text-xl font-semibold text-[var(--text-primary)]">
-              Привязка заявки
+              Заявка относится к проекту?
             </h2>
-            <p className="mt-1 text-base text-[var(--text-primary)]/50">
-              {ticketViewType === 'company'
-                ? 'Внутренний проект или прочая заявка'
-                : 'Проект контрагента или прочая заявка'}
-            </p>
           </div>
 
           <div className="grid gap-3 ">
@@ -278,7 +273,7 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
               />
               <div className="min-w-0 flex-1">
                 <div className="text-base font-semibold text-[var(--text-primary)]">
-                  Заявка по проекту
+                  Да, выбрать проект
                 </div>
                 <div className="text-sm text-[var(--text-primary)]/45">
                   Привязать к проекту
@@ -311,7 +306,7 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
               />
               <div className="min-w-0 flex-1">
                 <div className="text-base font-semibold text-[var(--text-primary)]">
-                  Прочая заявка
+                  Нет, без проекта
                 </div>
                 <div className="text-sm text-[var(--text-primary)]/45">
                   {ticketViewType === 'company'

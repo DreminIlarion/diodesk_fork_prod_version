@@ -1,3 +1,4 @@
+import { singleLine } from '@/shared/lib/displayText';
 import { PRIORITY_OPTIONS } from '@/entities/ticket/presentation';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import { ActionButton } from '@/shared/ui/ActionButton';
@@ -49,7 +50,7 @@ export function EditTicketModal({ model }: { model: ReturnType<typeof useTicketD
             <input
               type="text"
               value={editTitle}
-              onChange={(e) => setEditTitle(e.target.value)}
+              onChange={(e) => setEditTitle(singleLine(e.target.value))}
               className="w-full px-4 py-3 bg-[var(--hover-2)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] text-base focus:outline-none focus:border-[var(--accent)]/30 focus:ring-2 focus:ring-[var(--accent-ring)]"
             />
           </div>

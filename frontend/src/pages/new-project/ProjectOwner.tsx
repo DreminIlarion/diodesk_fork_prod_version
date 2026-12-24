@@ -1,6 +1,6 @@
+import { directories } from '@/entities/api/directories';
 import { useEffect, useState } from 'react';
 import { Crown } from 'lucide-react';
-import { usersApi } from '@/entities/api/client';
 import type { SimpleUser, User } from '@/entities/types';
 import { FilterDropdown } from '@/shared/ui/FilterDropdown';
 
@@ -21,7 +21,7 @@ export function ProjectOwner({ creator, value, onChange }: Props) {
     let active = true;
     setLoading(true);
     setFailed(false);
-    usersApi.directory().then(({ items }) => {
+    directories.users().then(({ items }) => {
       if (active) setPeople(items.filter(person => person.is_active !== false));
     }).catch(() => {
       if (active) setFailed(true);

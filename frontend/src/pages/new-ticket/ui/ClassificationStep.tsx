@@ -14,11 +14,11 @@ export function ClassificationStep({ model }: { model: ReturnType<typeof useNewT
     <div>
       <div className="mb-7">
         <h2 className="text-2xl font-semibold text-[var(--text-primary)]">
-          Классификация
+          Тип и приоритет
         </h2>
 
         <p className="mt-1 text-base text-[var(--text-primary)]/50">
-          Укажите тип, приоритет и теги заявки
+          Выберите подходящие параметры. Теги можно пропустить.
         </p>
       </div>
 
@@ -46,11 +46,11 @@ export function ClassificationStep({ model }: { model: ReturnType<typeof useNewT
 
           <div>
             <p className="text-base font-semibold text-[var(--text-primary)]">
-              Не удалось подобрать классификацию
+              Автоподбор недоступен
             </p>
 
             <p className="text-sm text-[var(--text-primary)]/55">
-              Выберите параметры вручную
+              Проверьте выбранные значения и продолжайте.
             </p>
           </div>
         </div>
@@ -62,7 +62,7 @@ export function ClassificationStep({ model }: { model: ReturnType<typeof useNewT
 
           <div>
             <p className="text-base font-semibold text-[var(--text-primary)]">
-              Классификация подобрана
+              Тип и приоритет подобрана
             </p>
 
             <p className="text-sm text-[var(--text-primary)]/55">

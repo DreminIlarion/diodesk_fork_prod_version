@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMarkNotifications, useNotificationKeys } from '@/entities/notification/model/queries';
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { notificationsApi, ticketsApi, type Notification } from '@/entities/api/client';
 import { useNotifications } from '@/entities/notification/model/NotificationsContext';
@@ -7,70 +9,40 @@ import { useEntryState } from '@/shared/hooks/useEntryState';
 
 export function useNotificationFeed() {
   const navigate = useNavigate();
-  const { unreadCount, refreshUnreadCount, lastNotification } = useNotifications();
+  const { unreadCount } = useNotifications();
   const [filter, setFilter] = useEntryState('notifications', {page:1, unread:false});
   const { page, unread } = filter;
-  const [items, setItems] = useState<Notification[]>([]);
-  const [pages, setPages] = useState(1);
-  const [total, setTotal] = useState<number>();
-  const [loading, setLoading] = useState(true);
-  const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState<string>();
-  const revision = useRef(0);
-
-  const reload = useCallback(async () => {
-    const current = ++revision.current;
-    setLoading(true);
-    setFailed(false);
-    try {
-      const data = await notificationsApi.getAll(page, 20, unread);
-      if (current !== revision.current) return;
-      const last = Math.max(1, data.total_pages);
-      if (page > last) {
-        setFilter({page:last, unread});
-        return;
-      }
-      setItems(data.items);
-      setPages(last);
-      if (!unread) setTotal(data.total_items);
-    } catch {
-      if (current === revision.current) setFailed(true);
-    } finally {
-      if (current === revision.current) setLoading(false);
-    }
-  }, [page, unread, setFilter]);
+  const client = useQueryClient();
+  const keys = useNotificationKeys();
+  const mutation = useMarkNotifications();
+  const busy = keys.pending ? mutation.variables ?? 'all' : undefined;
+  const list = useQuery({
+    queryKey: [...keys.lists, unread, page],
+    queryFn: ({ signal }) => notificationsApi.getAll(page, 20, unread, signal),
+    enabled: keys.enabled,
+  });
+  const items = list.data?.items ?? [];
+  const pages = Math.max(1, list.data?.total_pages ?? 1);
+  const total = unread
+    ? client.getQueryData<typeof list.data>([...keys.lists, false, 1])?.total_items
+    : list.data?.total_items;
+  const loading = list.isPending;
+  const failed = list.isError && !list.data;
 
   useEffect(() => {
-    void reload();
-    return () => { revision.current++; };
-  }, [reload]);
-
-  const seen = useRef(lastNotification);
-  useEffect(() => {
-    if (!lastNotification || seen.current === lastNotification) return;
-    const timer = setTimeout(() => { seen.current = lastNotification; if (unread) setTotal(undefined); void reload(); }, 300);
-    return () => clearTimeout(timer);
-  }, [lastNotification, reload, unread]);
+    if (!busy && list.data && page > pages) setFilter({ page: pages, unread });
+  }, [busy, list.data, page, pages, unread, setFilter]);
 
   function refresh() {
-    void refreshUnreadCount();
-    void reload();
+    void client.invalidateQueries({ queryKey: keys.root });
   }
 
   async function mark(item?: Notification) {
-    if (busy || item?.read) return;
-    setBusy(item?.id ?? 'all');
+    if (item?.read || client.isMutating({ mutationKey: keys.write })) return;
     try {
-      if (item) await notificationsApi.markAsRead(item.id);
-      else await notificationsApi.markAllAsRead();
-      setItems(rows => unread ? rows.filter(row => item && row.id !== item.id) :
-        rows.map(row => !item || row.id === item.id ? {...row,read:true} : row));
-      await Promise.all([refreshUnreadCount(), reload()]);
-      if (!item) toast({title:'Все уведомления прочитаны', variant:'success'});
+      await mutation.mutateAsync(item?.id);
     } catch {
-      toast({title:'Не удалось отметить прочитанным', description:'Попробуйте ещё раз.', variant:'destructive'});
-    } finally {
-      setBusy(undefined);
+      // The mutation restores all affected pages and displays the error.
     }
   }
 
@@ -88,8 +60,6 @@ export function useNotificationFeed() {
 
   return { items, unreadCount, total, pages, page, unread, busy, loading, failed, mark, open, refresh,
     select: (next: boolean, index = 1) => {
-      setLoading(true);
-      setItems([]);
       setFilter({unread:next, page:index});
       window.scrollTo({top:0});
     },

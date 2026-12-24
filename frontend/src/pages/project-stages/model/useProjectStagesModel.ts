@@ -1,8 +1,10 @@
+import { staffDirectory } from '@/entities/api/directories';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/shared/ui/use-toast';
 import { VIEWS } from './config';
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { projectsApi, usersApi } from '@/entities/api/client';
+import { projectsApi } from '@/entities/api/client';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import type { Project, ProjectStageResponse } from '@/entities/types';
 import { type UsersMap, type ViewType, type Screen, type StagePayload,
@@ -14,11 +16,6 @@ export function useProjectStagesModel() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
 
-  const [project, setProject] = useState<Project | null>(null);
-  const [stages, setStages] = useState<ProjectStageResponse[]>([]);
-  const [users, setUsers] = useState<UsersMap>({});
-
-  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const location = useLocation();
   const [params, setParams] = useSearchParams();
@@ -50,81 +47,72 @@ export function useProjectStagesModel() {
     toast({ title: message, variant: type === 'error' ? 'destructive' : type === 'info' ? 'default' : 'success' });
   }, []);
 
-  const loadProject = useCallback(async () => {
-    if (!projectId) return null;
-
-    const data = await projectsApi.getById(projectId);
-    setProject(data);
-    setStages(sortStages(data.stages ?? []));
-    return data;
-  }, [projectId]);
-
-  /* LOAD */
+  const client = useQueryClient();
+  const key = ['projects', 'detail', projectId];
+  const detail = useQuery({
+    queryKey: key, enabled: !!projectId, queryFn: () => projectsApi.getById(projectId!),
+    refetchOnWindowFocus: !busy,
+  });
+  const project = detail.data;
+  const loading = detail.isLoading;
+  const loadProject = () => detail.refetch({ throwOnError: true });
+  const directory = useQuery({
+    ...staffDirectory,
+    select: data => {
+      const result: UsersMap = {};
+      for (const u of data.items) {
+        result[u.id] = {
+          id: u.id, avatar_url: u.avatar_url, email: u.email,
+          full_name: u.full_name || u.username || u.email || 'Без имени',
+        };
+      }
+      return result;
+    },
+  });
+  const users = directory.data ?? {};
   useEffect(() => {
-    if (!projectId) {
-      setLoading(false);
-      return;
+    if (detail.isError) push('Не удалось загрузить проект', 'error');
+    if (directory.isError) push('Не удалось загрузить сотрудников', 'error');
+  }, [detail.isError, directory.isError, push]);
+
+  function saveStage(saved: ProjectStageResponse) {
+    client.setQueryData<Project>(key, old => old && ({
+      ...old, stages: old.stages?.map(item => item.id === saved.id ? saved : item),
+    }));
+  }
+  const transitions = {
+    start: projectsApi.startStage, pause: projectsApi.pauseStage, resume: projectsApi.resumeStage,
+    complete: projectsApi.completeStage, skip: projectsApi.skipStage,
+  };
+  const nextStatus = {
+    start: 'active', pause: 'on_hold', resume: 'active', complete: 'completed', skip: 'skipped',
+  } as const;
+  const transition = useMutation({
+    mutationKey: ['projects', 'stage-status', projectId],
+    mutationFn: ({ id, action }: { id: string; action: keyof typeof transitions }) =>
+      transitions[action](projectId!, id),
+    onMutate: () => client.cancelQueries({ queryKey: key }),
+    onSuccess: async updated => {
+      if (updated?.id === projectId && Array.isArray(updated.stages)) client.setQueryData(key, updated);
+      else await client.invalidateQueries({ queryKey: key });
+    },
+  });
+  const assignment = useMutation({
+    mutationKey: ['projects', 'stage-owner', projectId],
+    mutationFn: ({ id, responsible_id }: { id: string; responsible_id: string | null }) =>
+      projectsApi.updateStage(projectId!, id, { responsible_id }),
+    onMutate: () => client.cancelQueries({ queryKey: key }),
+    onSuccess: saveStage,
+  });
+  const stages = sortStages(project?.stages ?? []).map(stage => {
+    if (transition.isPending && transition.variables.id === stage.id) {
+      return { ...stage, status: nextStatus[transition.variables.action] };
     }
-
-    let cancelled = false;
-
-    const load = async () => {
-      setLoading(true);
-      try {
-        const data = await projectsApi.getById(projectId);
-        if (!cancelled) {
-          setProject(data);
-          setStages(sortStages(data.stages ?? []));
-        }
-      } catch (error) {
-        console.error('Failed to load project:', error);
-        if (!cancelled) push('Не удалось загрузить проект', 'error');
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-
-    void load();
-    return () => { cancelled = true; };
-  }, [projectId, push]);
-
-  /* LOAD USERS */
-  useEffect(() => {
-    let cancelled = false;
-
-    const load = async () => {
-      try {
-        const result: UsersMap = {};
-        let page = 1;
-        let totalPages = 1;
-
-        do {
-          const response = await usersApi.getAllUsers(page, 100);
-          if (cancelled) return;
-
-          response.items.forEach(u => {
-            result[u.id] = {
-              id: u.id,
-              avatar_url: u.avatar_url,
-              full_name: u.full_name || u.username || u.email || 'Без имени',
-              email: u.email,
-            };
-          });
-
-          totalPages = response.total_pages;
-          page++;
-        } while (page <= totalPages && !cancelled);
-
-        if (!cancelled) setUsers(result);
-      } catch (error) {
-        console.error('Failed to load users:', error);
-        if (!cancelled) push('Не удалось загрузить сотрудников', 'error');
-      }
-    };
-
-    void load();
-    return () => { cancelled = true; };
-  }, [push]);
+    if (assignment.isPending && assignment.variables.id === stage.id) {
+      return { ...stage, responsible_id: assignment.variables.responsible_id };
+    }
+    return stage;
+  });
 
   const selectedStage = screen.type === 'detail'
     ? stages.find(s => s.id === screen.stageId) ?? null
@@ -163,7 +151,7 @@ export function useProjectStagesModel() {
       });
 
       const updatedStages = sortStages(response.stages ?? []);
-      setStages(updatedStages);
+      client.setQueryData(key, response);
       const created = updatedStages.find(item => !beforeIds.has(item.id) && item.name.trim() === payload.name);
       if (!created) {
         goList();
@@ -176,7 +164,7 @@ export function useProjectStagesModel() {
         const details = { responsible_id: payload.responsible_id, completion_criteria: payload.completion_criteria };
         try {
           const saved = await projectsApi.updateStage(projectId, created.id, details);
-          setStages(prev => prev.map(item => item.id === created.id ? saved : item));
+          saveStage(saved);
         } catch {
           setPendingDetails({ ...created, ...details });
           goDetail(created);
@@ -199,8 +187,7 @@ export function useProjectStagesModel() {
     if (!projectId || !selectedStage || busy) return false;
     setBusy(true);
     try {
-      const updated = await projectsApi.updateStage(projectId, selectedStage.id, { responsible_id: responsibleId });
-      setStages(prev => prev.map(item => item.id === selectedStage.id ? updated : item));
+      await assignment.mutateAsync({ id: selectedStage.id, responsible_id: responsibleId });
       push(responsibleId ? 'Ответственный назначен' : 'Назначение снято', 'success');
       return true;
     } catch {
@@ -304,25 +291,7 @@ export function useProjectStagesModel() {
     setBusy(true);
 
     try {
-      switch (action) {
-        case 'start':
-          await projectsApi.startStage(projectId, stageId);
-          break;
-        case 'pause':
-          await projectsApi.pauseStage(projectId, stageId);
-          break;
-        case 'resume':
-          await projectsApi.resumeStage(projectId, stageId);
-          break;
-        case 'complete':
-          await projectsApi.completeStage(projectId, stageId);
-          break;
-        case 'skip':
-          await projectsApi.skipStage(projectId, stageId);
-          break;
-      }
-
-      await loadProject();
+      await transition.mutateAsync({ id: stageId, action });
 
       const messages = {
         start: 'Этап запущен',

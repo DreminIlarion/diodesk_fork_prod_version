@@ -1,3 +1,4 @@
+import { displayText } from '@/shared/lib/displayText';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Loader2, ImageOff } from 'lucide-react';
 import { attachmentsApi } from '@/entities/api/attachments';
@@ -78,14 +79,14 @@ interface Props {
 }
 
 export function TicketDescriptionContent({ text, className, localImageBlocks }: Props) {
-  const segments = useMemo(() => parseContent(text || ''), [text]);
+  const segments = useMemo(() => parseContent(displayText(text || '')), [text]);
 
   return (
     <div className={className}>
       {segments.map((seg, i) => {
         if (seg.type === 'text') {
           return seg.value
-            ? <div key={i} className="whitespace-pre-wrap break-words">{renderInlineFormatting(seg.value)}</div>
+            ? <div key={i} className="whitespace-pre-wrap break-words" style={{overflowWrap:"anywhere",unicodeBidi:"plaintext",overflow:"hidden"}}>{renderInlineFormatting(seg.value)}</div>
             : null;
         }
         if (seg.type === 'image') return <RemoteImage key={seg.attachmentId + i} attachmentId={seg.attachmentId} />;

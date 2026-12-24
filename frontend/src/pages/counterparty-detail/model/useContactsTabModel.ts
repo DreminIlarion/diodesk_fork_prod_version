@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { counterpartiesApi } from '@/entities/api/client';
-import type { CounterpartyCustomer } from '@/entities/types';
+import type { ContactPerson, CounterpartyCustomer } from '@/entities/types';
 import { phoneToApi } from '../lib/helpers';
 
 export function useContactsTabModel({
@@ -122,8 +122,7 @@ export function useContactsTabModel({
             extension: form.extension.trim() || null,
             position: form.position.trim() || null,
             email: form.email.trim() || null,
-            messengers:
-              Object.keys(messengers).length > 0 ? messengers : null,
+            messengers: Object.keys(messengers).length > 0 ? messengers : null,
           },
         );
       } else {

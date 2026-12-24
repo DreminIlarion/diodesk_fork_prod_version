@@ -1,3 +1,4 @@
+import type { ContractRate as ContractRateInput } from '@/entities/types';
 import { Server, Globe, Smartphone, Monitor, Cpu, Code, HelpCircle } from 'lucide-react';
 
 export const inputCls = `

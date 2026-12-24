@@ -1,3 +1,4 @@
+import { TaskTime } from './TaskTime';
 import { Info } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { useDetailModel } from '../model/useDetailModel';
@@ -52,7 +53,7 @@ export function TaskProperties({ model }: { model: Detail }) {
       <dl className="border-t border-[var(--border-color)] pt-3 tabular-nums">
         <Property label="Сложность">{t.story_points ?? '—'}</Property>
         <Property label="План">{fmtHours(t.estimated_hours)}</Property>
-        <Property label="Затрачено">{fmtHours(t.actual_hours)}</Property>
+        <Property label="Затрачено"><TaskTime task={t}/></Property>
       </dl>
       <dl className="border-t border-[var(--border-color)] pt-3 text-sm tabular-nums">
         <Property label="Создана">{timestamp(t.created_at)}</Property>

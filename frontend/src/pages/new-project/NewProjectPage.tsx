@@ -1,3 +1,4 @@
+import { displayText, singleLine } from '@/shared/lib/displayText';
 import { useState, type FormEvent } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Loader2, Plus, RotateCcw } from 'lucide-react';
@@ -85,7 +86,7 @@ export default function NewProjectPage() {
           <h2>О проекте</h2>
           <div className="np-main">
             <label>Название <em>*</em>
-              <input value={name} onChange={event => setName(event.target.value)} required
+              <input value={name} onChange={event => setName(singleLine(event.target.value))} required
                 placeholder="Например, Личный кабинет клиента"/>
             </label>
             <div className="np-key">
@@ -100,7 +101,7 @@ export default function NewProjectPage() {
             </div>
           </div>
           <label>Описание
-            <textarea rows={6} value={description} onChange={event => setDescription(event.target.value)}
+            <textarea rows={6} value={description} onChange={event => setDescription(displayText(event.target.value))}
               placeholder="Цель проекта, ожидаемый результат и важные детали"/>
           </label>
         </section>

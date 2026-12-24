@@ -168,6 +168,17 @@ async def delete_ticket(
     return await service.archive(ticket_id=ticket_id, current_subject=current_subject)
 
 
+@router.delete(
+    path="/{ticket_id}/permanent",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Удалить заявку навсегда (только администратор)",
+)
+async def delete_ticket_permanently(
+    ticket_id: UUID, number: str, current_subject: CurrentSubjectDep, service: TicketServiceDep,
+) -> None:
+    await service.delete_permanently(ticket_id, number, current_subject)
+
+
 async def _ticket_author_names(
     ticket_id: UUID,
     viewer_id: UUID,

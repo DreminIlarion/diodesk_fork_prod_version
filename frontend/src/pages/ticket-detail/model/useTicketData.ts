@@ -1,11 +1,14 @@
+import { directories, companyDetail, projectDetail } from '@/entities/api/directories';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { cachedTicket, usePendingStatuses } from '@/entities/ticket/queries';
 import { collectPages } from '@/shared/lib/pagination';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useLocation, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { FileText, History, Settings, MessageCircle } from 'lucide-react';
-import { ticketsApi, usersApi, counterpartiesApi, projectsApi } from '@/entities/api/client';
+import { ticketsApi, usersApi } from '@/entities/api/client';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { useToast } from '@/shared/ui/use-toast';
-import type { Ticket, Comment, SimpleUser, Project } from '@/entities/types';
+import type { Ticket, Comment, SimpleUser } from '@/entities/types';
 import { type DescriptionBlock } from '@/features/ticket-editor/TicketEditor';
 import { type NormalizedComments } from './types';
 import { hasAnyRole, hasRole } from '../lib/helpers';
@@ -36,11 +39,47 @@ export function useTicketData() {
   const { user } = useAuthStore();
   const { toast } = useToast();
 
-  const [ticket, setTicket] = useState<Ticket | null>(null);
-  const [loading, setLoading] = useState(true);
+  const client = useQueryClient();
+  const number = ticketNumber ?? '';
+  const detail = useQuery<Ticket | null>({
+    queryKey: ['tickets', 'detail', number],
+    enabled: !!number,
+    queryFn: async () => {
+      const row = cachedTicket(client, number);
+      const id = row?.id ?? client.getQueryData<Ticket>(['tickets', 'detail', number])?.id;
+      if (!id) return ticketsApi.getByNumber(number);
+      const full = await ticketsApi.getById(id);
+      return {
+        ...full,
+        reporter: row?.reporter && row.reporter.id === full.reporter_id ? row.reporter : full.reporter,
+        assignee: row?.assignee && row.assignee.id === full.assignee_id ? row.assignee : full.assignee,
+      };
+    },
+  });
+  const tid = detail.data?.id;
+  const historyQuery = useQuery({
+    queryKey: ['tickets', 'history', tid],
+    enabled: !!tid,
+    queryFn: () => collectPages((page, size) => ticketsApi.getHistory(tid!, page, size)),
+  });
+  const savedTicket = useMemo(() => detail.data
+    ? { ...detail.data, history: historyQuery.data?.items ?? [] } : null,
+    [detail.data, historyQuery.data]);
+  const pending = usePendingStatuses().find(change => change.id === tid);
+  const ticket = useMemo(() => savedTicket && pending
+    ? { ...savedTicket, status: pending.status as Ticket['status'] }
+    : savedTicket, [savedTicket, pending]);
+
+  const setTicket = useCallback((update: Ticket | ((current: Ticket | null) => Ticket | null)) => {
+    client.setQueryData<Ticket | null>(['tickets', 'detail', number], old => {
+      if (!old) return old;
+      return typeof update === 'function' ? update(old) : update;
+    });
+  }, [client, number]);
+  const loading = detail.isPending;
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
-  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [, setDownloadingId] = useState<string | null>(null);
   const [expandedHistory, setExpandedHistory] = useState(false);
 
   const [showAssigneeModal, setShowAssigneeModal] = useState(false);
@@ -98,12 +137,15 @@ export function useTicketData() {
   const canAssign = isStaff && !ticket?.is_archived &&
     ['open', 'in_progress', 'waiting', 'reopened', 'resolved'].includes(ticket?.status || '');
 
-  const [counterparty, setCounterparty] = useState<any | null>(null);
+  const { data: counterparty = null } = useQuery({
+    ...companyDetail(ticket?.counterparty_id ?? ''), enabled: !!ticket?.counterparty_id,
+  });
   const directory = useRef(new Map<string, string>());
   const [actorNames, setActorNames] = useState<Map<string, string>>(new Map());
 
-  const [project, setProject] = useState<Project | null>(null);
-  const [loadingProject, setLoadingProject] = useState(false);
+  const { data: project = null, isLoading: loadingProject } = useQuery({
+    ...projectDetail(ticket?.project_id ?? ''), enabled: !!ticket?.project_id,
+  });
 
   // Редактирование
   const [showEditModal, setShowEditModal] = useState(false);
@@ -126,20 +168,9 @@ export function useTicketData() {
     );
   }, [normalizedComments, commentSortOrder]);
 
-  // The ticket mutation responses do not include the activity log.
-  const historyTicketId = ticket?.id;
   useEffect(() => {
-    if (!historyTicketId || activeTab !== 'history') return;
-    let stale = false;
-    collectPages((page, size) => ticketsApi.getHistory(historyTicketId, page, size))
-      .then(({items}) => {
-        if (!stale) setTicket(prev => prev?.id === historyTicketId ? {...prev, history:items} : prev);
-      })
-      .catch(() => {
-        if (!stale) toast({title:'Не удалось обновить историю', variant:'destructive'});
-      });
-    return () => { stale = true; };
-  }, [activeTab, historyTicketId, toast]);
+    if (historyQuery.isError) toast({ title: 'Не удалось обновить историю', variant: 'destructive' });
+  }, [historyQuery.isError, toast]);
 
   const sortedHistory = useMemo(() => {
     return [...(ticket?.history || [])].sort((a, b) =>
@@ -175,9 +206,9 @@ export function useTicketData() {
   const loadSupportUsers = useCallback(async () => {
     setLoadingSupports(true);
     try {
-      const r = await usersApi.directory();
+      const r = await directories.users();
       const staff = r.items.filter(u =>
-        hasAnyRole(u.roles, ['admin', 'support_agent', 'support_manager', 'executor'])
+        hasAnyRole(u.roles ?? [u.role], ['admin', 'support_agent', 'support_manager', 'executor'])
       );
       setSupportUsers(staff);
 
@@ -345,85 +376,30 @@ export function useTicketData() {
   }, [ticket?.id, commentsPage, hasMoreComments, loadingMoreComments, loadComments]);
 
 
-  const loadTicketByNumber = useCallback(async (number: string) => {
-    setLoading(true);
-    try {
-      if (!directory.current.size) {
-        try {
-          const usersResp = await usersApi.directory();
-          usersResp.items.forEach((u: any) => {
-            const name = personName(u) || 'Без имени';
-            directory.current.set(u.id, name);
-          });
-        } catch { }
-      }
-
-      const data = await ticketsApi.getByNumber(number);
-      if (data) {
-        const tid = data.id;
-        const historyData = await collectPages((page, size) =>
-          ticketsApi.getHistory(tid, page, size)).catch(() => ({ items: [] }));
-        data.history = historyData.items || [];
-        setTicket(data);
-        if (data.history?.length || data.reporter_id || data.created_by || data.assignee_id) {
-          await loadActorNames(data);
-        }
-        if (data.counterparty_id) {
-          try { setCounterparty(await counterpartiesApi.getById(data.counterparty_id)); }
-          catch { setCounterparty(null); }
-        } else setCounterparty(null);
-        void loadComments(tid, 1, false);
-      } else {
-        toast({ title: 'Ошибка', description: 'Заявка не найдена', variant: 'destructive' });
-        navigate('/tickets');
-      }
-    } catch {
+  useEffect(() => {
+    if (!detail.data && (detail.isError || detail.data === null)) {
       toast({ title: 'Ошибка', description: 'Не удалось загрузить заявку', variant: 'destructive' });
       navigate('/tickets');
-    } finally {
-      setLoading(false);
     }
-  }, [loadComments, loadActorNames, toast, navigate]);
+  }, [detail.isError, detail.data, navigate, toast]);
 
   useEffect(() => {
-    let cancelled = false;
+    if (tid) void loadComments(tid, 1, false);
+  }, [tid, loadComments]);
 
-    const projectId = ticket?.project_id;
-
-    if (!projectId) {
-      setProject(null);
-      setLoadingProject(false);
-      return;
+  useEffect(() => {
+    if (!savedTicket || historyQuery.isPending) return;
+    let active = true;
+    async function resolveActors(data: Ticket) {
+      if (!directory.current.size && isStaff) {
+        const response = await directories.users().catch(() => null);
+        response?.items.forEach(u => directory.current.set(u.id, personName(u) || 'Без имени'));
+      }
+      if (active) await loadActorNames(data);
     }
-
-    setLoadingProject(true);
-
-    projectsApi
-      .getById(projectId)
-      .then((data) => {
-        if (!cancelled) {
-          setProject(data);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setProject(null);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoadingProject(false);
-        }
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [ticket?.project_id]);
-
-  /* ═══════════════════════════════════════════════════════════════════
-     HANDLERS
-     ═══════════════════════════════════════════════════════════════════ */
+    void resolveActors(savedTicket);
+    return () => { active = false; };
+  }, [savedTicket, historyQuery.isPending, isStaff, loadActorNames]);
 
   const normalizeText = (t: string) => t.trim().replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n');
 
@@ -532,7 +508,7 @@ export function useTicketData() {
     setEditTitle, setEditDescBlocks, setEditPriority, setEditTags, setShowEditModal,
     setSavingEdit, editDescBlocks, editTitle, editPriority, editTags,
     activeTab, previewErrors, setImagePreviews, setPreviewErrors,
-    ticketNumber, loadTicketByNumber, setPreviewFile, project, loading, navigate, user,
+    ticketNumber, setPreviewFile, project, loading, navigate, user,
     isStaff, tabs, setActiveTab, commentsTotalItems, setCommentSortOrder,
     commentSortOrder, canWriteInternal, message, setMessage, handleSendMessage, sending,
     messageType, setMessageType, loadComments, chatContainerRef, loadMoreComments, commentsFailed,
@@ -540,7 +516,7 @@ export function useTicketData() {
     handleSendReply, handleEditComment, setCommentToDelete, setShowDeleteConfirm,
     replyText, deletedReply, getAuthorName, formatRelativeTime, hasMoreComments,
     imagePreviews, sortedHistory, expandedHistory, actorNames, setExpandedHistory,
-    canShowManage, availableStatuses, updatingStatus, canAssign, loadSupportUsers,
+    canShowManage, availableStatuses, updatingStatus: updatingStatus || !!pending, canAssign, loadSupportUsers,
     getAssigneeName, canArchive, archiving, loadingProject, counterparty, previewFile,
     showAssigneeModal, updatingAssignee, searchUser,
     loadingSupports, filteredUsers, showEditModal, savingEdit, editNewTag,

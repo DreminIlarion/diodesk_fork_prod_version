@@ -1,3 +1,6 @@
+import { TicketReport } from './ui/TicketReport';
+import { useEntryState } from '@/shared/hooks/useEntryState';
+import { BarChart3 } from 'lucide-react';
 import { Pagination } from '@/shared/ui/Pagination';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { DateField } from '@/shared/ui/DateField';
@@ -24,8 +27,9 @@ export default function TicketsPage() {
 }
 
 function TicketCatalog() {
+  const [report,setReport] = useEntryState('tickets-analysis',false);
   const {
-    initialLoad, isClientUser, totalItems, navigate, stats, resetFilters,
+    failed, initialLoad, isClientUser, totalItems, navigate, stats, resetFilters,
     handleStatClick, search, setSearch, loading, setDebouncedSearch, setShowFilters,
     showFilters, activeFiltersCount, setViewMode, viewMode, setPage, hasActiveFilters,
     statusFilter, setStatusFilter, priorityFilter, setPriorityFilter, typeFilter,
@@ -37,7 +41,7 @@ function TicketCatalog() {
     setDateFrom, dateTo, setDateTo, debouncedSearch, getStatusLabel, getStatusColor,
     getPriorityLabel, getPriorityColor, getTypeColor, counterparties, projects,
     projectStages, users, shownTickets, hasFilters, boardScrollRef, handleBoardScroll,
-    boardInnerRef, reloadBoard, boardHasMore, loadMoreBoard, boardLoadingMore,
+    boardInnerRef, boardHasMore, loadMoreBoard, boardLoadingMore,
     boardScrollWidth, boardViewportWidth, fixedBoardScrollbarStyle, bottomTrackRef,
     handleScrollbarTrackClick, handleScrollbarPointerDown, handleScrollbarPointerMove,
     handleScrollbarPointerUp, scrollbarThumbPercentRef, showAssigneeCol,
@@ -74,6 +78,11 @@ function TicketCatalog() {
           <Plus size={18}/>Создать заявку
         </ActionButton>
       </SectionHeader>
+      <div className="tr-switch" role="group" aria-label="Раздел заявок">
+        <button aria-pressed={!report} onClick={()=>setReport(false)}><Ticket size={16}/>Заявки</button>
+        <button aria-pressed={report} onClick={()=>setReport(true)}><BarChart3 size={16}/>Аналитика</button>
+      </div>
+      {report ? <TicketReport client={isClientUser}/> : <>
 
       {/* ── Stats ── */}
       <div className="section-stats">
@@ -396,7 +405,10 @@ function TicketCatalog() {
         {viewMode==='list' && totalPages>1 && !loading && <span>Страница {page} из {totalPages}</span>}
       </div>
       {/* ── Content ── */}
-      {shownTickets.length === 0 && !loading ? (
+      {failed && <div role="alert">Не удалось загрузить заявки.{' '}
+        <button className="underline" onClick={() => void loadTickets()}>Повторить</button>
+      </div>}
+      {failed && !shownTickets.length ? null : shownTickets.length === 0 && !loading ? (
         <EmptyState
           onReset={resetFilters}
           hasFilters={hasFilters}
@@ -415,7 +427,6 @@ function TicketCatalog() {
                 <div ref={boardInnerRef} className="flex gap-3 w-max min-w-full">
                   <TicketsKanbanColumns
                     tickets={shownTickets} showAssignee={showAssigneeCol} showReporter={showReporterCol}
-                    onTicketUpdated={reloadBoard}
                   />
                 </div>
               </div>
@@ -474,7 +485,6 @@ function TicketCatalog() {
                     ticket={ticket}
                     showAssignee={showAssigneeCol}
                     showReporter={showReporterCol}
-                    onTicketUpdated={loadTickets}
                     onNavigate={(id) => saveScrollState(id)}
                     highlighted={highlightTicketId === ticket.id}
                   />
@@ -486,6 +496,7 @@ function TicketCatalog() {
           </>
         )
       ) : null}
+      </>}
     </div>
   );
 }

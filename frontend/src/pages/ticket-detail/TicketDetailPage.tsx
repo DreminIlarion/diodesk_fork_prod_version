@@ -1,9 +1,11 @@
+import { DeleteTicketDialog } from '@/entities/ticket/ui/DeleteTicketDialog';
+import { useState } from 'react';
 import { TicketMessenger } from '@/features/comment/TicketMessenger';
 import '@/shared/ui/ticketPage.css';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import './ticket.css';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Clock, Loader2, File, Calendar, Pencil, Archive } from 'lucide-react';
+import { ArrowLeft, Clock, Loader2, File, Calendar, Pencil, Archive, Trash2 } from 'lucide-react';
 import { ConfirmModal } from '@/shared/ui/ConfirmModal';
 import { useTicketDetailModel } from './model/useTicketDetailModel';
 import { TicketTabs } from './ui/TicketTabs';
@@ -21,6 +23,7 @@ export default function TicketDetailPage() {
 }
 
 function TicketScreen() {
+  const [deleting, setDeleting] = useState(false);
   const model = useTicketDetailModel();
   const {
     loading, ticket, navigate, formatDate, canEdit, user, isStaff, openEditModal,
@@ -100,6 +103,13 @@ function TicketScreen() {
             </div>
 
             <div className="td-actions">
+              {user?.roles?.includes('admin') && <>
+                <button type="button" title="Удалить навсегда" aria-label="Удалить навсегда"
+                  className="rounded-xl p-3 text-[var(--text-secondary)] hover:bg-[var(--hover-1)] hover:text-[var(--accent)]"
+                  onClick={() => setDeleting(true)}><Trash2 size={18}/></button>
+                {deleting && <DeleteTicketDialog ticket={ticket} onClose={() => setDeleting(false)}
+                  onDeleted={() => navigate('/tickets', { replace: true })}/>}
+              </>}
               {user && !user.counterparty_id && <TicketMessenger key={ticket.id} ticket={ticket} />}
               {!ticket.is_archived &&
                 canEdit &&

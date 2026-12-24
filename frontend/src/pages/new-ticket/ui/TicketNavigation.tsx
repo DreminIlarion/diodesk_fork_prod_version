@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, FileText, Loader2, Locate } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, FileText, Loader2 } from 'lucide-react';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import type { useNewTicketModel } from '../model/useNewTicketModel';
 
@@ -20,22 +20,23 @@ export function TicketNavigation({ model }: { model: ReturnType<typeof useNewTic
     <footer className="nt-nav">
       {step === 1 ? (
         <div aria-live="polite">
-          {missing ? (
-            <button type="button" className="nt-locate" onClick={findField} title="Перейти к полю">
-              <Locate size={18}/><span>{missing.message}</span>
-            </button>
-          ) : <span className="nt-ready"><Check size={18}/>Можно продолжить</span>}
+          {missing ? <span className="nt-pending">Осталось заполнить · {missingFields.length}</span> :
+            <span className="nt-ready"><Check size={18}/>{model.currentType?.label} · {model.currentPriority?.label} приоритет</span>}
         </div>
       ) : (
         <button type="button" disabled={submitting} onClick={goToPreviousStep} className="nt-prev">
           <ArrowLeft size={18}/>Назад
         </button>
       )}
-      {step < 3 ? (
-        <ActionButton type="button" disabled={!!missing} onClick={goToNextStep}>
-          Далее<span className="nt-target">{step === 1 ? ' · Классификация' : ' · Проверка'}</span>
-          <ArrowRight size={18}/>
-        </ActionButton>
+      {step === 1 && missing ? (
+        <ActionButton type="button" onClick={findField}>{missing.message}<ArrowRight size={17}/></ActionButton>
+      ) : step === 1 ? (
+        <div className="nt-path">
+          <button type="button" className="nt-prev" onClick={goToNextStep}>Изменить тип и приоритет</button>
+          <ActionButton type="button" onClick={model.review}>К проверке<ArrowRight size={18}/></ActionButton>
+        </div>
+      ) : step === 2 ? (
+        <ActionButton type="button" onClick={goToNextStep}>К проверке<ArrowRight size={18}/></ActionButton>
       ) : (
         <ActionButton type="button" disabled={submitting} onClick={handleSubmit}>
           {submitting ? <><Loader2 size={18} className="animate-spin"/>Создаём…</> :

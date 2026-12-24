@@ -2,9 +2,9 @@
 import type { ReactNode } from 'react';
 import {
   Clock, Image as ImageIcon, FileText, Plus, Minus,
-  RefreshCw, UserPlus, UserMinus, Tag, Archive,
-  MessageSquare, Trash2, UserCheck,
-  Building2, FolderOpen, CheckCircle, X
+  RefreshCw, Tag, Archive,
+  UserCheck,
+  CheckCircle, X
 } from 'lucide-react';
 
 interface HistoryEntryProps {

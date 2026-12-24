@@ -106,10 +106,7 @@ export function useTicketSubmission({
         let finalDescription = serializeBlocks(descriptionBlocks);
 
         for (const [blockId, attachmentId] of Object.entries(uploadMap)) {
-          finalDescription = finalDescription.replaceAll(
-            `![image](local:${blockId})`,
-            `![image](media://${attachmentId})`,
-          );
+          finalDescription = finalDescription.split(`![image](local:${blockId})`).join(`![image](media://${attachmentId})`);
         }
 
         finalDescription = finalDescription.replace(/!\[image\]\(local:[a-f0-9-]+\)\n*/gi, '');

@@ -1,3 +1,4 @@
+import { singleLine } from '@/shared/lib/displayText';
 import { accountRoles } from './navigation';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { Link, useNavigate } from 'react-router-dom';
@@ -7,7 +8,7 @@ import { useAuthStore } from '@/entities/session/model/authStore';
 export function AccountMenu() {
   const {user,logout} = useAuthStore();
   const navigate = useNavigate();
-  const name = user?.full_name || user?.username || user?.email || 'Пользователь';
+  const name = singleLine(user?.full_name || user?.username || user?.email || 'Пользователь');
   const initials = name.trim().split(/\s+/).slice(0,2).map(part => part[0]).join('').toUpperCase();
   const getRoleLabel = (roles: string[] | undefined) => {
     if (!roles || roles.length === 0) return 'Пользователь';

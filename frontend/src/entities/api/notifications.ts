@@ -1,3 +1,4 @@
+import { displayFields } from '@/shared/lib/displayText';
 import { fetchEventSource } from '@microsoft/fetch-event-source';
 import api, { API_URL, tokenStorage } from './transport';
 import type { PaginatedResponse } from '@/entities/types';
@@ -64,15 +65,16 @@ function parseNotificationStreamData(raw: string): NotificationStreamPayload | n
 }
 const NOTIFICATIONS_BASE = '/api/v1';
 export const notificationsApi = {
-  getAll: async (page = 1, size = 20, unreadOnly = false) => {
+  getAll: async (page = 1, size = 20, unreadOnly = false, signal?: AbortSignal) => {
     const response = await api.get<PaginatedResponse<Notification>>(`${NOTIFICATIONS_BASE}/notifications`, {
+      signal,
       params: { page, size, unread_only: unreadOnly },
     });
     return response.data;
   },
 
-  getUnreadCount: async () => {
-    const response = await api.get(`${NOTIFICATIONS_BASE}/notifications/unread-count`);
+  getUnreadCount: async (signal?: AbortSignal): Promise<number> => {
+    const response = await api.get(`${NOTIFICATIONS_BASE}/notifications/unread-count`, { signal });
     return response.data.unread_count;
   },
 
@@ -123,7 +125,8 @@ export const notificationsApi = {
         if (!payload) return;
 
         if (payload.type === 'notification' && payload.notification) {
-          onNotification(payload.notification, payload);
+          const clean = displayFields(payload);
+          onNotification(clean.notification, clean);
         }
       },
 

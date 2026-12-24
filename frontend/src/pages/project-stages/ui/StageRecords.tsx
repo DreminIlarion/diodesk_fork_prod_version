@@ -1,5 +1,6 @@
 import { canViewTasks } from '@/entities/session/model/taskAccess';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, ListChecks, Loader2, Plus, Ticket } from 'lucide-react';
 import { tasksApi, ticketsApi } from '@/entities/api/client';
@@ -18,25 +19,23 @@ const ticketLabels: Record<string, string> = {
 };
 
 function useRecords(projectId: string, stageId: string, tasks: boolean, enabled = true) {
-  const [items, setItems] = useState<Entry[]>([]);
-  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    if (!enabled) return;
-    let stale = false;
-    setState('loading');
-    collectPages<Entry>(async (page, size) => {
-      if (!tasks) return ticketsApi.getAll(page, size, { stage_ids: [stageId] });
-      const { columns } = await tasksApi.getKanban({ type: 'project', project_id: projectId }, { page, size, stage_ids: [stageId] });
+  const query = useQuery({
+    queryKey: [tasks ? 'tasks' : 'tickets', 'stage', projectId, stageId],
+    enabled,
+    queryFn: ({ signal }) => collectPages<Entry>(async (page, size) => {
+      const stage_ids = [stageId];
+      if (!tasks) return ticketsApi.getAll(page, size, { stage_ids }, signal);
+      const { columns } = await tasksApi.getKanban(
+        { type: 'project', project_id: projectId }, { page, size, stage_ids }, signal,
+      );
       return { items: columns.flatMap(c => c.tasks.items), has_next: columns.some(c => c.tasks.has_next) };
-    }).then(data => {
-      if (stale) return;
-      setItems(data.items);
-      setState('ready');
-    }).catch(() => { if (!stale) setState('error'); });
-    return () => { stale = true; };
-  }, [projectId, stageId, tasks, retry, enabled]);
-  return { items, state, reload: () => setRetry(n => n + 1) };
+    }),
+  });
+  return {
+    items: query.data?.items ?? [],
+    state: query.isPending ? 'loading' : query.isError ? 'error' : 'ready',
+    reload: () => void query.refetch(),
+  };
 }
 
 export function StageRecords({ projectId, stageId }: { projectId: string; stageId: string }) {

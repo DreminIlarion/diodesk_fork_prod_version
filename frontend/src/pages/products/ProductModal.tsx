@@ -1,6 +1,12 @@
+import { displayText } from '@/shared/lib/displayText';
 import { attributeValue } from '@/entities/product/attributeValues';
-import { useEffect, useRef } from 'react';
-import { Package, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
+import { productsApi } from '@/entities/api/client';
+import { useAuthStore } from '@/entities/session/model/authStore';
+import { ActionButton } from '@/shared/ui/ActionButton';
+import { Package, Pencil, X } from 'lucide-react';
 import type { Product } from '@/entities/product/ProductCard';
 import { catMeta, statusLabel, statusMeta } from '@/entities/product/presentation';
 import './product-detail.css';
@@ -16,7 +22,30 @@ const formatAttrValue = (key: string, v: unknown): string => {
   return attributeValue(key, String(v));
 };
 
-export function ProductModal({ product, onClose }: { product: Product; onClose: () => void }) {
+export function ProductModal({ product, onClose, onUpdated }: {
+  product: Product; onClose: () => void; onUpdated: (product: Product) => void;
+}) {
+  const client = useQueryClient();
+  const canEdit = useAuthStore(s => s.user?.roles?.some(role =>
+    ['admin', 'support_manager', 'support_agent'].includes(role)));
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(product.registration_number ?? '');
+  const number = value.trim();
+  const update = useMutation({
+    mutationFn: (next: string) => productsApi.updateRegistrationNumber(product.id, next),
+    onSuccess: updated => {
+      onUpdated(updated);
+      setEditing(false);
+      void client.invalidateQueries({ queryKey: ['products', 'list'] });
+      void client.invalidateQueries({ queryKey: ['counterparties', 'detail'],
+        predicate: q => q.queryKey[3] === 'products' });
+    },
+  });
+  const cancel = () => {
+    if (update.isPending) return;
+    if (editing) setEditing(false);
+    else onClose();
+  };
   const dialog = useRef<HTMLDialogElement>(null);
   const category = catMeta(product.category);
   const Icon = category?.icon ?? Package;
@@ -37,7 +66,7 @@ export function ProductModal({ product, onClose }: { product: Product; onClose: 
 
   return (
     <dialog ref={dialog} className="product-detail" aria-labelledby="product-name"
-      onCancel={onClose} onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+      onCancel={event => { event.preventDefault(); cancel(); }} onClick={event => { if (event.target === event.currentTarget) cancel(); }}>
       <header>
         <span className={`catalog-icon ${category?.bg ?? ''} ${category?.color ?? ''}`}><Icon size={22}/></span>
         <div>
@@ -47,13 +76,48 @@ export function ProductModal({ product, onClose }: { product: Product; onClose: 
           </div>
           <h2 id="product-name">{product.name || product.display_name}</h2>
         </div>
-        <button type="button" aria-label="Закрыть" onClick={onClose}><X size={20}/></button>
+        <button type="button" aria-label="Закрыть" disabled={update.isPending} onClick={cancel}><X size={20}/></button>
       </header>
       <div className="product-body">
         <dl className="product-facts">
           <div><dt>Вендор</dt><dd>{product.vendor || 'Не указан'}</dd></div>
           <div><dt>Версия</dt><dd>{product.version || 'Не указана'}</dd></div>
-          {product.registration_number && <div><dt>Регистрационный номер</dt><dd>{product.registration_number}</dd></div>}
+          {(canEdit || product.registration_number) && (
+            <div className="product-number">
+              <dt>Регистрационный номер</dt>
+              <dd>
+                {editing ? (
+                  <form onSubmit={event => {
+                    event.preventDefault();
+                    if (number && number !== product.registration_number && !update.isPending) update.mutate(number);
+                  }}>
+                    <input autoFocus aria-label="Регистрационный номер" value={value}
+                      disabled={update.isPending} required onChange={event => {
+                        setValue(event.target.value);
+                        if (update.isError) update.reset();
+                      }}/>
+                    <div className="flex flex-wrap gap-2">
+                      <ActionButton type="submit" variant="save"
+                        disabled={!number || number === product.registration_number || update.isPending}>
+                        {update.isPending ? 'Сохраняем…' : 'Сохранить'}
+                      </ActionButton>
+                      <ActionButton type="button" onClick={cancel} disabled={update.isPending}>Отмена</ActionButton>
+                    </div>
+                    {update.isError && <p role="alert">{isAxiosError(update.error) && update.error.response?.status === 409
+                      ? 'Такой номер уже используется другим продуктом.' : 'Не удалось сохранить номер. Проверьте значение и повторите попытку.'}</p>}
+                  </form>
+                ) : (
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <span>{product.registration_number || 'Не указан'}</span>
+                    {canEdit && <ActionButton type="button" variant="edit" aria-label="Изменить регистрационный номер"
+                      onClick={() => { update.reset(); setValue(product.registration_number ?? ''); setEditing(true); }}>
+                      <Pencil size={16}/>Изменить
+                    </ActionButton>}
+                  </div>
+                )}
+              </dd>
+            </div>
+          )}
         </dl>
         {product.description && <section><h3>Описание</h3><p>{product.description}</p></section>}
         {entries.length > 0 && (
@@ -61,7 +125,7 @@ export function ProductModal({ product, onClose }: { product: Product; onClose: 
             <h3>Характеристики</h3>
             <dl className="product-specs">
               {entries.map(([key, value]) => (
-                <div key={key}><dt>{getAttrLabel(key)}</dt><dd>{formatAttrValue(key, value)}</dd></div>
+                <div key={key}><dt>{displayText(getAttrLabel(key))}</dt><dd>{displayText(formatAttrValue(key, value))}</dd></div>
               ))}
             </dl>
           </section>

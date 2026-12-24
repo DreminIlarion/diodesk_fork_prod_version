@@ -1,3 +1,4 @@
+import type { useTaskQueries } from './useTaskQueries';
 import { useCallback, useEffect } from 'react';
 import React from 'react';
 import type { useTaskBoardState } from './useTaskBoardState';
@@ -6,7 +7,7 @@ export function useBoardScroll({
   boardScrollRef, bottomTrackRef, scrollRafRef, boardInnerRef,
   setFixedBoardScrollbarStyle, scrollbarThumbPercentRef, setBoardScrollWidth,
   setBoardViewportWidth, viewMode, loading, cols
-}: ReturnType<typeof useTaskBoardState>) {
+}: ReturnType<typeof useTaskBoardState> & ReturnType<typeof useTaskQueries>) {
 
   // Прямое обновление позиции thumb без перерисовки React
   const updateThumbPosition = useCallback(() => {

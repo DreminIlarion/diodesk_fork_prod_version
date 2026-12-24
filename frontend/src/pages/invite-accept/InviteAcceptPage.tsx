@@ -1,3 +1,4 @@
+import { singleLine } from '@/shared/lib/displayText';
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -43,7 +44,7 @@ export default function InviteAcceptPage() {
     try {
       await authApi.register(token, {
         username: data.username,
-        full_name: data.full_name,
+        full_name: singleLine(data.full_name),
         password: data.password,
       });
 

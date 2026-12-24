@@ -74,6 +74,13 @@ export interface ContactPersonInput {
   messengers?: ContactMessengers;
 }
 
+export type CreateContactPersonInput = {
+  [K in keyof ContactPersonInput]?: ContactPersonInput[K] | null;
+};
+export type UpdateContactPersonInput = {
+  [K in 'full_name' | 'phone' | 'email' | 'position' | 'extension']?: string | null;
+} & { messengers?: ContactMessengers | null };
+
 // Контактное лицо (из API)
 export interface ContactPerson {
   id: string;
@@ -87,7 +94,7 @@ export interface ContactPerson {
 }
 
 // Тип контрагента
-export type CounterpartyType = 'Физическое лицо' | 'Юридическое лицо' | 'ИП';
+export type CounterpartyType = 'Физическое лицо' | 'Юридическое лицо' | 'ИП' | 'Индивидуальный предприниматель';
 
 // Контрагент
 export interface Counterparty {
@@ -164,6 +171,7 @@ export interface CounterpartyCustomer {
 
 
 export interface SimpleUser {
+  roles?: UserRole[];
   id: string;
   email: string;
   username: string;
@@ -191,7 +199,8 @@ export const ALL_STATUSES: TicketStatus[] = [
 ];
 
 // Статус заявки (из API)
-export type TicketStatus = 
+export type TicketStatus = ApiTicketStatus | TicketStatusLabel;
+type TicketStatusLabel =
   | 'Новый'
   | 'Открыт'
   | 'В работе'
@@ -210,7 +219,7 @@ export const TICKET_STATUS_LIST: TicketStatus[] = [
   'Переоткрыт',
 ];
 
-export const TICKET_STATUS_COLORS: Record<TicketStatus, string> = {
+export const TICKET_STATUS_COLORS: Record<TicketStatusLabel, string> = {
   'Новый': 'bg-[var(--info)]/8 text-[var(--info)] border-[var(--info)]/15',
   'Открыт': 'bg-cyan-500/20 text-[var(--info)] border-cyan-500/30',
   'В работе': 'bg-[var(--warning)]/8 text-[var(--warning)] border-[var(--warning)]/15',
@@ -221,7 +230,8 @@ export const TICKET_STATUS_COLORS: Record<TicketStatus, string> = {
 };
 
 // Приоритет заявки (из API)
-export type TicketPriority = 'Низкий' | 'Средний' | 'Высокий' | 'Критический';
+export type TicketPriority = TicketPriorityLabel | 'low' | 'medium' | 'high' | 'critical';
+type TicketPriorityLabel = 'Низкий' | 'Средний' | 'Высокий' | 'Критический';
 
 export const TICKET_PRIORITY_LIST: TicketPriority[] = [
   'Низкий',
@@ -266,7 +276,7 @@ export const TICKET_TYPE_COLORS: Record<TicketType, string> = {
   'Прочее': 'bg-gray-500/20 text-gray-400 border-gray-500/30',
 };
 
-export const TICKET_PRIORITY_COLORS: Record<TicketPriority, string> = {
+export const TICKET_PRIORITY_COLORS: Record<TicketPriorityLabel, string> = {
   'Низкий': 'bg-[var(--success)]/8 text-[var(--success)] border-[var(--success)]/15',
   'Средний': 'bg-[var(--warning)]/8 text-[var(--warning)] border-[var(--warning)]/15',
   'Высокий': 'bg-[var(--warning)]/8 text-[var(--warning)] border-[var(--warning)]/15',
@@ -328,6 +338,8 @@ interface TicketPerson {
 }
 
 export interface Ticket {
+  updated_at: string;
+  work_type?: string | null;
   stage_id?: string | null;
   reporter?: TicketPerson | null;
   assignee?: TicketPerson | null;
@@ -356,6 +368,7 @@ export interface Ticket {
 
 // Заявка (краткая, из GET /tickets списка)
 export interface TicketListItem {
+  stage_id?: string | null;
   counterparty?: { id: string; name: string } | null;
   project?: { id: string; key: string; name: string } | null;
   has_attachments?: boolean;
@@ -386,6 +399,8 @@ export interface CreateTicketInput {
 }
 
 export interface Comment {
+  reply_count?: number;
+  edited_at?: string | null;
   author_full_name?: string | null;
   id: string;
   created_at: string;
@@ -523,7 +538,7 @@ export interface ProjectParticipant {
 
 export interface Project {
   stages?: import('./projectStage').ProjectStageResponse[];
-  memberships: any;
+  memberships?: { user_id: string; project_roles?: string[]; project_role?: string }[];
   id: string;
   name: string;
   key: string;

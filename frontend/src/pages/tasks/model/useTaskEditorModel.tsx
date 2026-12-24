@@ -1,9 +1,10 @@
+import { directories } from '@/entities/api/directories';
 import { useDirectorySearch } from './useDirectorySearch';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FolderOpen, Ticket } from 'lucide-react';
-import { tasksApi, projectsApi, ticketsApi, usersApi } from '@/entities/api/client';
+import { tasksApi, ticketsApi, usersApi } from '@/entities/api/client';
 import { attachmentsApi } from '@/entities/api/attachments';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { useToast } from '@/shared/ui/use-toast';
@@ -112,7 +113,7 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
     let cancelled = false;
     if (!projectId) { setProjectStages([]); return; }
     setLoadingStages(true);
-    projectsApi.getById(projectId)
+    directories.project(projectId)
       .then(proj => {
         if (cancelled) return;
         const sorted = [...(proj.stages ?? [])].sort(
@@ -380,7 +381,7 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
 
     (async () => {
       try {
-        const proj = await projectsApi.getById(projectId);
+        const proj = await directories.project(projectId);
         if (cancelled) return;
 
         const stage = (proj.stages ?? []).find((s) => s.id === stageId);
