@@ -1,0 +1,76 @@
+.desk-pager {
+  container: pager / inline-size;
+  min-width: 0;
+  width: 100%;
+  grid-column: 1 / -1;
+  padding-block: 16px 6px;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.desk-pager .desk-pager__bar,
+.desk-pager .desk-pager__numbers,
+.desk-pager .desk-pager__bar button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.desk-pager .desk-pager__bar {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 5px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 17px;
+  box-shadow: var(--shadow-sm);
+}
+.desk-pager .desk-pager__bar button {
+  min-width: 38px;
+  width: auto;
+  height: 38px;
+  margin: 0;
+  padding: 0 7px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1;
+  transition: background-color .15s, border-color .15s;
+}
+.desk-pager .desk-pager__bar .desk-pager__arrow { padding: 0 12px; }
+.desk-pager .desk-pager__numbers {
+  padding-inline: 9px;
+  border-inline: 1px solid var(--border-color);
+  color: var(--text-secondary);
+}
+.desk-pager .desk-pager__bar button:hover:not(:disabled) { background:var(--hover-2); }
+.desk-pager .desk-pager__bar button[aria-current=page],
+.desk-pager .desk-pager__bar button[aria-current=page]:hover {
+  background:var(--accent-soft);
+  border-color:color-mix(in srgb,var(--accent-light) 52%,transparent);
+  color:var(--text-primary);
+  font-weight:750;
+  cursor:default;
+}
+.desk-pager .desk-pager__bar button:disabled { opacity:.38; cursor:default; }
+.desk-pager .desk-pager__bar button:focus-visible { outline:2px solid var(--accent-light); outline-offset:1px; }
+.desk-pager .desk-pager__count { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
+@container pager (max-width:620px) {
+  .desk-pager .desk-pager__arrow span { display:none; }
+  .desk-pager .desk-pager__bar .desk-pager__arrow { padding:0; }
+}
+@container pager (max-width:475px) {
+  .desk-pager .desk-pager__numbers > svg,
+  .desk-pager .desk-pager__numbers button[data-near=false] { display:none; }
+  .desk-pager .desk-pager__numbers { padding-inline:6px; gap:3px; }
+}
+@container pager (max-width:290px) {
+  .desk-pager .desk-pager__numbers { display:none; }
+  .desk-pager .desk-pager__count {
+    position:static; width:auto; height:auto; clip-path:none; font-size:13px;
+    text-align:center; color:var(--text-secondary);
+  }
+}

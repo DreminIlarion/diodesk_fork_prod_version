@@ -28,7 +28,7 @@
   box-shadow: var(--panel-shadow);
 }
 .iv-tools, .iv-tools h2, .iv-input, .iv-icon, .iv-note, .iv-note button,
-.iv-action, .iv-pages, .iv-pages div, .iv-person, .iv-state > span,
+.iv-action, .iv-pages, .iv-person, .iv-state > span,
 .iv-dialog header, .iv-dialog footer, .iv-hint, .iv-picker button {
   display: flex;
   align-items: center;
@@ -103,7 +103,9 @@
 .iv-date, .iv-pages, .iv-hint { font-size: 14px; }
 .iv-date span { display: none; }
 .iv-pages, .iv-dialog footer { border-top: var(--iv-line); justify-content: space-between; }
-.iv-pages { padding-block: 12px; }
+.iv-pages { padding-block: 12px; flex-wrap:wrap; }
+.iv-pages .desk-pager { flex:1 1 270px; padding:0; }
+.iv-pages .desk-pager__bar { margin-right:0; }
 .iv-empty { display: grid; place-items: center; align-content: center; gap: 12px; min-height: 240px; padding: 24px; text-align: center; }
 .iv-empty svg { color: var(--iv-quiet); }
 .iv-note { padding: 14px; border-radius: 12px; background: var(--hover-1); flex-wrap: wrap; overflow-wrap: anywhere; }

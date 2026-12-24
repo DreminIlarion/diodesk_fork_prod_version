@@ -1,3 +1,4 @@
+import { useAuthStore } from '@/entities/session/model/authStore';
 import { useRef, useState } from 'react';
 import { tasksApi } from '@/entities/api/client';
 import type { TaskStatus } from '@/entities/types';
@@ -27,6 +28,11 @@ export function useTaskTransitions({
   function moveTo(id: string, from: TaskStatus, to: TaskStatus) {
     if (busy.current || intent) return;
     const task = cols.find(c => c.status === from)?.tasks.items.find(t => t.id === id);
+    if (task && from === 'to_review' && ['done','to_fix','to_test'].includes(to) &&
+        task.reviewer_id !== useAuthStore.getState().user?.id) {
+      toast({ title: 'Решение принимает назначенный проверяющий' });
+      return;
+    }
     const steps = moveRoute(from, to, visibleStatuses);
     if (task && steps) setIntent({task, steps, undo:false});
   }
@@ -54,7 +60,12 @@ export function useTaskTransitions({
           await tasksApi.requestReview(id, { reviewer_id: reviewer });
         } else {
           if (target === 'done' && hours !== null) await tasksApi.update(id, { actual_hours: hours });
-          await tasksApi.changeStatus(id, target);
+          if (current.status==='to_review' && target===steps[0] &&
+              (target==='done' || target==='to_fix' || target==='to_test')) {
+            await tasksApi.review(id,{decision:target});
+          } else {
+            await tasksApi.changeStatus(id, target);
+          }
           if (task.status === 'cancelled' && target === 'todo' && steps.includes('in_progress')) {
             await tasksApi.assign(id, { assignee_id: assignee });
           }

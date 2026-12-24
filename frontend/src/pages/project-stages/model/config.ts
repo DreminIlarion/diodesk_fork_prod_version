@@ -1,6 +1,6 @@
 import type { TaskStatus } from '@/entities/types';
 import { Clock, AlertTriangle, CheckCircle2, PlayCircle, PauseCircle, SkipForward,
-  LayoutGrid, GanttChart, Map as MapIcon, BarChart3, Table as TableIcon, Activity } from 'lucide-react';
+  Route, LayoutGrid, GanttChart, Map as MapIcon, BarChart3, Table as TableIcon, Activity } from 'lucide-react';
 import { type EffectiveStatus, type ViewType } from './types';
 
 /* ═══════════════════════════════════════════════════════════════
@@ -21,9 +21,9 @@ export const STATUS: Record<EffectiveStatus, {
     border: 'border-slate-400/20', bar: 'bg-slate-500',
   },
   active: {
-    label: 'В работе', icon: PlayCircle, dot: 'bg-blue-500',
-    bg: 'bg-blue-500/10', text: 'text-blue-400',
-    border: 'border-blue-400/20', bar: 'bg-blue-500',
+    label: 'В работе', icon: PlayCircle, dot: 'bg-[var(--warning)]',
+    bg: 'bg-[var(--warning)]/10', text: 'text-[var(--status-progress-text)]',
+    border: 'border-[var(--status-progress-text)]/20', bar: 'bg-[var(--warning)]',
   },
   completed: {
     label: 'Завершён', icon: CheckCircle2, dot: 'bg-emerald-500',
@@ -48,6 +48,7 @@ export const STATUS: Record<EffectiveStatus, {
 };
 
 export const VIEWS: { id: ViewType; label: string; icon: React.ElementType }[] = [
+  { id: 'plan', label: 'Этапы', icon: Route },
   { id: 'table', label: 'Список', icon: TableIcon },
   { id: 'overview', label: 'Сводка', icon: Activity },
   { id: 'roadmap', label: 'Карта этапов', icon: MapIcon },

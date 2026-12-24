@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import * as Menu from '@radix-ui/react-dropdown-menu';
 import * as Dialog from '@radix-ui/react-dialog';
 import { isAxiosError } from 'axios';
-import { Check, ExternalLink, Loader2, MessageCircle, Search, Share2, Users, X } from 'lucide-react';
+import { Check, ChevronDown, ExternalLink, LockKeyhole, Plus, Loader2, MessageCircle, Search, Share2, Users, X } from 'lucide-react';
 import { messengerApi, type ChatState, type Destination, type Employee } from '@/entities/api/messenger';
 import type { Ticket } from '@/entities/types';
 import { useToast } from '@/shared/ui/use-toast';
@@ -10,6 +11,7 @@ type Mode = 'share' | 'create';
 type Choice = Destination | (Employee & { type: 'employee' });
 
 const action = 'inline-flex items-center gap-2 rounded-xl border border-[var(--border-color)] px-3 py-2 text-sm font-medium hover:bg-[var(--hover-1)] transition-colors';
+const menuItem = 'flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm outline-none data-[highlighted]:bg-[var(--hover-2)] data-[disabled]:cursor-default data-[disabled]:text-[var(--text-secondary)]';
 const field = 'w-full rounded-xl border border-[var(--border-color)] bg-transparent px-3 py-2 text-sm focus:outline-none focus:border-[var(--info)]';
 
 function errorMessage(error: unknown) {
@@ -212,6 +214,7 @@ function MessengerDialog({ mode, ticket, chat, close, onCreated }: {
 }
 
 export function TicketMessenger({ ticket }: { ticket: Ticket }) {
+  const trigger = useRef<HTMLButtonElement>(null);
   const [chat, setChat] = useState<ChatState | null>(null);
   const [mode, setMode] = useState<Mode | null>(null);
   const [failed, setFailed] = useState(false);
@@ -236,25 +239,44 @@ export function TicketMessenger({ ticket }: { ticket: Ticket }) {
   if (!chat?.enabled) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-2 text-[var(--text-primary)]">
-      <button className={action} onClick={() => setMode('share')}><Share2 size={16} /> Поделиться</button>
-      {chat.url ? (
-        <a className={action} target="_blank" rel="noopener noreferrer" href={chat.url}>
-          <ExternalLink size={16} /> Открыть чат
-        </a>
-      ) : chat.restricted ? (
-        <span className="text-xs opacity-60">Нет доступа к чату заявки</span>
-      ) : (
-        <button className={action} onClick={() => setMode('create')}>
-          <MessageCircle size={16} /> Создать чат по заявке
-        </button>
-      )}
-      {mode && <MessengerDialog mode={mode} ticket={ticket} chat={chat} close={() => setMode(null)}
+    <>
+      <Menu.Root modal={false}>
+        <Menu.Trigger ref={trigger} className={action + ' group shrink-0 text-[var(--text-primary)] data-[state=open]:bg-[var(--hover-2)]'}>
+          <MessageCircle size={17} className="text-[var(--accent)]" />
+          DIO Messenger
+          <ChevronDown size={15} className="transition-transform group-data-[state=open]:rotate-180" />
+        </Menu.Trigger>
+        <Menu.Portal>
+          <Menu.Content align="end" sideOffset={6} collisionPadding={12}
+            onCloseAutoFocus={event => { if (mode) event.preventDefault(); }}
+            className="z-[105] max-w-[calc(100vw-24px)] rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-1.5 text-[var(--text-primary)] shadow-xl">
+            <Menu.Item className={menuItem} onSelect={() => setMode('share')}>
+              <Share2 size={16} /> Отправить заявку в чат
+            </Menu.Item>
+            {chat.url ? (
+              <Menu.Item asChild className={menuItem}>
+                <a target="_blank" rel="noopener noreferrer" href={chat.url}>
+                  <ExternalLink size={16} /> Открыть чат заявки
+                </a>
+              </Menu.Item>
+            ) : chat.restricted ? (
+              <Menu.Item disabled className={menuItem}>
+                <LockKeyhole size={16} /> Нет доступа к чату заявки
+              </Menu.Item>
+            ) : (
+              <Menu.Item className={menuItem} onSelect={() => setMode('create')}>
+                <Plus size={16} /> Создать групповой чат
+              </Menu.Item>
+            )}
+          </Menu.Content>
+        </Menu.Portal>
+      </Menu.Root>
+      {mode && <MessengerDialog mode={mode} ticket={ticket} chat={chat} close={() => { setMode(null); trigger.current?.focus(); }}
         onCreated={url => {
           setChat({ ...chat, url });
           setMode(null);
           window.location.assign(url);
         }} />}
-    </div>
+    </>
   );
 }

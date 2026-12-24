@@ -74,10 +74,9 @@ class TicketAssignedPolicy:
         Определяем получателей уведомления о назначении тикета.
         """
 
-        targets = {
-            event.assigned_by,
-            event.assignee_id,
-        }
+        targets = {event.assigned_by}
+        if event.assignee_id is not None:
+            targets.add(event.assignee_id)
 
         if event.old_assignee is not None:
             targets.add(event.old_assignee)

@@ -67,21 +67,23 @@ class TicketAuthZService:
         return AnyOf(*rules).check()
 
     async def can_assign_ticket(
-            self, subject: Subject, ticket: Ticket, assignee: User,
+            self, subject: Subject, ticket: Ticket, assignee: User | None,
     ) -> PermissionResult:
         users_rule = AllOf(
-            *[AnyOf(IsAdminRule(user), IsSupportRule(user)) for user in (subject, assignee)]
+            *[AnyOf(IsAdminRule(user), IsSupportRule(user)) for user in (subject, assignee) if user is not None]
         )
         rules = [users_rule]
 
         if ticket.project_id:
             assigner_member = await self.member_repo.find(ticket.project_id, subject.id)
-            assignee_member = await self.member_repo.find(ticket.project_id, assignee.id)
+            members = [assigner_member]
+            if assignee is not None:
+                members.append(await self.member_repo.find(ticket.project_id, assignee.id))
 
             members_rule = AllOf(
                 *[
                     AllOf(IsMemberExistsRule(member), IsProjectStaffRule(member))
-                    for member in (assigner_member, assignee_member)
+                    for member in members
                   ]
             )
             rules.append(members_rule)

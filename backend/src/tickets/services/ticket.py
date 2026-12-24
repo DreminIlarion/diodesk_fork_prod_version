@@ -269,14 +269,15 @@ class TicketService:
         return map_ticket_to_response(ticket)
 
     async def assign(
-            self, ticket_id: UUID, assignee_id: UUID, current_subject: Subject,
+            self, ticket_id: UUID, assignee_id: UUID | None, current_subject: Subject,
     ) -> TicketResponse:
         """
         Назначить исполнителя на заявку.
         """
 
         ticket = await get_or_raise_404(self.ticket_repo.read, ticket_id, Ticket)
-        assignee = await get_or_raise_404(self.user_repo.read, assignee_id, User)
+        assignee = (await get_or_raise_404(self.user_repo.read, assignee_id, User)
+                    if assignee_id is not None else None)
 
         permission = await self.ticket_authz_service.can_assign_ticket(
             subject=current_subject, ticket=ticket, assignee=assignee,

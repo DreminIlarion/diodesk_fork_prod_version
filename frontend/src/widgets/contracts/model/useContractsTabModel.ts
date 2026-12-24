@@ -38,6 +38,7 @@ export function useContractsTabModel({
   // Модалка «Привязать существующий» — только для проекта
   const [showLinkModal, setShowLinkModal] = useState(false);
   const [linkOptions, setLinkOptions] = useState<Contract[]>([]);
+  const [linkError,setLinkError] = useState('');
   const [loadingLink, setLoadingLink] = useState(false);
 
   const formRef = useRef<HTMLDivElement>(null);
@@ -97,10 +98,11 @@ export function useContractsTabModel({
   // Загрузка списка для модалки «Привязать существующий»
   useEffect(() => {
     if (!showLinkModal || !projectId) return;
+    setLinkError('');
     setLoadingLink(true);
     collectPages((page, size) => contractsApi.list({ counterparty_id: counterpartyId, page, size }))
       .then(res => setLinkOptions(res.items ?? []))
-      .catch(() => setLinkOptions([]))
+      .catch(() => setLinkError('Не удалось получить договоры контрагента'))
       .finally(() => setLoadingLink(false));
   }, [showLinkModal, counterpartyId, projectId]);
 
@@ -147,7 +149,7 @@ export function useContractsTabModel({
       date_end: contract.date_end ?? '',
       status: contract.status,
       type: contract.type,
-      period: contract.period ?? 'Год',
+      period: contract.period ?? '',
       sum:
         contract.sum === null || contract.sum === undefined
           ? ''
@@ -197,7 +199,11 @@ export function useContractsTabModel({
 
     setRateValidationAttempted(false);
 
-    const sumValue = form.sum.trim() ? Number(form.sum) : null;
+    if (form.date_end && form.date_end < form.date_start) {
+      setFormError('Дата окончания раньше начала договора.');
+      return;
+    }
+    const sumValue = form.sum.trim() ? Number(form.sum.replace(',', '.')) : null;
 
     if (sumValue !== null && (!Number.isFinite(sumValue) || sumValue < 0)) {
       setFormError('Сумма договора должна быть числом не меньше 0.');
@@ -248,7 +254,7 @@ export function useContractsTabModel({
 
         return {
           type_rate: rateType,
-          rate: Number(rate.rate),
+          rate: parseContractRate(rate.rate),
           unit_measurement_rate: rate.unit_measurement_rate.trim(),
           hours_subscription:
             showSubscriptionHours && rate.hours_subscription != null
@@ -362,6 +368,6 @@ export function useContractsTabModel({
     rateValidationAttempted, totalPages, page, error, contracts, expandedId,
     confirmDeleteId, formatMoney, setExpandedId, fmtDate, deleteError,
     setConfirmDeleteId, setDeleteError, deletingId, handleDelete, startEdit, setPage,
-    showLinkModal, loadingLink, linkOptions,
+    showLinkModal, loadingLink, linkOptions, linkError,
   };
 }

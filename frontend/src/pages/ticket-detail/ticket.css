@@ -5,7 +5,7 @@
 .td-title h1 { font-size:clamp(23px,3cqw,30px); font-weight:750; line-height:1.26; overflow-wrap:anywhere; }
 .td-title .flex-wrap { color:var(--text-secondary); gap:12px; font-size:15px; }
 .td-code { font-size:16px; font-weight:650; color:var(--ticket-gold); }
-.td-state,.td-switch b { padding:3px 8px; border-radius:8px; font-size:14px; font-weight:550; background:var(--hover-2); }
+.td-switch b { padding:3px 8px; border-radius:8px; font-size:14px; font-weight:550; background:var(--hover-2); }
 .td-layout { display:grid; grid-template-columns:minmax(0,1fr) clamp(316px,31%,410px); gap:22px; align-items:start; }
 .td-sidebar { display:grid; min-width:0; gap:16px; grid-template-columns:minmax(0,1fr); }
 .td-sidebar > div,.td-panel { background:var(--hover-1); border-radius:17px; border:1px solid var(--border-color); min-width:0; }
@@ -166,11 +166,12 @@
 .tc-quote span { display:inline-block; color:var(--text-secondary); }
 .tc-quote strong { overflow-wrap:anywhere; }
 @container ticket (max-width:660px) {
-  .td-page[data-tab=chat] .td-title { flex-wrap:nowrap; gap:4px; }
+  .td-page[data-tab=chat] .td-title { flex-wrap:wrap; gap:4px; }
+  .td-page[data-tab=chat] .td-title > div:first-child { flex-basis:100%; }
   .td-page[data-tab=chat] .td-title > div:first-child { flex:1; }
   .td-page[data-tab=chat] .td-title .flex-wrap { gap:5px; }
   .td-page[data-tab=chat] .td-code { font-size:14px; }
-  .td-page[data-tab=chat] .td-state { font-size:12px; }
+  .td-page[data-tab=chat] .ticket-badge[data-kind=status] { font-size:12px; }
   .tc-reply { padding:8px; gap:6px; }
   .tc-quote { gap:6px; }
   .tc-quote > svg { display:none; }
@@ -179,3 +180,11 @@
 }
 
 .td-tag { color:var(--tag-color); }
+
+.td-title .td-actions{display:flex;align-items:center;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-left:auto}
+.td-main { min-width:0; }
+.td-main .td-title { flex-wrap:wrap; gap:12px; }
+.td-main .td-title > div:first-child { flex:1 1 360px; }
+@container ticket (max-width:660px) {
+  .td-title .td-actions { width:100%; justify-content:flex-start; }
+}

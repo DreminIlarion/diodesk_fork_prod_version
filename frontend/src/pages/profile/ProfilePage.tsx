@@ -1,3 +1,4 @@
+import { ContactLink } from '@/shared/ui/CopyValue';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
 // pages/ProfilePage.tsx
 
@@ -404,21 +405,22 @@ export default function ProfilePage() {
             </h2>
 
             {profile?.email && (
-              <a
-                href={`mailto:${profile.email}`}
-                className="
-                  mt-2
-                  inline-flex items-center gap-2
-                  text-base
-                  text-[var(--text-primary)]/50
-                  hover:text-[var(--accent)]
-                  transition-colors
-                  break-all
-                "
-              >
-                <Mail className="w-4 h-4 shrink-0" />
-                {profile.email}
-              </a>
+              <div className="mt-2">
+                <ContactLink
+                  href={`mailto:${profile.email}`}
+                  className="
+                    inline-flex items-center gap-2
+                    text-base
+                    text-[var(--text-primary)]/50
+                    hover:text-[var(--accent)]
+                    transition-colors
+                    break-all
+                  "
+                >
+                  <Mail className="w-4 h-4 shrink-0" />
+                  {profile.email}
+                </ContactLink>
+              </div>
             )}
 
             {/* ROLES */}
@@ -521,12 +523,12 @@ export default function ProfilePage() {
             label="Электронная почта"
             value={
               profile?.email ? (
-                <a
+                <ContactLink
                   href={`mailto:${profile.email}`}
                   className="hover:text-[var(--accent)] transition-colors break-all"
                 >
                   {profile.email}
-                </a>
+                </ContactLink>
               ) : undefined
             }
           />

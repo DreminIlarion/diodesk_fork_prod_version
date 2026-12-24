@@ -1,7 +1,7 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect, useCallback, useRef } from 'react';
 import { ticketsApi } from '@/entities/api/client';
 import type { useTicketFilters } from './useTicketFilters';
-import { STATUS_MAP, PRIORITY_MAP, TICKET_TYPES } from './config';
+import { STATUS_MAP, PRIORITY_MAP, getStatusColor, getPriorityColor, getTypeColor } from '@/entities/ticket/presentation';
 import { type DropdownOption } from './types';
 
 export function useTicketResults({
@@ -38,21 +38,29 @@ export function useTicketResults({
     showCounterpartyFilter, showAssigneeFilter, showReporterFilter, stageFilter
   ]);
 
-  // 5. В loadTickets — не сбрасывать page
+  const latest = useRef(0);
   const loadTickets = useCallback(async (targetPage?: number) => {
     setLoading(true);
     const p = targetPage ?? page;
+    const request = ++latest.current;
 
     try {
       const response = await ticketsApi.getAll(p, 9, buildFilters());
+      if (request !== latest.current) return;
+      if (p > Math.max(1, response.total_pages)) {
+        setPage(1);
+        return;
+      }
       setTickets(response.items);
       setTotalPages(response.total_pages);
       setTotalItems(response.total_items);
     } catch (e) {
       console.error('loadTickets error:', e);
     } finally {
-      setLoading(false);
-      setInitialLoad(false);
+      if (request === latest.current) {
+        setLoading(false);
+        setInitialLoad(false);
+      }
     }
   }, [buildFilters, page]);
 
@@ -63,11 +71,14 @@ export function useTicketResults({
   }, [viewMode, loadTickets]);
 
   const reloadBoard = useCallback(async () => {
+    const request = ++latest.current;
+    setBoardLoadingMore(false);
     setLoading(true);
 
     try {
       const res = await ticketsApi.getAll(1, 50, buildFilters());
 
+      if (request !== latest.current) return;
       setBoardTickets(res.items);
       setBoardPage(1);
       setBoardTotalPages(res.total_pages);
@@ -76,17 +87,21 @@ export function useTicketResults({
       setTotalItems(res.total_items);
     } catch (e) {
       console.error('reloadBoard error:', e);
+      if (request !== latest.current) return;
       setBoardTickets([]);
       setBoardPage(1);
       setBoardTotalPages(1);
     } finally {
-      setLoading(false);
-      setInitialLoad(false);
+      if (request === latest.current) {
+        setLoading(false);
+        setInitialLoad(false);
+      }
     }
   }, [buildFilters]);
 
   const loadMoreBoard = useCallback(async () => {
-    if (boardLoadingMore) return;
+    if (loading || boardLoadingMore) return;
+    const request = latest.current;
     if (boardPage >= boardTotalPages) return;
 
     const nextPage = boardPage + 1;
@@ -95,6 +110,7 @@ export function useTicketResults({
     try {
       const res = await ticketsApi.getAll(nextPage, 50, buildFilters());
 
+      if (request !== latest.current) return;
       setBoardTickets((prev) => {
         const m = new Map(prev.map((t) => [t.id, t]));
         for (const t of res.items) m.set(t.id, t);
@@ -106,9 +122,9 @@ export function useTicketResults({
     } catch (e) {
       console.error('loadMoreBoard error:', e);
     } finally {
-      setBoardLoadingMore(false);
+      if (request === latest.current) setBoardLoadingMore(false);
     }
-  }, [boardLoadingMore, boardPage, boardTotalPages, buildFilters]);
+  }, [loading, boardLoadingMore, boardPage, boardTotalPages, buildFilters]);
 
   useEffect(() => {
     if (viewMode === 'board') {
@@ -221,9 +237,6 @@ export function useTicketResults({
   ].filter(Boolean).length;
 
   /* ── Helpers ── */
-  const getStatusColor = (s: string) => STATUS_MAP[s]?.color || 'status-closed';
-  const getPriorityColor = (p: string) => PRIORITY_MAP[p]?.color || 'priority-medium';
-  const getTypeColor = (t: string) => TICKET_TYPES.find(x => x.value === t)?.color || 'type-other';
   const getStatusLabel = (s: string) => STATUS_MAP[s]?.label || s;
   const getPriorityLabel = (p: string) => PRIORITY_MAP[p]?.label || p;
 

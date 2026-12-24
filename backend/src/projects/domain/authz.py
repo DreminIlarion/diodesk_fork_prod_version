@@ -39,7 +39,7 @@ class ProjectAuthZService:
         return AnyOf(*rules).check()
 
     async def can_manage_project(self, subject: Subject, project_id: UUID) -> PermissionResult:
-        rules = [IsAdminRule(subject)]
+        rules = [IsAdminRule(subject), IsStaffRule(subject)]   # ← support/staff без членства
 
         member = await self.member_repo.find(project_id, subject.id)
         rules.append(

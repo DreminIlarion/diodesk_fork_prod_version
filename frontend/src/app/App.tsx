@@ -1,3 +1,4 @@
+import '@/shared/ui/workspace.css';
 
 
 import { lazy, Suspense } from 'react';

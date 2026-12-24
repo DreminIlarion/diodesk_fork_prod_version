@@ -11,7 +11,14 @@ export function FormSummary({ model }: { model: ReturnType<typeof useNewCounterp
   return (
     <aside className="xl:sticky xl:top-5 space-y-4">
 
-      {/* STATUS */}
+      <div className="work-panel">
+        <p className="work-muted">{formData.counterparty_type}</p>
+        <strong className="block text-lg break-words my-2">{formData.name || 'Новый контрагент'}</strong>
+        <p className="work-muted break-words">{formData.legal_name}</p>
+        {formData.inn && <p className="mt-2">ИНН {formData.inn}</p>}
+        {formData.kpp && <p>КПП {formData.kpp}</p>}
+        {model.includeProducts && linkedProducts.some(p=>!p.serial_number.trim()) && <p className="work-error mt-3">Заполните серийные номера продуктов.</p>}
+      </div>
       <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--hover-1)] overflow-hidden">
         <div className="px-5 py-4 border-b border-[var(--border-color)]">
           <p className="text-sm font-semibold text-[var(--text-primary)]">
@@ -93,7 +100,7 @@ export function FormSummary({ model }: { model: ReturnType<typeof useNewCounterp
                 Контактные лица
               </span>
               <span className="text-[var(--text-primary)]/65">
-                {contactPersons.length ||
+                {(model.includeContacts && contactPersons.length) ||
                   '—'}
               </span>
             </div>
@@ -105,7 +112,7 @@ export function FormSummary({ model }: { model: ReturnType<typeof useNewCounterp
                     Подразделения
                   </span>
                   <span className="text-[var(--text-primary)]/65">
-                    {branches.length ||
+                    {(model.includeBranches && branches.length) ||
                       '—'}
                   </span>
                 </div>
@@ -116,7 +123,7 @@ export function FormSummary({ model }: { model: ReturnType<typeof useNewCounterp
                 Продукты
               </span>
               <span className="text-[var(--text-primary)]/65">
-                {linkedProducts.length ||
+                {(model.includeProducts && linkedProducts.length) ||
                   '—'}
               </span>
             </div>

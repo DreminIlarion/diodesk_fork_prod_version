@@ -407,6 +407,11 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
 
   const submit = async () => {
     if (!title.trim() || saving) return;
+    const plan = estimatedHours.trim().replace(',', '.');
+    if (plan && (!/^\d+(?:\.\d+)?$/.test(plan) || !Number.isFinite(Number(plan)))) {
+      toast({ title: 'Укажите план в часах, например 1,5', variant: 'destructive' });
+      return;
+    }
 
     setSaving(true);
 
@@ -442,8 +447,8 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
         if (stageId) payload.stage_id = stageId;
         if (sp) payload.story_points = Number(sp);
 
-        if (estimatedHours) {
-          payload.estimated_hours = Number(estimatedHours);
+        if (plan) {
+          payload.estimated_hours = Number(plan);
         }
 
         if (assigneeId) payload.assignee_id = assigneeId;
@@ -559,10 +564,10 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
             )
             : '';
 
-        if (estimatedHours !== currentEst) {
+        if (plan !== currentEst) {
           payload.estimated_hours =
-            estimatedHours
-              ? Number(estimatedHours)
+            plan
+              ? Number(plan)
               : null;
         }
 

@@ -1,3 +1,4 @@
+import { TaskReview } from './TaskReview';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import '@/shared/ui/detailPage.css';
 import './taskDetail.css';
@@ -25,13 +26,14 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
     attachments, setPreviewItem, tags, onNeedCreateSubtask, allowed,
     setShowSt, busy, showSt, chSt, canAssign, assignSectionRef, showAssign,
     setShowAssign, setShowRR, revealExpandedSection, aId, setAId, uOpts, act, canRR,
-    users, reviewSectionRef, showRR, rvId, setRvId, rvOpts, canReview, onNeedComplete,
+    users, reviewSectionRef, showRR, rvId, setRvId, rvOpts,
     setShowArchive, showArchive, previewItem
   } = model;
 
 
   return (
     <article aria-labelledby="task-detail-title">
+      {t.status === 'to_review' && <TaskReview model={model} />}
       <div className="pd-content">
         <div className="pd-main pd-stack">
           <header className="pd-header">
@@ -97,7 +99,7 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
             </div>
           )}
 
-          <section className="pd-panel">
+          <section id="task-description" tabIndex={-1} className="pd-panel">
             <h2 className="pb-3"><FileText size={20} />Описание задачи</h2>
             <div>
               {t.description ? (
@@ -117,7 +119,7 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
 
           {/* Attachments */}
           {attachments.length > 0 && (
-            <section className="pd-panel">
+            <section id="task-files" tabIndex={-1} className="pd-panel">
               <div className="flex items-center justify-between pb-3">
                 <h3 className="text-lg font-bold text-[var(--text-primary)]">
                   Вложения
@@ -306,8 +308,7 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
                   className="w-full flex items-center justify-between gap-3 px-4 py-3 text-sm text-[var(--text-primary)]/65 hover:bg-[var(--hover-1)] font-medium transition-colors"
                 >
                   <span>
-                    Отправить на
-                    ревью
+                    Отправить на проверку
                   </span>
 
                   <ChevronDown
@@ -326,11 +327,11 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
                         setRvId
                       }
                       options={rvOpts}
-                      placeholder="Выберите ревьюера"
+                      placeholder="Выберите проверяющего"
                       searchable
                     />
 
-                    <button
+                    <ActionButton
                       type="button"
                       onClick={() =>
                         act(
@@ -343,7 +344,7 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
                                   rvId,
                               },
                             ),
-                          'Задача отправлена на ревью',
+                          'Задача отправлена на проверку',
                         )
                       }
                       disabled={
@@ -351,7 +352,7 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
                         busy ===
                         'rr'
                       }
-                      className="w-full py-2.5 rounded-xl bg-violet-500/10 border border-violet-500/25 text-violet-400 text-sm font-medium disabled:opacity-40 hover:bg-violet-500/15 transition-colors"
+                      className="w-full disabled:opacity-40"
                     >
                       {busy ===
                         'rr' ? (
@@ -359,62 +360,12 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
                       ) : (
                         'Отправить'
                       )}
-                    </button>
+                    </ActionButton>
                   </div>
                 )}
               </section>
             )}
 
-          {/* Review */}
-          {canReview && (
-            <section className="border-t border-[var(--border-color)] pt-4">
-              <div className="text-sm font-semibold text-[var(--text-secondary)] mb-2.5">
-                Решение по ревью
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    onNeedComplete(
-                      t,
-                      'review_done',
-                    )
-                  }
-                  disabled={
-                    busy === 'rv'
-                  }
-                  className="py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-sm font-medium disabled:opacity-50 hover:bg-emerald-500/15 transition-colors"
-                >
-                  Принять
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    act(
-                      'rv',
-                      () =>
-                        tasksApi.review(
-                          t.id,
-                          {
-                            decision:
-                              'to_fix',
-                          },
-                        ),
-                      'Задача возвращена на доработку',
-                    )
-                  }
-                  disabled={
-                    busy === 'rv'
-                  }
-                  className="py-2.5 rounded-xl bg-red-500/10 border border-red-500/25 text-red-400 text-sm font-medium disabled:opacity-50 hover:bg-red-500/15 transition-colors"
-                >
-                  Вернуть
-                </button>
-              </div>
-            </section>
-          )}
           <div className="border-t border-[var(--border-color)] pt-4">
             <button type="button" onClick={() => setShowArchive(true)} disabled={!!busy}
               className="flex items-center gap-2 text-sm font-medium text-[var(--text-secondary)] hover:text-red-600 dark:hover:text-red-300">

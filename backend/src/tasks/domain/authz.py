@@ -32,6 +32,10 @@ class TaskAuthZService:
     async def can_change_status(
             self, subject: Subject, task: Task, new_status: TaskStatus
     ) -> PermissionResult:
+        if task.status == TaskStatus.TO_REVIEW and new_status in (
+            TaskStatus.DONE, TaskStatus.TO_FIX, TaskStatus.TO_TEST
+        ):
+            return await self.can_review_task(subject, task)
         rules = [
             IsAdminRule(subject),
             IsTaskCreator(subject, task),
@@ -79,6 +83,8 @@ class TaskAuthZService:
                 "Reviewer must be a developer or support staff member",
             )
 
+        if reviewer.id == subject.id:
+            return PermissionResult(False, "Cannot request your own review")
         if reviewer.id == task.assignee_id:
             return PermissionResult(
                 False,
@@ -102,13 +108,7 @@ class TaskAuthZService:
         return PermissionResult(True)
 
     async def can_review_task(self, subject: Subject, task: Task) -> PermissionResult:
-        rules = [
-            IsAdminRule(subject),
-            IsTaskCreator(subject, task),
-            IsTaskReviewer(subject, task),
-        ]
-        auth_policy = AnyOf(*rules)
-        return auth_policy.check()
+        return IsTaskReviewer(subject, task).check()
 
     async def can_archive_task(self, subject: Subject, task: Task) -> PermissionResult:
         rules = [IsAdminRule(subject), IsTaskCreator(subject, task), IsStaffRule(subject)]

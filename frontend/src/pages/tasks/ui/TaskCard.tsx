@@ -1,3 +1,4 @@
+import { useAuthStore } from '@/entities/session/model/authStore';
 import { memo } from 'react';
 import { UserRound, Plus } from 'lucide-react';
 import { TaskOrigin } from './TaskOrigin';
@@ -12,6 +13,8 @@ import { Ava, PriBadge } from './TaskBadges';
 export const TCard = memo(function TCard({
   task: t, visible, umap, dragging, highlighted, onDS, onDE, onView, onMove, onCreateSubtask,
 }: TCardProps) {
+  const actor = useAuthStore(s=>s.user?.id || s.user?.user_id);
+  const reviewer = t.reviewer_id ? umap.get(t.reviewer_id) : null;
   const assignee = t.assignee_id ? umap.get(t.assignee_id) : null;
   const name = assignee?.full_name || assignee?.username || assignee?.email;
   const due = fmtTaskDue(t);
@@ -46,6 +49,10 @@ export const TCard = memo(function TCard({
           onClick={e => { e.stopPropagation(); onCreateSubtask(t); }}><Plus size={15}/>Подзадача</button>}
       </div>
       <h4 title={t.title}>{t.title}</h4>
+      {t.status==='to_review' && <div className="rounded-lg bg-[var(--status-agreement-bg)] px-2 py-1 text-sm">
+        {actor && t.reviewer_id===actor ? <strong>Ждёт вашей проверки</strong> :
+          'Проверяет · '+(reviewer?.full_name || reviewer?.username || 'Сотрудник')}
+      </div>}
       <TaskOrigin task={t}/>
       <div className="kc-meta">
         <PriBadge p={t.priority}/>

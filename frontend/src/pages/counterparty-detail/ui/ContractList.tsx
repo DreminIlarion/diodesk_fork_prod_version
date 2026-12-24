@@ -1,6 +1,7 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { FileText, Clock, Edit, Trash2, Plus, Loader2, Calendar, Hash, RefreshCcw,
-  AlertTriangle, ChevronUp, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+  AlertTriangle, ChevronUp, ChevronDown } from 'lucide-react';
 import type { useContractsTabModel } from '../model/useContractsTabModel';
 
 export function ContractList({ model }: { model: ReturnType<typeof useContractsTabModel> }) {
@@ -397,41 +398,7 @@ export function ContractList({ model }: { model: ReturnType<typeof useContractsT
         )}
       </div>
 
-      {!loading && !error && contracts.length > 0 && totalPages > 1 && (
-        <div className="flex items-center justify-between gap-3 border-t border-[var(--border-color)] px-4 py-4 sm:px-6">
-          <span className="text-sm text-[var(--text-primary)]/45">
-            Страница {page} из {totalPages}
-          </span>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                setPage(currentPage => Math.max(1, currentPage - 1))
-              }
-              disabled={page <= 1}
-              aria-label="Предыдущая страница"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-primary)]/65 transition-colors hover:bg-[var(--hover-2)] disabled:cursor-not-allowed disabled:opacity-35"
-            >
-              <ChevronLeft size={17} />
-            </button>
-
-            <button
-              type="button"
-              onClick={() =>
-                setPage(currentPage =>
-                  Math.min(totalPages, currentPage + 1),
-                )
-              }
-              disabled={page >= totalPages}
-              aria-label="Следующая страница"
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] text-[var(--text-primary)]/65 transition-colors hover:bg-[var(--hover-2)] disabled:cursor-not-allowed disabled:opacity-35"
-            >
-              <ChevronRight size={17} />
-            </button>
-          </div>
-        </div>
-      )}
+      {!loading && !error && contracts.length > 0 && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}
     </div>
   );
 }

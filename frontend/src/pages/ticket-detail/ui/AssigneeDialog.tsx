@@ -56,6 +56,7 @@ export function AssigneeDialog({model}: {model: Model & {ticket: NonNullable<Mod
           })}
       </div>
       <footer>
+        {ticket.assignee_id && <button type="button" disabled={updatingAssignee} onClick={()=>handleAssign(null)}>Снять исполнителя</button>}
         <button onClick={close} disabled={updatingAssignee}>Отмена</button>
         <ActionButton disabled={!chosen || updatingAssignee || loadingSupports} onClick={() => chosen && handleAssign(chosen.id)}>
           {updatingAssignee && <Loader2 className="animate-spin" size={16}/>}

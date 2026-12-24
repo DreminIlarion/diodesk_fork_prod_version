@@ -104,7 +104,7 @@ export function RoadmapView({
           <p>Последовательность выполнения этапов</p>
         </div>
         {columns.some(c => c.length > 1) && (
-          <span className="inline-flex items-center gap-2 rounded-lg bg-blue-500/10 px-3 py-2 text-xs font-medium text-blue-400">
+          <span className="inline-flex items-center gap-2 rounded-lg bg-[var(--warning)]/10 px-3 py-2 text-xs font-medium text-orange-400">
             <Layers className="h-4 w-4" />
             Параллельные этапы
           </span>
@@ -213,17 +213,12 @@ export function RoadmapView({
                   zIndex: 10,
                 }}
               >
-                {active && (
-                  <span
-                    className="absolute animate-ping rounded-full bg-blue-500/15"
-                    style={{ width: NODE_D, height: NODE_D }}
-                  />
-                )}
+
 
                 <button
                   type="button"
                   onClick={() => onOpen(stage)}
-                  className={`relative z-10 flex items-center justify-center rounded-full text-sm font-bold text-white transition-transform hover:scale-110 ${config.bar} ${active ? `ring-4 ring-blue-500/25` : ''
+                  className={`relative z-10 flex items-center justify-center rounded-full text-sm font-bold text-white transition-transform hover:scale-110 ${config.bar} ${active ? `ring-4 ring-[var(--warning)]/25` : ''
                     }`}
                   style={{
                     width: NODE_D,

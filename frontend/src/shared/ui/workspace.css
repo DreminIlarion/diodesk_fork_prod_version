@@ -1,0 +1,58 @@
+.desk-work {color:var(--text-primary);container-type:inline-size}
+.desk-work .work-panel,.work-panel {background:var(--bg-card);border:1px solid var(--border-color);border-radius:18px;padding:clamp(15px,2.1cqw,26px);min-width:0}
+.work-stack{display:grid;gap:18px;min-width:0;align-content:start}
+.work-split{display:grid;gap:18px;grid-template-columns:minmax(0,1.8fr) minmax(270px,1fr);align-items:start}
+.work-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.work-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:14px;align-items:start}
+.work-label{color:var(--text-secondary);display:grid;gap:7px;min-width:0;font-size:14px;font-weight:500}
+.work-input{min-width:0;width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--border-color);background:var(--hover-1);color:var(--text-primary);font-size:15px;font-weight:400}
+.work-input:focus{outline:2px solid var(--accent-ring);border-color:var(--accent)}
+.work-panel h2,.work-heading{font-size:18px;font-weight:680;line-height:1.35}
+.work-muted{color:var(--text-secondary);font-size:14px;line-height:1.55}
+.work-link{display:flex;align-items:center;gap:12px;border-top:1px solid var(--border-color);padding:15px 4px;overflow-wrap:anywhere;transition:background .15s}
+.work-link:hover,.work-choice:hover,.work-choice[aria-pressed=true]{background:var(--hover-2)}
+.work-link>span:first-child{flex:1;min-width:0}
+.work-choice{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:10px;padding:9px 13px;border:1px solid var(--border-color);color:var(--text-primary);font-size:14px;font-weight:550}
+.work-choice[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 -2px var(--accent)}
+.work-choice:disabled{opacity:.55;cursor:not-allowed}
+.work-metric{display:grid;gap:8px;transition:border-color .15s;background:linear-gradient(125deg,var(--hover-2),transparent)}
+.work-metric:hover{border-color:var(--accent)}
+.work-metric strong{font-size:32px;line-height:1;font-variant-numeric:tabular-nums}
+.work-error{padding:10px 14px;border:1px solid #ef444455;background:#ef444410;border-radius:12px;color:var(--text-primary)}
+@container (max-width:780px){.work-split{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){.work-split{grid-template-columns:minmax(0,1fr)}.work-link{flex-wrap:wrap}.work-link>span:first-child{flex-basis:70%}}
+span.copy-channel,button.copy-labeled {
+  display:inline-flex; flex-flow:row nowrap; align-items:center; gap:4px;
+  min-width:0; max-width:100%; vertical-align:middle; white-space:normal;
+}
+span.copy-channel > :is(a,.copy-text),button.copy-labeled > .copy-label {
+  min-width:0; overflow-wrap:anywhere; word-break:normal; white-space:normal;
+}
+span.copy-channel > a:not(.truncate),button.copy-labeled > .copy-label {
+  display:flex; align-items:center; gap:7px; text-align:left;
+}
+span.copy-channel > a svg,.copy-label > svg { flex:none; }
+button.copy-labeled > .copy-label { flex:1 1 auto; }
+button.copy-value { border-radius:7px; color:var(--text-secondary); cursor:pointer; }
+button.copy-value.copy-icon,button.copy-value > .copy-symbol {
+  display:inline-grid; place-items:center; flex:0 0 28px; width:28px; min-width:28px;
+  height:28px; padding:0; margin:0; line-height:1; vertical-align:middle;
+}
+button.copy-value > .copy-symbol svg { width:16px; height:16px; margin:0; }
+.pd-company span.copy-channel,.mc-card > span.copy-channel {
+  display:flex; width:fit-content; margin-top:10px;
+}
+.pd-company .copy-channel > a.pd-contact { margin-top:0; align-items:center; }
+.pd-company .copy-channel > a.pd-contact svg { margin-top:0; }
+button.copy-value:hover{background:var(--hover-2);color:var(--text-primary)}
+.copy-value .copy-ok{color:#16a36d;animation:copy-check .24s ease-out}
+@keyframes copy-check{from{transform:scale(.45);opacity:0}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.copy-value .copy-ok{animation:none}}
+
+.new-account [id^="account-part"]{scroll-margin-top:94px}
+.new-account .desk-surface{background:var(--bg-card);border-radius:18px}
+.new-account input,.new-account textarea{font-size:15px;min-height:42px}
+.new-account input[type=checkbox]{min-height:0}
+.new-account section h2{font-size:18px}
+.new-account aside{top:85px}
+.new-account [class*="text-primary)]/3"]{color:var(--text-secondary)}

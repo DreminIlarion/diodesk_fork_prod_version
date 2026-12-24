@@ -57,7 +57,9 @@ function TicketScreen() {
 
   return (
     <div className="td-page" data-tab={model.activeTab}>
-      <header className="td-title">
+      <div className="td-layout">
+        <div className="td-main">
+          <header className="td-title">
             <div className="flex items-start gap-4 min-w-0">
               <button
                 aria-label="Назад" onClick={() => navigate(-1)}
@@ -97,8 +99,8 @@ function TicketScreen() {
               </div>
             </div>
 
-            {/* actions справа */}
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="td-actions">
+              {user && !user.counterparty_id && <TicketMessenger key={ticket.id} ticket={ticket} />}
               {!ticket.is_archived &&
                 canEdit &&
                 (user?.id === ticket.created_by ||
@@ -111,14 +113,11 @@ function TicketScreen() {
                     <span className="hidden sm:inline">Редактировать</span>
                   </ActionButton>
                 )}
+
             </div>
-        {user && !user.counterparty_id && <TicketMessenger key={ticket.id} ticket={ticket} />}
-      </header>
-      <div className="td-layout">
-        <div className="min-w-0 space-y-5">
+          </header>
           <TicketTabs model={{ ...model, ticket }} />
         </div>
-        {/* RIGHT SIDEBAR */}
         <TicketSidebar model={{ ...model, ticket }} />
       </div>
 

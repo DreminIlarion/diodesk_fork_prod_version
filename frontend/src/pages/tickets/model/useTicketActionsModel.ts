@@ -189,40 +189,7 @@ export function useTicketActionsModel({
       .finally(() => setLoadingUsers(false));
   }, [showAssigneeMenu, supportUsers.length, toast]);
 
-  const handleCopyLink = async () => {
-    const url = `${window.location.origin}/tickets/${ticket.number}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      toast({
-        variant: 'success',
-        title: 'Ссылка скопирована',
-        description: ticket.number,
-      });
-    } catch {
-      // fallback для старых браузеров
-      const ta = document.createElement('textarea');
-      ta.value = url;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        toast({ variant: 'success', title: 'Ссылка скопирована', description: ticket.number });
-      } catch {
-        toast({
-          title: 'Не удалось скопировать',
-          description: url,
-          variant: 'destructive',
-        });
-      } finally {
-        document.body.removeChild(ta);
-      }
-    }
-    closeMenu();
-  };
-
-   const handleCopyTicket = () => {
+  const handleCopyTicket = () => {
     closeMenu();
     navigate(`/tickets/new?copy_from=${ticket.id}`, { state: { ticketOrigin: true } });
   };
@@ -291,7 +258,7 @@ export function useTicketActionsModel({
     setUpdatingAssignee(true);
 
     try {
-      await ticketsApi.assignTicket(ticket.id, userId || '');
+      await ticketsApi.assignTicket(ticket.id, userId);
 
       toast({
         variant: 'success',
@@ -303,7 +270,7 @@ export function useTicketActionsModel({
     } catch (error: any) {
       toast({
         title: 'Ошибка',
-        description: error?.response?.status === 403 ? 'Нет прав' : 'Не удалось назначить исполнителя',
+        description: error?.response?.status === 403 ? 'Нет прав' : userId ? 'Не удалось назначить исполнителя' : 'Не удалось снять исполнителя',
         variant: 'destructive',
       });
     } finally {
@@ -351,7 +318,7 @@ export function useTicketActionsModel({
   };
 
   return {
-    ref, buttonRef, open, handleToggleMenu, menuRef, menuStyle, handleCopyLink,
+    ref, buttonRef, open, handleToggleMenu, menuRef, menuStyle,
     handleCopyTicket, closeMenu, navigate, ticket, availableStatuses, updatingStatus,
     handleStatusChange, setShowAssigneeMenu, showAssigneeMenu, loadingUsers,
     updatingAssignee, handleAssigneeChange, supportUsers, setShowArchiveConfirm,

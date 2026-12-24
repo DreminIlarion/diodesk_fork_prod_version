@@ -1,11 +1,11 @@
 from src.iam.domain.authz import AllOf, AnyOf, PermissionResult, Subject
+from src.iam.domain.rules import IsAdminRule
 from src.tickets.domain.entities import Ticket
 
 from .entities import Feedback
 from .rules import (
     IsCustomerRule,
     IsFeedbackAuthorRule,
-    IsSupportRule,
     IsTicketClosedRule,
     IsTicketReporterRule,
 )
@@ -28,6 +28,7 @@ class FeedbackAuthZService:
 
         policy = AllOf(
             IsTicketClosedRule(ticket),
+            AnyOf(IsAdminRule(subject), AllOf(IsCustomerRule(subject), IsTicketReporterRule(subject, ticket))),
         )
         return policy.check()
     
@@ -43,12 +44,9 @@ class FeedbackAuthZService:
         if feedback is None:
             return PermissionResult(True)
 
-        policy = AnyOf(
-            IsFeedbackAuthorRule(subject, feedback),
-            IsSupportRule(subject),
-        )
-
-        return policy.check()
+        if subject.has_any_role(["customer", "customer_admin"]):
+            return IsFeedbackAuthorRule(subject, feedback).check()
+        return PermissionResult(True)
     
     @staticmethod
     def can_update_feedback(
@@ -59,12 +57,9 @@ class FeedbackAuthZService:
         Проверяет, может ли субъект редактировать отзыв.
         """
 
-        policy = AnyOf(
-            IsFeedbackAuthorRule(subject, feedback),
-            IsSupportRule(subject),
-        )
-
-        return policy.check()
+        return AnyOf(
+            IsAdminRule(subject), AllOf(IsCustomerRule(subject), IsFeedbackAuthorRule(subject, feedback))
+        ).check()
 
     @staticmethod
     def can_archive_feedback(
@@ -75,10 +70,5 @@ class FeedbackAuthZService:
         Проверяет может ли субъект архивировать отзыв.
         """
 
-        policy = AnyOf(
-            IsFeedbackAuthorRule(subject, feedback),
-            IsSupportRule(subject),
-        )
-
-        return policy.check()
+        return IsAdminRule(subject).check()
 

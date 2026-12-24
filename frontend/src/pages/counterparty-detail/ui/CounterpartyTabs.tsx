@@ -1,3 +1,4 @@
+import { CopyField } from '@/shared/ui/CopyValue';
 import { ActionButton, ActionLink } from '@/shared/ui/ActionButton';
 import { Link } from 'react-router-dom';
 import { Users, FileText, Clock, Plus, CheckCircle2, UserPlus, Ticket, History, ChevronRight, FolderOpen } from 'lucide-react';
@@ -5,7 +6,7 @@ import { CounterpartyOverview } from './CounterpartyOverview';
 import type { useCounterpartyDetailModel } from '../model/useCounterpartyDetailModel';
 import { ContactsTab } from './ContactsTab';
 import { ProductsTab } from './ProductsTab';
-import { ContractsTab } from './ContractsTab';
+import { ContractsTab } from '@/widgets/contracts/ContractsTab';
 import { BranchesTab } from './BranchesTab';
 import { Avatar } from './Avatar';
 import { PROJECT_STATUS_LABELS, TICKET_STATUS_LABELS, TICKET_PRIORITY_LABELS } from '../model/config';
@@ -189,7 +190,7 @@ export function CounterpartyTabs({ model }: { model: ReturnType<typeof useCounte
 
             <ActionButton
               onClick={() =>
-                navigate('/invitations')
+                navigate('/invitations', {state:{counterpartyId:counterparty.id}})
               }
             >
               <UserPlus size={16} />
@@ -239,7 +240,7 @@ export function CounterpartyTabs({ model }: { model: ReturnType<typeof useCounte
                       </p>
 
                       <p className="text-sm text-[var(--text-primary)]/40 truncate">
-                        {c.email}
+                        {c.email && <CopyField value={c.email}/>}
                       </p>
                     </div>
 

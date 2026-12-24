@@ -23,7 +23,7 @@ export function useProjectStagesModel() {
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const stageId = params.get('stage_id');
-  const view: ViewType = VIEWS.find(item => item.id === params.get('view'))?.id ?? 'table';
+  const view: ViewType = VIEWS.find(item => item.id === params.get('view'))?.id ?? 'plan';
   const screen: Screen = stageId ? {type:'detail', stageId} :
     params.has('create') ? {type:'create'} : {type:'list'};
 
@@ -38,10 +38,12 @@ export function useProjectStagesModel() {
       : { ...location.state, fromTask: undefined, fromTicket: undefined, stagesOrigin: undefined };
     setParams(next, {replace, state});
   }
-  const setView = (value: ViewType) => updateParams({view:value === 'table' ? '' : value});
+  const setView = (value: ViewType) => updateParams({view:value === 'plan' ? '' : value});
   const [pendingDetails, setPendingDetails] = useState<ProjectStageResponse | null>(null);
-  const [editing, setEditing] = useState(false);
-  useEffect(() => { setEditing(false); setDeletingStage(null); setPendingDetails(prev => prev?.id === stageId ? prev : null); }, [stageId, projectId]);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = !!stageId && editingId === stageId;
+  const setEditing = (open:boolean, id = stageId) => setEditingId(open ? id ?? null : null);
+  useEffect(() => { setEditingId(prev => prev === stageId ? prev : null); setDeletingStage(null); setPendingDetails(prev => prev?.id === stageId ? prev : null); }, [stageId, projectId]);
   const [deletingStage, setDeletingStage] = useState<ProjectStageResponse | null>(null);
 
   const push = useCallback((message: string, type: 'success' | 'error' | 'info' = 'info') => {

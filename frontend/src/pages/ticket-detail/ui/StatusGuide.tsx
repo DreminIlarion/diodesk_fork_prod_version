@@ -1,3 +1,4 @@
+import { TicketBadge } from '@/entities/ticket/ui/TicketBadge';
 import { ArrowRight } from 'lucide-react';
 import { STATUS_LABELS } from '../model/config';
 import './statusGuide.css';
@@ -32,7 +33,7 @@ export function StatusGuide({current, available, disabled, onPick}: Props) {
           const here = current === status;
           const allowed = available.includes(status);
           return <tr key={status} className="sg-row" data-state={here ? 'current' : allowed ? 'available' : 'other'}>
-            <th scope="row">{label}</th>
+            <th scope="row"><TicketBadge kind="status" value={status} compact/></th>
             <td>{meanings[status]}</td>
             <td>{here ? 'Текущий' : allowed ?
               <button type="button" disabled={disabled} onClick={() => onPick(status)}

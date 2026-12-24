@@ -1,10 +1,11 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { FilterTag } from '@/shared/ui/FilterTag';
 import { FilterDropdown, type DropdownOption as FilterOption } from '@/shared/ui/FilterDropdown';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
 import { useCallback, useEffect, useState, useRef } from 'react';
 import {
   LayoutGrid, List, Plus, RefreshCcw, Search, Package,
-  ChevronLeft, ChevronRight, X,
+  X,
   Filter,
 } from 'lucide-react';
 import { productsApi } from '@/entities/api/client';
@@ -239,51 +240,7 @@ export default function ProductsPage() {
         </div>
       )}
 
-      {/* ── Пагинация ── */}
-      {!loading && !error && totalPages > 1 && (
-        <div className="section-pagination flex items-center justify-center gap-2 pt-4 border-t border-[var(--border-color)]">
-          <button
-            onClick={() => setPage(p => Math.max(1, p - 1))}
-            disabled={page <= 1}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl glass-card border border-[var(--border-color)]
-                       hover:bg-[var(--hover-2)] disabled:opacity-40 disabled:cursor-not-allowed
-                       text-[var(--text-primary)] text-base transition-colors"
-          >
-            <ChevronLeft size={16} /> Назад
-          </button>
-
-          <div className="flex items-center gap-1.5">
-            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-              const pageNum = Math.max(1, Math.min(page - 2, totalPages - 4)) + i;
-              if (pageNum > totalPages) return null;
-
-              return (
-                <button
-                  key={pageNum}
-                  onClick={() => setPage(pageNum)}
-                  className={`w-10 h-10 rounded-xl text-base font-medium transition-colors ${
-                    pageNum === page
-                      ? 'bg-[var(--accent)] text-white'
-                      : 'glass-card text-[var(--text-primary)]/60 border border-[var(--border-color)] hover:bg-[var(--hover-2)]'
-                  }`}
-                >
-                  {pageNum}
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-            disabled={page >= totalPages}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl glass-card border border-[var(--border-color)]
-                       hover:bg-[var(--hover-2)] disabled:opacity-40 disabled:cursor-not-allowed
-                       text-[var(--text-primary)] text-base transition-colors"
-          >
-            Вперёд <ChevronRight size={16} />
-          </button>
-        </div>
-      )}
+      {!loading && !error && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}
 
       {/* ── Модалка продукта ── */}
       {selectedProduct && (

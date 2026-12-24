@@ -223,7 +223,7 @@ class TicketCreate(TicketBase):
 class TicketAssign(BaseModel):
     """Назначение тикета на пользователя"""
 
-    assignee_id: UUID = Field(..., description="ID пользователя, на которого назначается тикет")
+    assignee_id: UUID | None = Field(..., description="ID исполнителя или null для снятия")
 
 
 class TicketStatusChange(BaseModel):

@@ -1,13 +1,15 @@
+import { TicketBadge } from '@/entities/ticket/ui/TicketBadge';
+import { CopyValue } from '@/shared/ui/CopyValue';
 import { ProfilePhoto } from '@/shared/ui/ProfilePhoto';
 import { TicketRelations } from './TicketRelations';
 import { User, FileText, UserPlus, UserCheck } from 'lucide-react';
 import type { useTicketDetailModel } from '../model/useTicketDetailModel';
-import { PRIORITY_LABELS, ROLE_LABELS } from '../model/config';
+import { ROLE_LABELS } from '../model/config';
 
 export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDetailModel> & { ticket: NonNullable<ReturnType<typeof useTicketDetailModel>['ticket']> } }) {
   const {
     ticket, getAssigneeName, canAssign, loadSupportUsers, setShowAssigneeModal,
-    getTypeColor, getPriorityColor, formatDate, actorNames, user
+    formatDate, actorNames, user
   } = model;
 
   return (
@@ -75,13 +77,7 @@ export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDet
     {
       label: 'Тип',
       value: (
-    <span
-      className={`px-3 py-1 rounded-lg text-base font-medium border ${getTypeColor(
-        ticket.type,
-      )}`}
-    >
-      {ticket.type}
-    </span>
+        <TicketBadge kind="type" value={ticket.type}/>
       ),
     },
     ...(ticket.work_type?.trim()
@@ -99,19 +95,13 @@ export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDet
     {
       label: 'Приоритет',
       value: (
-    <span
-      className={`px-3 py-1 rounded-lg text-base font-medium border ${getPriorityColor(
-        ticket.priority,
-      )}`}
-    >
-      {PRIORITY_LABELS[ticket.priority] || ticket.priority}
-    </span>
+        <TicketBadge kind="priority" value={ticket.priority}/>
       ),
     },
   ].map((r) => (
     <div
       key={r.label}
-      className="flex justify-between items-center py-2 border-b border-[var(--border-color)]"
+      className="flex justify-between items-center gap-3 py-2 border-b border-[var(--border-color)]"
     >
       <span className="text-[var(--text-primary)]/50 text-base">
     {r.label}
@@ -163,7 +153,7 @@ export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDet
                   </p>
                   {email && email !== name && (
                     <p className="text-sm text-[var(--text-primary)]/40">
-                      {email}
+                      <CopyValue value={email}>{email}</CopyValue>
                     </p>
                   )}
                   {userRoleLabel && (
@@ -206,7 +196,7 @@ export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDet
                   </p>
                   {user?.email && (
                     <p className="text-sm text-[var(--text-primary)]/40">
-                      {user.email}
+                      <CopyValue value={user.email}>{user.email}</CopyValue>
                     </p>
                   )}
                 </div>

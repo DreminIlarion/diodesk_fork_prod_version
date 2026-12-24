@@ -1,3 +1,5 @@
+import { Pagination } from '@/shared/ui/Pagination';
+import { ContactLink, CopyField } from '@/shared/ui/CopyValue';
 import { ProfilePhoto } from '@/shared/ui/ProfilePhoto';
 import './company.css';
 import { ActionButton, ActionLink } from '@/shared/ui/ActionButton';
@@ -13,7 +15,7 @@ import {
   ExternalLink, Crown, GitBranch, Ticket,
   ChevronRight, Plus,
   Globe, X, CheckCircle2, UserPlus, Trash2,
-  ChevronLeft, Package, Layers,
+  Package, Layers,
 } from 'lucide-react';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { counterpartiesApi, usersApi, ticketsApi, productsApi } from '@/entities/api/client';
@@ -540,7 +542,7 @@ export default function MyCompanyPage() {
                               <Phone size={15} className="text-[var(--text-primary)]/40 mt-0.5 flex-shrink-0" />
                               <div>
                                 <p className="text-xs text-[var(--text-primary)]/40 mb-0.5">Телефон</p>
-                                <a href={`tel:${person.phone}`} className="text-sm text-[var(--text-primary)] hover:text-red-400 transition-colors">{person.phone}</a>
+                                <ContactLink href={`tel:${person.phone}`} className="text-sm text-[var(--text-primary)] hover:text-red-400 transition-colors">{person.phone}</ContactLink>
                               </div>
                             </div>
                           )}
@@ -549,7 +551,7 @@ export default function MyCompanyPage() {
                               <Mail size={15} className="text-[var(--text-primary)]/40 mt-0.5 flex-shrink-0" />
                               <div>
                                 <p className="text-xs text-[var(--text-primary)]/40 mb-0.5">Email</p>
-                                <a href={`mailto:${person.email}`} className="text-sm text-[var(--text-primary)] hover:text-red-400 transition-colors break-all">{person.email}</a>
+                                <ContactLink href={`mailto:${person.email}`} className="text-sm text-[var(--text-primary)] hover:text-red-400 transition-colors break-all">{person.email}</ContactLink>
                               </div>
                             </div>
                           )}
@@ -665,8 +667,8 @@ export default function MyCompanyPage() {
                           <p className="text-[var(--text-primary)]/40 text-sm truncate">{branch.legal_name}</p>
                         </div>
                         <div className="text-right text-sm text-[var(--text-primary)]/40 flex-shrink-0">
-                          {branch.inn && <p>ИНН {branch.inn}</p>}
-                          {branch.kpp && <p>КПП {branch.kpp}</p>}
+                          {branch.inn && <p><CopyField value={branch.inn}>ИНН {branch.inn}</CopyField></p>}
+                          {branch.kpp && <p><CopyField value={branch.kpp}>КПП {branch.kpp}</CopyField></p>}
                         </div>
                       </div>
                     ))}
@@ -787,44 +789,7 @@ export default function MyCompanyPage() {
                   </div>
                 )}
 
-                {/* Пагинация */}
-                {ticketsTotalPages > 1 && (
-                  <div className="flex items-center justify-center gap-2 pt-6 border-t border-[var(--border-color)]">
-                    <button
-                      onClick={() => { const p = Math.max(1, ticketsPage - 1); setTicketsPage(p); loadTickets(p); }}
-                      disabled={ticketsPage === 1}
-                      className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--hover-2)] border border-[var(--border-color)]
-                                 hover:bg-[var(--hover-3)] disabled:opacity-40 disabled:cursor-not-allowed
-                                 text-[var(--text-primary)] text-base transition-colors">
-                      <ChevronLeft className="w-4 h-4" /> Назад
-                    </button>
-                    <div className="flex items-center gap-1.5">
-                      {Array.from({ length: Math.min(5, ticketsTotalPages) }, (_, i) => {
-                        const pageNum = Math.max(1, Math.min(ticketsPage - 2, ticketsTotalPages - 4)) + i;
-                        if (pageNum > ticketsTotalPages) return null;
-                        return (
-                          <button key={pageNum}
-                            onClick={() => { setTicketsPage(pageNum); loadTickets(pageNum); }}
-                            className={`w-10 h-10 rounded-xl text-base font-medium transition-colors
-                              ${pageNum === ticketsPage
-                                ? 'bg-red-700 text-white'
-                                : 'bg-[var(--hover-2)] text-[var(--text-primary)]/60 border border-[var(--border-color)] hover:bg-[var(--hover-3)]'
-                              }`}>
-                            {pageNum}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <button
-                      onClick={() => { const p = Math.min(ticketsTotalPages, ticketsPage + 1); setTicketsPage(p); loadTickets(p); }}
-                      disabled={ticketsPage === ticketsTotalPages}
-                      className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--hover-2)] border border-[var(--border-color)]
-                                 hover:bg-[var(--hover-3)] disabled:opacity-40 disabled:cursor-not-allowed
-                                 text-[var(--text-primary)] text-base transition-colors">
-                      Вперёд <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
+                <Pagination page={ticketsPage} totalPages={ticketsTotalPages} onChange={p => { setTicketsPage(p); loadTickets(p); }} />
               </div>
             </div>
           )}
@@ -833,8 +798,8 @@ export default function MyCompanyPage() {
         <aside>
           <section className="mc-card">
             <h2><Phone size={19}/>Контакты контрагента</h2>
-            {company.phone && <a href={`tel:${company.phone}`}><Phone size={16}/>{company.phone}</a>}
-            {company.email && <a href={`mailto:${company.email}`}><Mail size={16}/>{company.email}</a>}
+            {company.phone && <ContactLink href={`tel:${company.phone}`}><Phone size={16}/>{company.phone}</ContactLink>}
+            {company.email && <ContactLink href={`mailto:${company.email}`}><Mail size={16}/>{company.email}</ContactLink>}
             {!company.email && !company.phone && <p>Телефон и почта не указаны</p>}
             {activeTab !== 'contacts' && persons.length > 0 &&
               <button onClick={() => setActiveTab('contacts')}>Контактные лица <ChevronRight size={16}/></button>}

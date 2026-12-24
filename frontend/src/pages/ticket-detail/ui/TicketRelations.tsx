@@ -1,3 +1,4 @@
+import { ContactLink } from '@/shared/ui/CopyValue';
 import { Link } from 'react-router-dom';
 import { Building2, ChevronRight, FolderOpen, Mail, Milestone, Phone } from 'lucide-react';
 import type { TicketModel } from './StatusField';
@@ -19,8 +20,8 @@ export function TicketRelations({model}: {model: TicketModel}) {
         <ChevronRight size={17}/>
       </Link>
       {(company.phone || company.email) && <div className="td-contacts">
-        {company.phone && <a href={'tel:' + company.phone}><Phone size={15}/>{company.phone}</a>}
-        {company.email && <a href={'mailto:' + company.email}><Mail size={15}/>{company.email}</a>}
+        {company.phone && <ContactLink href={'tel:' + company.phone}><Phone size={15}/>{company.phone}</ContactLink>}
+        {company.email && <ContactLink href={'mailto:' + company.email}><Mail size={15}/>{company.email}</ContactLink>}
       </div>}
     </> : <p>Контрагент не указан</p>}
     {loadingProject ? <p>Загружаем проект…</p> : project && <>

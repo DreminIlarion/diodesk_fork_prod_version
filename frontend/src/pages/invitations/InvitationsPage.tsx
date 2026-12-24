@@ -1,5 +1,6 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Ban, CheckCircle2, ChevronLeft, ChevronRight, Clock3, History,
+import { ArrowLeft, Ban, CheckCircle2, Clock3, History,
   Loader2, Mail, MailPlus, RefreshCw, RotateCcw, Search, X, CalendarOff } from 'lucide-react';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
 import { ActionButton } from '@/shared/ui/ActionButton';
@@ -99,11 +100,7 @@ export default function InvitationsPage() {
           })}</ul>
           <footer className="iv-pages">
             <span aria-live="polite">Показано {m.rows.length} из {m.matched}</span>
-            {m.totalPages > 1 && <div>
-              <button className="iv-icon" disabled={m.page === 1} aria-label="Предыдущая страница" onClick={() => m.setPage(m.page - 1)}><ChevronLeft size={18}/></button>
-              {m.page} / {m.totalPages}
-              <button className="iv-icon" disabled={m.page === m.totalPages} aria-label="Следующая страница" onClick={() => m.setPage(m.page + 1)}><ChevronRight size={18}/></button>
-            </div>}
+            <Pagination page={m.page} totalPages={m.totalPages} onChange={m.setPage} />
           </footer>
         </>}
       </section>
