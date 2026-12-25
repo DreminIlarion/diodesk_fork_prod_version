@@ -6,7 +6,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Menu, PanelLeftClose, PanelLeftOpen, Bell, ChevronRight,
-  Moon, Sun, X, Maximize2, Minimize2, ExternalLink,
+  Moon, Sun, X, Maximize2, Minimize2, ExternalLink, MessageCircle,
 } from 'lucide-react';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { useTheme } from '@/shared/theme/ThemeContext';
@@ -17,6 +17,7 @@ interface HeaderProps {
 }
 
 const DIOS_URL = 'http://10.1.50.109:18080/';
+const DIO_CHAT_URL = 'https://51.250.116.33:8443/';
 const DIOS_STORAGE_KEY = 'dios-panel-open';
 const DIOS_WIDTH_KEY = 'dios-panel-width';
 
@@ -199,6 +200,17 @@ export default function Header({ onMenuClick, collapsed }: HeaderProps) {
             aria-label="DIOS AI" title={showDios ? 'Скрыть DIOS AI' : 'Открыть DIOS AI'}>
             <DiosLogo size={21}/>
           </button>
+          <a
+            className="shell-ai inline-flex items-center gap-1.5 px-2.5"
+            href={DIO_CHAT_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="DIO Chat"
+            title="Открыть DIO Chat"
+          >
+            <MessageCircle size={20} />
+            <span className="hidden sm:inline text-sm font-medium whitespace-nowrap">DIO Chat</span>
+          </a>
           <button className="shell-tool" onClick={toggleTheme} title={themeLabel} aria-label={themeLabel}>
             {theme === 'dark' ? <Sun size={20}/> : <Moon size={20}/>}
           </button>
