@@ -40,7 +40,8 @@ export const projectsApi = {
     counterparty_id?: string;
     statuses?: string[];
     q?: string;
-  }
+  },
+  signal?: AbortSignal
 ): Promise<PaginatedResponse<Project>> => {
   const params = new URLSearchParams();
   params.set('page', String(page));
@@ -59,7 +60,7 @@ export const projectsApi = {
   }
 
   const response = await api.get<PaginatedResponse<Project>>(
-    `/api/v1/projects?${params.toString()}`
+    `/api/v1/projects?${params.toString()}`, { signal }
   );
   return response.data;
 },
@@ -140,10 +141,12 @@ export const projectsApi = {
   getMyProjects: async (
     role: 'all' | 'owner' | 'member' = 'all',
     page: number = 1,
-    size: number = 10
+    size: number = 10,
+    signal?: AbortSignal
   ): Promise<PaginatedResponse<Project>> => {
     const response = await api.get<PaginatedResponse<Project>>('/api/v1/projects/my', {
-      params: { owner_only: role === 'owner', page, size },
+      signal,
+      params: { owner_only: role === 'owner', include_company: role === 'all', page, size },
     });
     return response.data;
   },

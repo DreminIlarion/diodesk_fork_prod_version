@@ -126,6 +126,7 @@ def get_ticket_query_service(
 
 
 def get_comment_service(
+    activity_log_recorder: ActivityLogRecorderDep,
     session: SessionDep,
     ticket_repo: TicketRepoDep,
     comment_repo: CommentRepoDep,
@@ -133,6 +134,7 @@ def get_comment_service(
     event_publisher: EventPublisherDep,
 ) -> CommentService:
     return CommentService(
+        activity_log_recorder=activity_log_recorder,
         session=session,
         ticket_repo=ticket_repo,
         comment_repo=comment_repo,

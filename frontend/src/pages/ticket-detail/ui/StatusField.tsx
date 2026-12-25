@@ -1,3 +1,5 @@
+import { TicketBadge } from '@/entities/ticket/ui/TicketBadge';
+import { StatusConfirmation } from './StatusConfirmation';
 import { useState } from 'react';
 import * as Select from '@radix-ui/react-select';
 import { Check, ChevronDown, Loader2 } from 'lucide-react';
@@ -10,13 +12,14 @@ type Model = ReturnType<typeof useTicketDetailModel>;
 export type TicketModel = Model & {ticket: NonNullable<Model['ticket']>};
 
 export function StatusField({model, compact = false}: {model:TicketModel; compact?:boolean}) {
-  const {ticket, availableStatuses, updatingStatus, handleStatusChange, getStatusColor, archiving} = model;
+  const {ticket, availableStatuses, updatingStatus, handleStatusChange, archiving} = model;
+  const [confirm,setConfirm] = useState(false);
   const [picked, setPicked] = useState('');
   const current: string = ticket.status;
   const value = availableStatuses.includes(picked) ? picked : current;
   const changed = current !== value;
-  const badge = <span className={'td-state border ' + getStatusColor(value)}>{STATUS_LABELS[value] ?? value}</span>;
-  if (!availableStatuses.length) return badge;
+  const badge = <TicketBadge kind="status" value={value}/>;
+  if (!model.isStaff || !availableStatuses.length) return badge;
   const disabled = updatingStatus || archiving;
 
   return <div className="ts-field" data-compact={compact}>
@@ -30,7 +33,7 @@ export function StatusField({model, compact = false}: {model:TicketModel; compac
           <Select.Viewport>
             {[current, ...availableStatuses].map(status =>
               <Select.Item key={status} value={status} className="ts-option">
-                <Select.ItemText>{STATUS_LABELS[status] ?? status}</Select.ItemText>
+                <Select.ItemText><TicketBadge kind="status" value={status} compact/></Select.ItemText>
                 {status === current && <small>Текущий</small>}
                 <Select.ItemIndicator><Check size={16}/></Select.ItemIndicator>
               </Select.Item>
@@ -42,12 +45,13 @@ export function StatusField({model, compact = false}: {model:TicketModel; compac
     {changed && <div className="ts-save">
       <span role="status">{value === 'canceled' ? 'После отмены вернуть заявку в работу нельзя.' :
         'Сейчас «' + STATUS_LABELS[current] + '». После сохранения — «' + STATUS_LABELS[value] + '».'}</span>
-      <ActionButton variant="save" disabled={disabled} onClick={() => handleStatusChange(value)}>
+      <ActionButton variant="save" disabled={disabled} onClick={() => value==='paused' ? setConfirm(true) : handleStatusChange(value)}>
         {updatingStatus ? <Loader2 className="animate-spin" size={16}/> : <Check size={16}/>}
         {value === 'canceled' ? 'Отменить заявку' : 'Сохранить'}
       </ActionButton>
       <button className="ts-reset" disabled={disabled} onClick={() => setPicked('')}>Не менять</button>
     </div>}
+    {confirm && changed && <StatusConfirmation target={value} model={model} onClose={()=>setConfirm(false)}/>}
     {!compact && !changed && <p>{STATUS_DESCRIPTIONS[current]}</p>}
   </div>;
 }

@@ -1,3 +1,4 @@
+import { singleLine } from '@/shared/lib/displayText';
 import { Building2, Check } from 'lucide-react';
 import type { useNewCounterpartyModel } from '../model/useNewCounterpartyModel';
 import { SectionHeader } from './SectionHeader';
@@ -97,7 +98,7 @@ export function CompanyFields({ model }: { model: ReturnType<typeof useNewCounte
               </span>
             </label>
 
-            <input
+            <input maxLength={255}
               value={formData.name}
               onChange={(event) => {
                 clearErrors();
@@ -105,10 +106,10 @@ export function CompanyFields({ model }: { model: ReturnType<typeof useNewCounte
                 setFormData((prev) => ({
                   ...prev,
                   name:
-                    event.target.value,
+                    singleLine(event.target.value),
                 }));
               }}
-              placeholder="ООО Ромашка"
+              placeholder="Например, ДИО Консалт"
               className={inputCls()}
             />
           </div>
@@ -121,7 +122,7 @@ export function CompanyFields({ model }: { model: ReturnType<typeof useNewCounte
               </span>
             </label>
 
-            <input
+            <input maxLength={255}
               value={
                 formData.legal_name
               }
@@ -129,7 +130,7 @@ export function CompanyFields({ model }: { model: ReturnType<typeof useNewCounte
                 setFormData((prev) => ({
                   ...prev,
                   legal_name:
-                    event.target.value,
+                    singleLine(event.target.value),
                 }))
               }
               placeholder={

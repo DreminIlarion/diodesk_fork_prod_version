@@ -1,19 +1,19 @@
-import { useEffect, useCallback } from 'react';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { adjustCounts, usePendingStatuses } from '@/entities/ticket/queries';
+import { useEffect, useCallback, useRef, useState } from 'react';
 import { ticketsApi } from '@/entities/api/client';
 import type { useTicketFilters } from './useTicketFilters';
-import { STATUS_MAP, PRIORITY_MAP, TICKET_TYPES } from './config';
+import { STATUS_MAP, PRIORITY_MAP, getStatusColor, getPriorityColor, getTypeColor } from '@/entities/ticket/presentation';
 import { type DropdownOption } from './types';
 
 export function useTicketResults({
   debouncedSearch, statusFilter, priorityFilter, typeFilter, showCounterpartyFilter,
   counterpartyFilter, projectFilter, showAssigneeFilter, assigneeFilter,
-  showReporterFilter, reporterFilter, dateFrom, dateTo, stageFilter, setLoading, page,
-  setTickets, setTotalPages, setTotalItems, setInitialLoad, viewMode, setBoardTickets,
-  setBoardPage, setBoardTotalPages, boardLoadingMore, boardPage, boardTotalPages,
-  setBoardLoadingMore, setPage, setStatusFilter, setPriorityFilter, setTypeFilter,
+  showReporterFilter, reporterFilter, dateFrom, dateTo, stageFilter, page, viewMode,
+  setPage, setStatusFilter, setPriorityFilter, setTypeFilter,
   setCounterpartyFilter, setProjectFilter, setStageFilter, setProjectStages,
   setAssigneeFilter, setReporterFilter, setSearch, setDebouncedSearch, setDateFrom,
-  setDateTo, setStats, loading, boardTickets, setFixedBoardScrollbarStyle,
+  setDateTo, setFixedBoardScrollbarStyle,
   syncBoardScrollbarMetrics, boardScrollRef, boardInnerRef, counterparties, projects,
   projectStages, users
 }: ReturnType<typeof useTicketFilters>) {
@@ -38,88 +38,63 @@ export function useTicketResults({
     showCounterpartyFilter, showAssigneeFilter, showReporterFilter, stageFilter
   ]);
 
-  // 5. В loadTickets — не сбрасывать page
-  const loadTickets = useCallback(async (targetPage?: number) => {
-    setLoading(true);
-    const p = targetPage ?? page;
-
-    try {
-      const response = await ticketsApi.getAll(p, 9, buildFilters());
-      setTickets(response.items);
-      setTotalPages(response.total_pages);
-      setTotalItems(response.total_items);
-    } catch (e) {
-      console.error('loadTickets error:', e);
-    } finally {
-      setLoading(false);
-      setInitialLoad(false);
-    }
-  }, [buildFilters, page]);
-
+  const filters = buildFilters() as NonNullable<Parameters<typeof ticketsApi.getAll>[2]>;
+  const board = viewMode === 'board';
+  const start = board ? 1 : page;
+  const rows = useInfiniteQuery({
+    queryKey: ['tickets', 'rows', filters, viewMode, start],
+    initialPageParam: start,
+    queryFn: ({ pageParam, signal }) => ticketsApi.getAll(pageParam, board ? 50 : 9, filters, signal),
+    getNextPageParam: last => board && last.page < last.total_pages ? last.page + 1 : undefined,
+  });
+  const first = rows.data?.pages[0];
+  const totalPages = first?.total_pages ?? 1;
+  const totalItems = first?.total_items ?? 0;
+  const loading = rows.isPending;
+  const loaded = useRef(false);
+  const initialLoad = loading && !loaded.current;
   useEffect(() => {
-    if (viewMode === 'list') {
-      loadTickets();
-    }
-  }, [viewMode, loadTickets]);
+    if (!loading) loaded.current = true;
+    if (!board && first && page > Math.max(1, totalPages)) setPage(1);
+  }, [board, first, loading, page, totalPages, setPage]);
 
-  const reloadBoard = useCallback(async () => {
-    setLoading(true);
-
-    try {
-      const res = await ticketsApi.getAll(1, 50, buildFilters());
-
-      setBoardTickets(res.items);
-      setBoardPage(1);
-      setBoardTotalPages(res.total_pages);
-
-      // чтобы счетчик "всего" в хедере был правильный
-      setTotalItems(res.total_items);
-    } catch (e) {
-      console.error('reloadBoard error:', e);
-      setBoardTickets([]);
-      setBoardPage(1);
-      setBoardTotalPages(1);
-    } finally {
-      setLoading(false);
-      setInitialLoad(false);
-    }
-  }, [buildFilters]);
-
-  const loadMoreBoard = useCallback(async () => {
-    if (boardLoadingMore) return;
-    if (boardPage >= boardTotalPages) return;
-
-    const nextPage = boardPage + 1;
-    setBoardLoadingMore(true);
-
-    try {
-      const res = await ticketsApi.getAll(nextPage, 50, buildFilters());
-
-      setBoardTickets((prev) => {
-        const m = new Map(prev.map((t) => [t.id, t]));
-        for (const t of res.items) m.set(t.id, t);
-        return Array.from(m.values());
-      });
-
-      setBoardPage(nextPage);
-      setBoardTotalPages(res.total_pages);
-    } catch (e) {
-      console.error('loadMoreBoard error:', e);
-    } finally {
-      setBoardLoadingMore(false);
-    }
-  }, [boardLoadingMore, boardPage, boardTotalPages, buildFilters]);
-
-  useEffect(() => {
-    if (viewMode === 'board') {
-      reloadBoard();
-    }
-  }, [viewMode, reloadBoard]);
-
-  /* ── Пагинация ── */
-  const handlePageChange = (pageNum: number) => {
-    setPage(pageNum); // загрузка пойдёт через useEffect(() => loadTickets(), [loadTickets])
+  const changes = usePendingStatuses();
+  const shownTickets = (rows.data?.pages.flatMap(batch => batch.items) ?? []).map(item => {
+    const change = changes.find(c => c.id === item.id);
+    return change ? { ...item, status: change.status as typeof item.status } : item;
+  });
+  const loadMoreBoard = () => {
+    if (rows.hasNextPage && !rows.isFetching) void rows.fetchNextPage();
   };
+  const handlePageChange = (next: number) => setPage(next);
+
+  const [highlightTicketId, setHighlightTicketId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (loading || initialLoad) return;
+
+    const savedScroll = sessionStorage.getItem('tickets-scroll');
+    const savedPage = sessionStorage.getItem('tickets-page');
+    const savedHighlight = sessionStorage.getItem('tickets-highlight');
+
+    if (savedScroll && savedPage && parseInt(savedPage, 10) === page) {
+      let frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          window.scrollTo({top:parseInt(savedScroll, 10), behavior:'instant'});
+
+          if (savedHighlight) {
+            setHighlightTicketId(savedHighlight);
+            setTimeout(() => setHighlightTicketId(null), 2000);
+          }
+
+          sessionStorage.removeItem('tickets-scroll');
+          sessionStorage.removeItem('tickets-page');
+          sessionStorage.removeItem('tickets-highlight');
+        });
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [loading, initialLoad, page]);
 
   /* ── Сброс фильтров ── */
   const resetFilters = () => {
@@ -140,30 +115,33 @@ export function useTicketResults({
   };
 
 
-  const loadStats = useCallback(async () => {
-    try {
-      const [all, fresh, progress, critical] = await Promise.all([
-        ticketsApi.getAll(1, 1, {}),
-        ticketsApi.getAll(1, 1, {status:['new']}),
-        ticketsApi.getAll(1, 1, {status:['in_progress','open']}),
-        ticketsApi.getAll(1, 1, {priority:'critical'}),
+  const globalPage = Object.values(filters).every(value => value === undefined) ? first : undefined;
+  const counts = useQuery({
+    queryKey: ['tickets', 'stats'],
+    enabled: !loading,
+    queryFn: async ({ signal }) => {
+      if (globalPage && globalPage.total_pages <= 1 && globalPage.items.length === globalPage.total_items) {
+        const items = globalPage.items;
+        return {
+          total: items.length,
+          new: items.filter(t => String(t.status) === 'new').length,
+          in_progress: items.filter(t => ['in_progress', 'open'].includes(t.status)).length,
+          critical: items.filter(t => String(t.priority) === 'critical').length,
+        };
+      }
+      const count = async (params: Parameters<typeof ticketsApi.getAll>[2]) =>
+        (await ticketsApi.getAll(1, 1, params, signal)).total_items;
+      const [total, fresh, in_progress, critical] = await Promise.all([
+        globalPage?.total_items ?? count({}), count({ status: ['new'] }),
+        count({ status: ['in_progress', 'open'] }), count({ priority: 'critical' }),
       ]);
-      setStats({
-        total: all.total_items, new: fresh.total_items,
-        in_progress: progress.total_items, critical: critical.total_items,
-      });
-    } catch (e) {
-      console.error('loadStats error:', e);
-    }
-  }, []);
+      return { total, new: fresh, in_progress, critical };
+    },
+  });
+  const stats = counts.data && changes.reduce(adjustCounts, counts.data);
 
   useEffect(() => {
-    loadStats();
-  }, [loadStats]);
-
-
-  useEffect(() => {
-    if (viewMode !== 'board' || loading || !boardTickets.length) {
+    if (viewMode !== 'board' || loading || !shownTickets.length) {
       setFixedBoardScrollbarStyle((prev) => ({ ...prev, display: 'none' }));
       return;
     }
@@ -192,7 +170,7 @@ export function useTicketResults({
       window.removeEventListener('resize', run);
       window.removeEventListener('scroll', run);
     };
-  }, [viewMode, loading, boardTickets.length, syncBoardScrollbarMetrics]);
+  }, [viewMode, loading, shownTickets.length, syncBoardScrollbarMetrics]);
 
   /* ── Счётчики ── */
   const hasFilters = !!(
@@ -221,9 +199,6 @@ export function useTicketResults({
   ].filter(Boolean).length;
 
   /* ── Helpers ── */
-  const getStatusColor = (s: string) => STATUS_MAP[s]?.color || 'status-closed';
-  const getPriorityColor = (p: string) => PRIORITY_MAP[p]?.color || 'priority-medium';
-  const getTypeColor = (t: string) => TICKET_TYPES.find(x => x.value === t)?.color || 'type-other';
   const getStatusLabel = (s: string) => STATUS_MAP[s]?.label || s;
   const getPriorityLabel = (p: string) => PRIORITY_MAP[p]?.label || p;
 
@@ -286,6 +261,8 @@ export function useTicketResults({
     resetFilters, handleStatClick, activeFiltersCount, hasActiveFilters,
     counterpartyOptions, projectOptions, stageOptions, userOptions, getStatusLabel,
     getStatusColor, getPriorityLabel, getPriorityColor, getTypeColor, hasFilters,
-    reloadBoard, loadMoreBoard, loadTickets, handlePageChange,
+    loadMoreBoard, loadTickets: rows.refetch, handlePageChange,
+    initialLoad, loading, totalPages, totalItems, shownTickets, stats, highlightTicketId,
+    boardHasMore: rows.hasNextPage, boardLoadingMore: rows.isFetchingNextPage, failed: rows.isError,
   };
 }

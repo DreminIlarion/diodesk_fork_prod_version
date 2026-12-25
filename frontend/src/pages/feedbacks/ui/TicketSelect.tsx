@@ -1,8 +1,8 @@
-import { collectPages } from '@/shared/lib/pagination';
+import { directories } from '@/entities/api/directories';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Loader2, Check, ChevronDown, Ticket, Search } from 'lucide-react';
-import { ticketsApi } from '@/entities/api/client';
+
 import { type TicketOption } from '../model/types';
 import { useDropdownPosition } from '../model/useDropdownPosition';
 import { INPUT_CLS } from '../model/config';
@@ -56,7 +56,7 @@ export function TicketSelect({
       setLoading(true);
 
       try {
-        const response = await collectPages((page, size) => ticketsApi.getAllWithFilters(page, size, {}));
+        const response = await directories.tickets();
 
         const closed = response.items.filter(
           (ticket: any) => ticket.status === 'closed',

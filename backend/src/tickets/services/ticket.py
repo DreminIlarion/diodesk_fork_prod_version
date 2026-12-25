@@ -8,6 +8,7 @@ from src.crm.domain.entities import Counterparty
 from src.crm.domain.repo import CounterpartyRepository
 from src.iam.domain.authz import Subject
 from src.iam.domain.entities import User
+from src.iam.domain.vo import UserRole
 from src.iam.domain.exceptions import PermissionDeniedError
 from src.iam.domain.repos import UserRepository
 from src.projects.domain.entities import Project
@@ -206,6 +207,12 @@ class TicketService:
 
         return map_ticket_to_response(ticket)
 
+    async def delete_permanently(self, ticket_id: UUID, number: str, current_subject: Subject) -> None:
+        if not current_subject.is_user or UserRole.ADMIN not in current_subject.roles:
+            raise PermissionDeniedError("Только администратор может удалить заявку")
+        await self.ticket_repo.delete_permanently(ticket_id, number, current_subject.id)
+        await self.uow.commit()
+
     async def archive(self, ticket_id: UUID, current_subject: Subject) -> TicketResponse:
         """
         Перенести заявку в архив.
@@ -228,6 +235,14 @@ class TicketService:
         )
 
         return map_ticket_to_response(ticket)
+
+    async def pause(self, ticket_id: UUID, current_subject: Subject, reason: str) -> TicketResponse:
+        return await self._execute(
+            ticket_id=ticket_id,
+            current_subject=current_subject,
+            authz=self.ticket_authz_service.can_track_ticket,
+            action=lambda t: t.pause(reason=reason, paused_by=current_subject.id),
+        )
 
     async def wait(self, ticket_id: UUID, current_subject: Subject) -> TicketResponse:
         """Ожидание ответа от клиента."""
@@ -269,14 +284,15 @@ class TicketService:
         return map_ticket_to_response(ticket)
 
     async def assign(
-            self, ticket_id: UUID, assignee_id: UUID, current_subject: Subject,
+            self, ticket_id: UUID, assignee_id: UUID | None, current_subject: Subject,
     ) -> TicketResponse:
         """
         Назначить исполнителя на заявку.
         """
 
         ticket = await get_or_raise_404(self.ticket_repo.read, ticket_id, Ticket)
-        assignee = await get_or_raise_404(self.user_repo.read, assignee_id, User)
+        assignee = (await get_or_raise_404(self.user_repo.read, assignee_id, User)
+                    if assignee_id is not None else None)
 
         permission = await self.ticket_authz_service.can_assign_ticket(
             subject=current_subject, ticket=ticket, assignee=assignee,
@@ -343,7 +359,7 @@ class TicketService:
         return await self._execute(
             ticket_id=ticket_id,
             current_subject=current_subject,
-            authz=self.ticket_authz_service.can_track_ticket,
+            authz=self.ticket_authz_service.can_reopen_ticket,
             action=lambda t: t.reopen(current_subject.id),
         )
 

@@ -1,3 +1,4 @@
+import type { ContractRate as ContractRateInput } from '@/entities/types';
 import { Server, Globe, Smartphone, Monitor, Cpu, Code, HelpCircle } from 'lucide-react';
 
 export const inputCls = `
@@ -131,10 +132,12 @@ export const TICKET_STATUS_LABELS: Record<string, string> = {
   open: 'Открыт',
   in_progress: 'В работе',
   waiting: 'Ожидает ответа',
+  paused: 'На паузе',
   resolved: 'Решён',
   closed: 'Закрыт',
   reopened: 'Переоткрыт',
   rejected: 'Отклонён',
+  canceled: 'Отменён',
   cancelled: 'Отменён',
 };
 

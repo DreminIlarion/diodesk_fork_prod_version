@@ -1,46 +1,32 @@
 import { useMemo } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight, CalendarDays, Filter, Search, X, Milestone, PlayCircle, ClockAlert, CheckCircle2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Pencil, Filter, Search, X, UserRound } from 'lucide-react';
 import type { ProjectStageResponse } from '@/entities/types';
 import { FilterDropdown } from '@/shared/ui/FilterDropdown';
 
 import { useEntryState } from '@/shared/hooks/useEntryState';
-import type { UsersMap, EffectiveStatus, SortKey, SortDir } from '../model/types';
-import { effectiveStatus, parseDate, shortName, stageWorkdays } from '../lib/helpers';
+import type { UsersMap, SortKey, SortDir } from '../model/types';
+import { effectiveStatus, shortName, stageWorkdays } from '../lib/helpers';
 import { STATUS } from '../model/config';
-import { StatusBadge } from './StatusBadge';
+import { NoStages, period } from './PlanView';
 import { EmptyState } from './EmptyState';
-import { AssigneeAvatars } from './AssigneeAvatars';
+
 
 const columns = [
   ['order','№'],['name','Этап'],['status','Статус'],['dates','Плановые сроки'],
-  ['duration','Длительность'],['responsible','Команда'],
+  ['duration','Длительность'],['responsible','Ответственный'],
 ] as const;
 
-export function period(stage: ProjectStageResponse) {
-  const start = parseDate(stage.planned_start);
-  const end = parseDate(stage.planned_end);
-  const date = (d: Date) => d.toLocaleDateString('ru', {day:'numeric', month:'short', year:'numeric'});
-  if (!start) return end ? 'До ' + date(end) : 'Сроки не указаны';
-  if (!end) return 'С ' + date(start);
-  return start.toLocaleDateString('ru', {day:'numeric', month:'short',
-    year:start.getFullYear() === end.getFullYear() ? undefined : 'numeric'}) + ' — ' + date(end);
-}
-
-export function TableView({ stages, users, onOpen, onCreate }: {
+export function TableView({ counts, openRecords, stages, users, onOpen, onCreate, onEdit }: {
+  counts:(id:string)=>{tasks:number|undefined;tickets:number|undefined};
+  openRecords:(id:string,tab:'list'|'tickets')=>void;
   stages:ProjectStageResponse[]; users:UsersMap;
-  onOpen:(s:ProjectStageResponse) => void; onCreate:()=>void;
+  onOpen:(s:ProjectStageResponse) => void; onCreate:()=>void; onEdit:(s:ProjectStageResponse)=>void;
 }) {
-  const [filters,setFilters] = useEntryState<{q:string; status:string; key:SortKey; dir:SortDir}>(
+  const [filters,setFilters] = useEntryState<{q:string; status:string; owner?:string; key:SortKey; dir:SortDir}>(
     'stage-filters',{q:'',status:'',key:'order',dir:'asc'});
-  const {q,status,key,dir} = filters;
+  const {q,status,key,dir,owner=''} = filters;
   const matches = (s:ProjectStageResponse, value:string) =>
     !value || (value === 'overdue' ? effectiveStatus(s) === value : s.status === value);
-  const stats = [
-    {value:'',label:'Все',icon:Milestone},
-    {value:'active',label:'В работе',icon:PlayCircle},
-    {value:'overdue',label:'Просрочены',icon:ClockAlert},
-    {value:'completed',label:'Завершены',icon:CheckCircle2},
-  ];
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase();
     const cell = (s:ProjectStageResponse) => ({
@@ -48,24 +34,17 @@ export function TableView({ stages, users, onOpen, onCreate }: {
       responsible:users[s.responsible_id ?? '']?.full_name ?? '', dates:s.planned_start ?? '',
       duration:key === 'duration' ? stageWorkdays(s) ?? 0 : 0,
     })[key];
-    return stages.filter(s => matches(s,status) && (!term || [s.name, s.description, s.execution_order,
+    return stages.filter(s => matches(s,status) && (!owner || (s.responsible_id || 'none')===owner) && (!term || [s.name, s.description, s.execution_order,
       ...[s.responsible_id,...(s.assignee_ids ?? [])].map(id => users[id ?? '']?.full_name)]
       .some(value => String(value ?? '').toLowerCase().includes(term))))
       .sort((a,b) => String(cell(a)).localeCompare(String(cell(b)),'ru',{numeric:true}) * (dir === 'asc' ? 1 : -1));
-  },[stages,users,q,status,key,dir]);
+  },[stages,users,q,status,owner,key,dir]);
 
-  if (!stages.length) return <EmptyState icon={Milestone} title="Этапов пока нет"
-    description="Добавьте первый этап, укажите сроки и назначьте ответственного."
-    action={<button className="st-secondary" onClick={onCreate}>Добавить первый этап</button>}/>;
-
+  const owners = Array.from(new Set(stages.map(s=>s.responsible_id || 'none'))).map(value=>({
+    value,label:value==='none'?'Не назначен':users[value]?.full_name ?? 'Недоступен',
+  }));
+  if (!stages.length) return <NoStages onCreate={onCreate}/>;
   return <div className="st-stack st-table">
-    <div className="st-quick" role="group" aria-label="Быстрые фильтры">
-      {stats.map(({value,label,icon:Icon}) => <button key={value} aria-pressed={status === value}
-        onClick={() => setFilters({...filters,status:status === value ? '' : value})}>
-        <Icon size={16} className={value ? STATUS[value as EffectiveStatus].text : undefined}/>
-        {label}<b>{stages.filter(s => matches(s,value)).length}</b>
-      </button>)}
-    </div>
     <div className="st-filters">
       <div className="relative min-w-0 flex-1">
         <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"/>
@@ -79,50 +58,41 @@ export function TableView({ stages, users, onOpen, onCreate }: {
         options={Object.entries(STATUS).map(([value,c]) => ({
           value,label:c.label + ' · ' + stages.filter(s => matches(s,value)).length,dot:c.dot,
         }))}/>
+      <FilterDropdown label="Ответственный" placeholder="Все ответственные" icon={<UserRound size={16}/>}
+        searchable value={owner} options={owners} onChange={owner=>setFilters({...filters,owner})}/>
+      {(q || status || owner) && <button className="st-reset" onClick={()=>setFilters({...filters,q:'',status:'',owner:''})}>Сбросить</button>}
+    </div>
+    {!filtered.length ? <EmptyState title="Этапы не найдены" icon={Search} description="Измените запрос или сбросьте фильтры."/> :
+
+    <section aria-label="Компактный список">
       <div className="st-sort">
-        <FilterDropdown label="Сортировка" value={key} placeholder="По порядку"
-          options={columns.map(([value,label]) => ({value,label:value === 'order' ? 'Порядок' : label}))}
+        <span>Показано {filtered.length} из {stages.length}</span>
+        <FilterDropdown label="По порядку" value={key==="order" ? "" : key} placeholder="По порядку"
+          options={columns.filter(([value]) => value !== 'order').map(([value,label]) => ({value,label}))}
           onChange={v => setFilters({...filters,key:(v || 'order') as SortKey})}/>
         <button className="st-secondary" aria-label="Изменить направление сортировки"
           onClick={() => setFilters({...filters,dir:dir === 'asc' ? 'desc' : 'asc'})}>
           {dir === 'asc' ? <ArrowUp size={17}/> : <ArrowDown size={17}/>}
         </button>
       </div>
-      {(q || status) && <button className="st-reset" onClick={() => setFilters({...filters,q:'',status:''})}>Сбросить</button>}
-    </div>
-    <section className="st-list" aria-label="Этапы">
-      <div className="st-row st-cols">
-        {columns.map(([k,label]) => {
-          const Icon = key !== k ? ArrowUpDown : dir === 'asc' ? ArrowUp : ArrowDown;
-          return <button key={k} type="button" aria-pressed={key === k}
-            onClick={() => setFilters({...filters,key:k,dir:k === key && dir === 'asc' ? 'desc' : 'asc'})}>
-            {label}<Icon size={14}/>
-          </button>;
-        })}
-      </div>
-      {!filtered.length && <EmptyState title="Этапы не найдены" icon={Search} description="Измените запрос или сбросьте фильтры."/>}
-      {filtered.map(stage => {
-        const responsible = users[stage.responsible_id ?? ''];
-        const days = stageWorkdays(stage);
-        return <article className="st-row st-item" key={stage.id} data-status={effectiveStatus(stage)}>
-          <span className="st-index">{stage.execution_order}</span>
-          <div className="st-name">
-            <button type="button" onClick={() => onOpen(stage)}>{stage.name}</button>
-            {stage.description && <p>{stage.description}</p>}
+      <div className="compact-phase compact-head"><span>№</span><span>Этап</span><span>Плановые сроки</span><span>Ответственный</span><span>Статус</span></div>
+      {filtered.map(s=>{
+        const person = users[s.responsible_id ?? ''];
+        return <div className="compact-phase" key={s.id}>
+          <span>{s.execution_order}</span>
+          <div className="min-w-0">
+            <button className="phase-open" onClick={()=>onOpen(s)}>{s.name}</button>
+            <div className="stage-jumps">
+              <button onClick={()=>openRecords(s.id,'list')}>Задачи · {counts(s.id).tasks ?? '…'}</button>
+              <button onClick={()=>openRecords(s.id,'tickets')}>Заявки · {counts(s.id).tickets ?? '…'}</button>
+            </div>
           </div>
-          <div className="st-badges">
-            <StatusBadge status={stage.status} small/>
-            {effectiveStatus(stage) === 'overdue' && <StatusBadge status="overdue" small/>}
-          </div>
-          <div className="st-dates"><CalendarDays size={15}/>{period(stage)}</div>
-          <div className="st-duration">{days != null ? <>{days} дн. <small>· {days*8} ч</small></> : '—'}</div>
-          <div className="st-people">
-            <span title={responsible?.full_name}>{responsible ? shortName(responsible.full_name) : 'Без ответственного'}</span>
-            {!!stage.assignee_ids?.length && <AssigneeAvatars ids={stage.assignee_ids} users={users} max={2}/>}
-          </div>
-          <ChevronRight className="st-chevron" size={17}/>
-        </article>;
+          <span title={period(s)}>{period(s)}</span>
+          <span title={person?.full_name}>{person ? shortName(person.full_name) : s.responsible_id ? 'Недоступен' : 'Не назначен'}</span>
+          <span data-status={s.status}>{STATUS[s.status].label}{effectiveStatus(s)==='overdue' && <small>Просрочен</small>}</span>
+          <button className="stage-edit" onClick={()=>onEdit(s)} aria-label={'Редактировать этап «'+s.name+'»'}><Pencil size={15}/></button>
+        </div>;
       })}
-    </section>
+    </section>}
   </div>;
 }

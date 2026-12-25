@@ -1,3 +1,5 @@
+import { singleLine } from '@/shared/lib/displayText';
+import { PRIORITY_OPTIONS } from '@/entities/ticket/presentation';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { Loader2, X, Plus } from 'lucide-react';
@@ -48,7 +50,7 @@ export function EditTicketModal({ model }: { model: ReturnType<typeof useTicketD
             <input
               type="text"
               value={editTitle}
-              onChange={(e) => setEditTitle(e.target.value)}
+              onChange={(e) => setEditTitle(singleLine(e.target.value))}
               className="w-full px-4 py-3 bg-[var(--hover-2)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] text-base focus:outline-none focus:border-[var(--accent)]/30 focus:ring-2 focus:ring-[var(--accent-ring)]"
             />
           </div>
@@ -88,18 +90,13 @@ export function EditTicketModal({ model }: { model: ReturnType<typeof useTicketD
               Приоритет
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {[
-                { value: 'low', label: 'Низкий', cls: 'priority-low' },
-                { value: 'medium', label: 'Средний', cls: 'priority-medium' },
-                { value: 'high', label: 'Высокий', cls: 'priority-high' },
-                { value: 'critical', label: 'Критический', cls: 'priority-critical' },
-              ].map((p) => (
+              {PRIORITY_OPTIONS.map((p) => (
                 <button
                   key={p.value}
                   type="button"
                   onClick={() => setEditPriority(p.value)}
                   className={`px-3 py-2.5 rounded-xl text-base font-medium border transition-all ${editPriority === p.value
-                    ? p.cls
+                    ? p.color
                     : 'bg-[var(--hover-1)] border-[var(--border-color)] text-[var(--text-muted)] hover:bg-[var(--hover-2)]'
                     }`}
                 >

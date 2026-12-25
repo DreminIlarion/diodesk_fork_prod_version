@@ -1,5 +1,6 @@
+import { Pagination } from '@/shared/ui/Pagination';
 import { Fragment } from 'react';
-import { ArrowUpRight, Bell, Check, CheckCheck, ChevronLeft, ChevronRight, CircleAlert,
+import { ArrowUpRight, Bell, Check, CheckCheck, CircleAlert,
   Loader2, MessageSquare, RefreshCw, Ticket, UserPlus } from 'lucide-react';
 import type { Notification } from '@/entities/api/client';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
@@ -96,10 +97,6 @@ export default function NotificationsPage() {
           </Fragment>;
         })}
     </div>
-    {!failed && pages > 1 && <nav className="nf-pages" aria-label="Страницы уведомлений">
-      <button disabled={page === 1 || loading || !!busy} onClick={() => feed.select(unread,page-1)} aria-label="Предыдущая страница"><ChevronLeft size={18}/></button>
-      {page} из {pages}
-      <button disabled={page === pages || loading || !!busy} onClick={() => feed.select(unread,page+1)} aria-label="Следующая страница"><ChevronRight size={18}/></button>
-    </nav>}
+    {!failed && <Pagination page={page} totalPages={pages} onChange={p => feed.select(unread,p)} disabled={loading || !!busy} label="Страницы уведомлений" />}
   </div>;
 }

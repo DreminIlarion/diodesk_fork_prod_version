@@ -1,5 +1,4 @@
 import api from './client';
-import type { Attachment } from '@/entities/types';
 
 export interface PresignedUploadRequest {
   filename: string;

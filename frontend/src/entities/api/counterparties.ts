@@ -6,6 +6,8 @@ import type {
   CreateCounterpartyInput,
   CreateBranchInput,
   ContactPerson,
+  CreateContactPersonInput,
+  UpdateContactPersonInput,
   CounterpartyCustomer,
   PaginatedResponse,
 } from '@/entities/types';
@@ -18,9 +20,11 @@ export const counterpartiesApi = {
     size: number = 10,
     params?: {
       parent_id?: string;
-    }
+    },
+    signal?: AbortSignal
   ): Promise<PaginatedResponse<Counterparty>> => {
     const response = await api.get<PaginatedResponse<Counterparty>>('/api/v1/counterparties', {
+      signal,
       params: {
         page,
         size,

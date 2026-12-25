@@ -1,3 +1,7 @@
+import { singleLine } from '@/shared/lib/displayText';
+import { TicketInsights } from '@/entities/ticket/ui/TicketInsights';
+import { Pagination } from '@/shared/ui/Pagination';
+import { ContactLink, CopyField } from '@/shared/ui/CopyValue';
 import { ProfilePhoto } from '@/shared/ui/ProfilePhoto';
 import './company.css';
 import { ActionButton, ActionLink } from '@/shared/ui/ActionButton';
@@ -5,7 +9,9 @@ import { collectPages } from '@/shared/lib/pagination';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
 import { useEntryState } from '@/shared/hooks/useEntryState';
 // pages/MyCompanyPage.tsx
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { companyDetail } from '@/entities/api/directories';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Building2, Phone, Mail, Users,
@@ -13,11 +19,11 @@ import {
   ExternalLink, Crown, GitBranch, Ticket,
   ChevronRight, Plus,
   Globe, X, CheckCircle2, UserPlus, Trash2,
-  ChevronLeft, Package, Layers,
+  Package, Layers,
 } from 'lucide-react';
 import { useAuthStore } from '@/entities/session/model/authStore';
-import { counterpartiesApi, usersApi, ticketsApi, productsApi } from '@/entities/api/client';
-import type { Counterparty, CounterpartyCustomer, TicketListItem } from '@/entities/types';
+import { counterpartiesApi, ticketsApi } from '@/entities/api/client';
+import type { ReactElement } from 'react';
 
 /* ═══════════════════════════════════════════════════════════════════
    РОЛИ
@@ -126,7 +132,7 @@ function Avatar({ name, src, size = 'md' }: { name?: string | null; src?: string
 const fmtDate = (d: string) => new Date(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 
 const getEmployeeRoleInfo = (role: string) => {
-  const roles: Record<string, { label: string; icon: JSX.Element; color: string }> = {
+  const roles: Record<string, { label: string; icon: ReactElement; color: string }> = {
     customer_admin: { label: 'Администратор', icon: <Crown className="w-3.5 h-3.5" />, color: 'status-reopened' },
     customer: { label: 'Сотрудник', icon: <User className="w-3.5 h-3.5" />, color: 'status-closed' },
   };
@@ -164,24 +170,36 @@ export default function MyCompanyPage() {
   const canEditContacts = isCustomerAdmin;
 
   /* ── State ── */
-  const [company, setCompany] = useState<Counterparty | null>(null);
-  const [branches, setBranches] = useState<Counterparty[]>([]);
-  const [employees, setEmployees] = useState<CounterpartyCustomer[]>([]);
-  const [products, setProducts] = useState<any[]>([]);
-  const [tickets, setTickets] = useState<TicketListItem[]>([]);
-
-  const [ticketsPage, setTicketsPage] = useState(1);
-  const [ticketsTotalPages, setTicketsTotalPages] = useState(1);
-  const [ticketsTotalItems, setTicketsTotalItems] = useState(0);
-
-  const [loading, setLoading] = useState(true);
-  const [loadingEmployees, setLoadingEmployees] = useState(false);
-  const [loadingTickets, setLoadingTickets] = useState(false);
-  const [loadingProducts, setLoadingProducts] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [selectedTab, setActiveTab] = useEntryState<TabType>('MyCompanyPage-tab', 'info');
+  const [ticketsPage, setTicketsPage] = useState(1);
+  const id = user?.counterparty_id ?? '';
+  const detail = useQuery({ ...companyDetail(id), enabled: !!id });
+  const company = detail.data;
+  const enabled = !!company;
+  const loading = detail.isLoading;
+  const error = !id ? 'Вам не назначен контрагент' : detail.isError ? 'Не удалось загрузить данные контрагента' : null;
+  const { data: branches = [] } = useQuery({
+    queryKey: ['counterparties', 'detail', id, 'branches'],
+    queryFn: () => counterpartiesApi.getBranches(id),
+    enabled: enabled && (!isCustomer || isCustomerAdmin),
+  });
+  const { data: employees = [], isLoading: loadingEmployees } = useQuery({
+    queryKey: ['counterparties', 'detail', id, 'customers'],
+    queryFn: () => counterpartiesApi.getCustomers(id), enabled: enabled && canViewEmployees,
+  });
+  const { data: products = [], isLoading: loadingProducts } = useQuery({
+    queryKey: ['counterparties', 'detail', id, 'products', 'all'], enabled,
+    queryFn: async () => (await collectPages<any>((page, size) =>
+      counterpartiesApi.getProducts(id, page, size))).items,
+  });
+  const { data: feed, isLoading: loadingTickets } = useQuery({
+    queryKey: ['tickets', 'my-company', id, ticketsPage], enabled,
+    queryFn: ({ signal }) => ticketsApi.getAll(ticketsPage, 10, {}, signal),
+  });
+  const tickets = feed?.items ?? [];
+  const ticketsTotalPages = feed?.total_pages ?? 1;
+  const ticketsTotalItems = feed?.total_items ?? 0;
 
-  /* ── Форма контактного лица ── */
   const [showContactForm, setShowContactForm] = useState(false);
   const [contactForm, setContactForm] = useState({
     last_name: '', first_name: '', middle_name: '',
@@ -193,83 +211,6 @@ export default function MyCompanyPage() {
 
   /* ═══════════════════════════════════════════════════════════════════
      ЗАГРУЗКА КОМПАНИИ
-     ═══════════════════════════════════════════════════════════════════ */
-
-  const loadCompany = useCallback(async () => {
-    if (!user?.counterparty_id) { setError('Вам не назначен контрагент'); setLoading(false); return; }
-    try {
-      setLoading(true);
-      const companyData = await counterpartiesApi.getById(user.counterparty_id);
-      setCompany(companyData);
-      if (!isCustomer || isCustomerAdmin) {
-        try { setBranches(await counterpartiesApi.getBranches(companyData.id)); }
-        catch { setBranches([]); }
-      }
-      setError(null);
-    } catch { setError('Не удалось загрузить данные контрагента'); }
-    finally { setLoading(false); }
-  }, [user?.counterparty_id, isCustomer, isCustomerAdmin]);
-
-  useEffect(() => { loadCompany(); }, [loadCompany]);
-
-  /* ═══════════════════════════════════════════════════════════════════
-     ЗАГРУЗКА СОТРУДНИКОВ (только customer_admin)
-     ═══════════════════════════════════════════════════════════════════ */
-
-  useEffect(() => {
-    if (!canViewEmployees || !company?.id) return;
-    setLoadingEmployees(true);
-    collectPages((page, size) => usersApi.getCustomers(company.id, page, size))
-      .then(res => setEmployees(res.items ?? []))
-      .catch(() => setEmployees([]))
-      .finally(() => setLoadingEmployees(false));
-  }, [canViewEmployees, company?.id]);
-
-  /* ═══════════════════════════════════════════════════════════════════
-     ЗАГРУЗКА ПРОДУКТОВ
-     ═══════════════════════════════════════════════════════════════════ */
-
-  const loadProducts = useCallback(async () => {
-    if (!company?.id) return;
-    setLoadingProducts(true);
-    try {
-      const res = await collectPages((page, size) => counterpartiesApi.getProducts(company.id, page, size));
-      setProducts(res.items ?? []);
-    } catch { setProducts([]); }
-    finally { setLoadingProducts(false); }
-  }, [company?.id]);
-
-  useEffect(() => {
-    if (company?.id) loadProducts();
-  }, [company?.id, loadProducts]);
-
-  /* ═══════════════════════════════════════════════════════════════════
-     ЗАГРУЗКА ЗАЯВОК
-     ═══════════════════════════════════════════════════════════════════ */
-
-  const TICKETS_PER_PAGE = 10;
-
-  const loadTickets = useCallback(async (page = 1) => {
-    if (!company?.id) return;
-    setLoadingTickets(true);
-    try {
-      // ticketsApi.getAll с фильтром по проектам компании (бэкенд фильтрует по контрагенту)
-      const res = await ticketsApi.getAll(page, TICKETS_PER_PAGE, {});
-      setTickets(res.items ?? []);
-      setTicketsPage(res.page ?? page);
-      setTicketsTotalPages(res.total_pages ?? 1);
-      setTicketsTotalItems(res.total_items ?? 0);
-    } catch {
-      setTickets([]);
-      setTicketsTotalItems(0);
-      setTicketsTotalPages(1);
-    } finally { setLoadingTickets(false); }
-  }, [company?.id]);
-
-  useEffect(() => { if (company?.id) loadTickets(1); }, [company?.id, loadTickets]);
-
-  /* ═══════════════════════════════════════════════════════════════════
-     КОНТАКТНЫЕ ЛИЦА
      ═══════════════════════════════════════════════════════════════════ */
 
   const setContactField = (f: string) => (v: string) =>
@@ -287,7 +228,7 @@ export default function MyCompanyPage() {
       const messengers: Record<string, string> = {};
       if (contactForm.telegram.trim()) messengers.telegram = contactForm.telegram.trim().replace('@', '');
       if (contactForm.vk.trim()) messengers.vk = contactForm.vk.trim();
-      await counterpartiesApi.updateContactPerson(company.id, {
+      await counterpartiesApi.createContactPerson(company.id, {
         first_name: contactForm.first_name.trim(),
         last_name: contactForm.last_name.trim(),
         middle_name: contactForm.middle_name.trim() || undefined,
@@ -296,7 +237,6 @@ export default function MyCompanyPage() {
         messengers: Object.keys(messengers).length > 0 ? messengers : undefined,
       });
       resetContactForm();
-      loadCompany();
     } catch (e) { console.error(e); }
     finally { setSavingContact(false); }
   };
@@ -305,9 +245,8 @@ export default function MyCompanyPage() {
     if ((!person.phone && !person.email) || !company?.id) return;
     setDeletingContact(true);
     try {
-      await counterpartiesApi.deleteContactPerson(company.id, { phone: person.phone, email: person.email });
+      await counterpartiesApi.deleteContactPerson(company.id, person.id);
       setConfirmDelete(null);
-      loadCompany();
     } catch (e) { console.error(e); }
     finally { setDeletingContact(false); }
   };
@@ -367,6 +306,7 @@ export default function MyCompanyPage() {
           <Plus size={17}/>Создать заявку
         </ActionLink>
       </SectionHeader>
+      <TicketInsights companyId={company.id} title="Аналитика компании"/>
       <nav className="mc-tabs" aria-label="Разделы контрагента">
         {tabs.map(({id, icon:Icon, label, count}) =>
           <button key={id} aria-pressed={id === activeTab} onClick={() => setActiveTab(id)}>
@@ -417,15 +357,15 @@ export default function MyCompanyPage() {
                     <div className="grid md:grid-cols-3 gap-3">
                       <div>
                         <label className="block text-sm text-[var(--text-primary)]/50 mb-1.5">Фамилия <span className="text-red-400">*</span></label>
-                        <input value={contactForm.last_name} onChange={e => setContactField('last_name')(e.target.value)} placeholder="Иванов" className={inputCls} />
+                        <input value={contactForm.last_name} onChange={e => setContactField('last_name')(singleLine(e.target.value))} placeholder="Иванов" className={inputCls} />
                       </div>
                       <div>
                         <label className="block text-sm text-[var(--text-primary)]/50 mb-1.5">Имя <span className="text-red-400">*</span></label>
-                        <input value={contactForm.first_name} onChange={e => setContactField('first_name')(e.target.value)} placeholder="Иван" className={inputCls} />
+                        <input value={contactForm.first_name} onChange={e => setContactField('first_name')(singleLine(e.target.value))} placeholder="Иван" className={inputCls} />
                       </div>
                       <div>
                         <label className="block text-sm text-[var(--text-primary)]/50 mb-1.5">Отчество</label>
-                        <input value={contactForm.middle_name} onChange={e => setContactField('middle_name')(e.target.value)} placeholder="Иванович" className={inputCls} />
+                        <input value={contactForm.middle_name} onChange={e => setContactField('middle_name')(singleLine(e.target.value))} placeholder="Иванович" className={inputCls} />
                       </div>
                     </div>
                     <div className="grid md:grid-cols-2 gap-3">
@@ -540,7 +480,7 @@ export default function MyCompanyPage() {
                               <Phone size={15} className="text-[var(--text-primary)]/40 mt-0.5 flex-shrink-0" />
                               <div>
                                 <p className="text-xs text-[var(--text-primary)]/40 mb-0.5">Телефон</p>
-                                <a href={`tel:${person.phone}`} className="text-sm text-[var(--text-primary)] hover:text-red-400 transition-colors">{person.phone}</a>
+                                <ContactLink href={`tel:${person.phone}`} className="text-sm text-[var(--text-primary)] hover:text-red-400 transition-colors">{person.phone}</ContactLink>
                               </div>
                             </div>
                           )}
@@ -549,7 +489,7 @@ export default function MyCompanyPage() {
                               <Mail size={15} className="text-[var(--text-primary)]/40 mt-0.5 flex-shrink-0" />
                               <div>
                                 <p className="text-xs text-[var(--text-primary)]/40 mb-0.5">Email</p>
-                                <a href={`mailto:${person.email}`} className="text-sm text-[var(--text-primary)] hover:text-red-400 transition-colors break-all">{person.email}</a>
+                                <ContactLink href={`mailto:${person.email}`} className="text-sm text-[var(--text-primary)] hover:text-red-400 transition-colors break-all">{person.email}</ContactLink>
                               </div>
                             </div>
                           )}
@@ -665,8 +605,8 @@ export default function MyCompanyPage() {
                           <p className="text-[var(--text-primary)]/40 text-sm truncate">{branch.legal_name}</p>
                         </div>
                         <div className="text-right text-sm text-[var(--text-primary)]/40 flex-shrink-0">
-                          {branch.inn && <p>ИНН {branch.inn}</p>}
-                          {branch.kpp && <p>КПП {branch.kpp}</p>}
+                          {branch.inn && <p><CopyField value={branch.inn}>ИНН {branch.inn}</CopyField></p>}
+                          {branch.kpp && <p><CopyField value={branch.kpp}>КПП {branch.kpp}</CopyField></p>}
                         </div>
                       </div>
                     ))}
@@ -701,7 +641,7 @@ export default function MyCompanyPage() {
                 ) : (
                   <div className="divide-y divide-[var(--border-color)]">
                     {employees.map(emp => {
-                      const roleInfo = getEmployeeRoleInfo(emp.roles?.[0] || 'customer');
+                      const roleInfo = getEmployeeRoleInfo(('roles' in emp && Array.isArray(emp.roles) && emp.roles[0]) || emp.role || 'customer');
                       const isMe = emp.id === user?.user_id;
                       return (
                         <div key={emp.id} className={`flex items-center gap-4 py-4 px-2 rounded-xl ${isMe ? 'bg-red-500/[0.04]' : ''}`}>
@@ -787,44 +727,7 @@ export default function MyCompanyPage() {
                   </div>
                 )}
 
-                {/* Пагинация */}
-                {ticketsTotalPages > 1 && (
-                  <div className="flex items-center justify-center gap-2 pt-6 border-t border-[var(--border-color)]">
-                    <button
-                      onClick={() => { const p = Math.max(1, ticketsPage - 1); setTicketsPage(p); loadTickets(p); }}
-                      disabled={ticketsPage === 1}
-                      className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--hover-2)] border border-[var(--border-color)]
-                                 hover:bg-[var(--hover-3)] disabled:opacity-40 disabled:cursor-not-allowed
-                                 text-[var(--text-primary)] text-base transition-colors">
-                      <ChevronLeft className="w-4 h-4" /> Назад
-                    </button>
-                    <div className="flex items-center gap-1.5">
-                      {Array.from({ length: Math.min(5, ticketsTotalPages) }, (_, i) => {
-                        const pageNum = Math.max(1, Math.min(ticketsPage - 2, ticketsTotalPages - 4)) + i;
-                        if (pageNum > ticketsTotalPages) return null;
-                        return (
-                          <button key={pageNum}
-                            onClick={() => { setTicketsPage(pageNum); loadTickets(pageNum); }}
-                            className={`w-10 h-10 rounded-xl text-base font-medium transition-colors
-                              ${pageNum === ticketsPage
-                                ? 'bg-red-700 text-white'
-                                : 'bg-[var(--hover-2)] text-[var(--text-primary)]/60 border border-[var(--border-color)] hover:bg-[var(--hover-3)]'
-                              }`}>
-                            {pageNum}
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <button
-                      onClick={() => { const p = Math.min(ticketsTotalPages, ticketsPage + 1); setTicketsPage(p); loadTickets(p); }}
-                      disabled={ticketsPage === ticketsTotalPages}
-                      className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--hover-2)] border border-[var(--border-color)]
-                                 hover:bg-[var(--hover-3)] disabled:opacity-40 disabled:cursor-not-allowed
-                                 text-[var(--text-primary)] text-base transition-colors">
-                      Вперёд <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                )}
+                <Pagination page={ticketsPage} totalPages={ticketsTotalPages} onChange={setTicketsPage} />
               </div>
             </div>
           )}
@@ -833,8 +736,8 @@ export default function MyCompanyPage() {
         <aside>
           <section className="mc-card">
             <h2><Phone size={19}/>Контакты контрагента</h2>
-            {company.phone && <a href={`tel:${company.phone}`}><Phone size={16}/>{company.phone}</a>}
-            {company.email && <a href={`mailto:${company.email}`}><Mail size={16}/>{company.email}</a>}
+            {company.phone && <ContactLink href={`tel:${company.phone}`}><Phone size={16}/>{company.phone}</ContactLink>}
+            {company.email && <ContactLink href={`mailto:${company.email}`}><Mail size={16}/>{company.email}</ContactLink>}
             {!company.email && !company.phone && <p>Телефон и почта не указаны</p>}
             {activeTab !== 'contacts' && persons.length > 0 &&
               <button onClick={() => setActiveTab('contacts')}>Контактные лица <ChevronRight size={16}/></button>}

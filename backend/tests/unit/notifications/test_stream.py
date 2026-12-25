@@ -9,7 +9,8 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import AsyncAdaptedQueuePool
 
 from src.core import database
-from src.iam.dependencies import get_current_user
+from src.iam.dependencies import get_current_user, oauth2_scheme
+from src.iam.infra.repos import SqlUserRepository
 from src.iam.schemas import CurrentUser
 from src.notifications.domain.entities import Notification
 from src.notifications.domain.vo import NotificationType
@@ -49,6 +50,16 @@ async def test_notification_stream_releases_connection_while_open(monkeypatch):
     app = FastAPI()
     app.include_router(router)
     app.dependency_overrides[get_current_user] = lambda: user
+    app.dependency_overrides[oauth2_scheme] = lambda: "test-token"
+    monkeypatch.setattr("src.notifications.routers.notifications.validate_token", lambda _: {"token_version": 0})
+    version = 0
+
+    async def active_version(self, user_id):
+        assert user_id == user.id
+        await self.session.execute(text("SELECT 1"))
+        return version
+
+    monkeypatch.setattr(SqlUserRepository, "get_active_token_version", active_version)
     incoming = asyncio.Queue()
     outgoing = asyncio.Queue()
     incoming.put_nowait({"type": "http.request"})
@@ -80,6 +91,12 @@ async def test_notification_stream_releases_connection_while_open(monkeypatch):
         await sse_manager.send_to_user(user.id, live_notification)
         live = await asyncio.wait_for(outgoing.get(), timeout=2)
         assert b"Live notification" in live["body"]
+        assert engine.pool.checkedout() == 0
+        version = 1
+        await sse_manager.send_to_user(user.id, live_notification)
+        end = await asyncio.wait_for(outgoing.get(), timeout=2)
+        assert not end.get("more_body", False)
+        assert not end.get("body")
         assert engine.pool.checkedout() == 0
     finally:
         incoming.put_nowait({"type": "http.disconnect"})

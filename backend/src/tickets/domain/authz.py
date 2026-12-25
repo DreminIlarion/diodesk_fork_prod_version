@@ -4,6 +4,7 @@ from src.iam.domain.authz import AllOf, AnyOf, PermissionResult, Subject
 from src.iam.domain.entities import User
 from src.iam.domain.rules import HasAnyUserRoleRule, IsAdminRule, IsStaffRule, IsSupportRule
 from src.iam.domain.vo import UserRole
+from src.iam.schemas import CurrentUser
 from src.projects.domain.repos import ProjectMemberRepository
 from src.projects.domain.rules import (
     HasAnyMemberRoleRule,
@@ -67,21 +68,23 @@ class TicketAuthZService:
         return AnyOf(*rules).check()
 
     async def can_assign_ticket(
-            self, subject: Subject, ticket: Ticket, assignee: User,
+            self, subject: Subject, ticket: Ticket, assignee: User | None,
     ) -> PermissionResult:
         users_rule = AllOf(
-            *[AnyOf(IsAdminRule(user), IsSupportRule(user)) for user in (subject, assignee)]
+            *[AnyOf(IsAdminRule(user), IsSupportRule(user)) for user in (subject, assignee) if user is not None]
         )
         rules = [users_rule]
 
         if ticket.project_id:
             assigner_member = await self.member_repo.find(ticket.project_id, subject.id)
-            assignee_member = await self.member_repo.find(ticket.project_id, assignee.id)
+            members = [assigner_member]
+            if assignee is not None:
+                members.append(await self.member_repo.find(ticket.project_id, assignee.id))
 
             members_rule = AllOf(
                 *[
                     AllOf(IsMemberExistsRule(member), IsProjectStaffRule(member))
-                    for member in (assigner_member, assignee_member)
+                    for member in members
                   ]
             )
             rules.append(members_rule)
@@ -140,7 +143,28 @@ class TicketAuthZService:
 
         return AnyOf(*rules).check()
 
+    @staticmethod
+    def can_reject_ticket(subject: Subject, ticket: Ticket) -> PermissionResult:
+        return HasAnyUserRoleRule(subject, required_roles=[
+            UserRole.ADMIN, UserRole.SUPPORT_AGENT, UserRole.SUPPORT_MANAGER,
+        ]).check()
+
+    @staticmethod
+    def is_customer_author(subject: Subject | CurrentUser, ticket: Ticket) -> bool:
+        return (
+            (isinstance(subject, CurrentUser) or subject.is_user)
+            and bool({UserRole.CUSTOMER, UserRole.CUSTOMER_ADMIN}.intersection(subject.roles))
+            and subject.id in (ticket.reporter_id, ticket.created_by)
+        )
+
+    async def can_reopen_ticket(self, subject: Subject, ticket: Ticket) -> PermissionResult:
+        if self.is_customer_author(subject, ticket):
+            return PermissionResult(ticket.status.value == "resolved", "Only a proposed resolution can be declined")
+        return await self.can_track_ticket(subject, ticket)
+
     async def can_close_ticket(self, subject: Subject, ticket: Ticket) -> PermissionResult:
+        if self.is_customer_author(subject, ticket):
+            return PermissionResult(True)
         if ticket.project_id:
             member = await self.member_repo.find(ticket.project_id, subject.id)
 

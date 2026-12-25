@@ -1,3 +1,4 @@
+import { ContactLink } from '@/shared/ui/CopyValue';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
 
@@ -106,12 +107,12 @@ const PrivacyPolicyPage = () => {
 
                 <p className="mt-2">
                   <strong>Электронная почта:</strong>{' '}
-                  <a
+                  <ContactLink
                     href="mailto:info@diocon.ru"
                     className="text-blue-500 hover:underline"
                   >
                     info@diocon.ru
-                  </a>
+                  </ContactLink>
                 </p>
               </div>
             </section>
@@ -460,12 +461,12 @@ const PrivacyPolicyPage = () => {
               </p>
 
               <div className="mt-4 rounded-xl border border-[var(--color-border)] p-4">
-                <a
+                <ContactLink
                   href="mailto:info@diocon.ru"
                   className="font-medium text-blue-500 hover:underline"
                 >
                   info@diocon.ru
-                </a>
+                </ContactLink>
 
                 <p className="mt-2 text-[var(--color-text-secondary)]">
                   Тема письма: «Персональные данные — DIO Desk»

@@ -1,3 +1,4 @@
+import '@/shared/ui/workspace.css';
 
 
 import { lazy, Suspense } from 'react';
@@ -20,6 +21,7 @@ const LazyRoute = ({ children }: { children: React.ReactNode }) => (
 );
 
 const LoginPage = lazy(() => import('@/pages/login/LoginPage'));
+const RecoveryPage = lazy(() => import('@/pages/reset-password/RecoveryPage'));
 const RegisterPage = lazy(() => import('@/pages/register/RegisterPage'));
 const DashboardPage = lazy(() => import('@/pages/dashboard/DashboardPage'));
 const TicketsPage = lazy(() => import('@/pages/tickets/TicketsPage'));
@@ -61,6 +63,8 @@ export default function App() {
         <>
           <Routes>
             <Route path="/login" element={<LazyRoute><LoginPage /></LazyRoute>} />
+            <Route path="/forgot-password" element={<LazyRoute><RecoveryPage /></LazyRoute>} />
+            <Route path="/reset-password" element={<LazyRoute><RecoveryPage reset /></LazyRoute>} />
             <Route path="/auth/invite/accept" element={<LazyRoute><RegisterPage /></LazyRoute>} />
 
             <Route

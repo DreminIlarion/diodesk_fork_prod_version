@@ -2,8 +2,8 @@ import { ActionButton } from '@/shared/ui/ActionButton';
 import { Plus, FileText } from 'lucide-react';
 
 /* ═══ EMPTY STATE ═══ */
-export function EmptyState({ hasFilters, hasSearch, onCreateClick }: {
-  hasFilters: boolean; hasSearch: boolean; onCreateClick: () => void;
+export function EmptyState({ hasFilters, hasSearch, onCreateClick, onReset }: {
+  onReset: () => void; hasFilters: boolean; hasSearch: boolean; onCreateClick: () => void;
 }) {
   return (
     <div className="desk-surface rounded-2xl border border-[var(--border-color)] p-16 text-center">
@@ -18,7 +18,7 @@ export function EmptyState({ hasFilters, hasSearch, onCreateClick }: {
             ? 'Попробуйте изменить параметры фильтрации'
             : 'Создайте первую заявку, чтобы начать работу'}
       </p>
-      {!hasFilters && !hasSearch && (
+      {hasFilters || hasSearch ? <ActionButton onClick={onReset}>Показать все заявки</ActionButton> : (
         <ActionButton onClick={onCreateClick}>
           <Plus size={18} /> Создать заявку
         </ActionButton>

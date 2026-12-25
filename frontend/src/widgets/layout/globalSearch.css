@@ -1,0 +1,66 @@
+.gs-trigger,.gs-field,.gs-tabs,.gs-group,.gs-dialog a {display:flex;align-items:center;gap:10px}
+.gs-trigger {height:40px;padding:0 12px;width:clamp(240px,27vw,400px);color:var(--text-secondary);border:1px solid var(--border-color);border-radius:12px;background:var(--bg-card);font-size:15px;margin-right:8px}
+.gs-trigger kbd {margin-left:auto;font-size:12px;padding:2px 6px;border-radius:6px;background:var(--hover-2)}
+.gs-trigger:hover,.gs-trigger[aria-expanded=true] {border-color:var(--accent);color:var(--text-primary)}
+@container shell (max-width:760px) {
+  .gs-trigger {flex:none;width:38px;justify-content:center;padding:0;margin:0;border:0;background:transparent}
+  .gs-trigger span,.gs-trigger kbd {display:none}
+}
+.gs-back {display:flex;align-items:center;gap:6px;min-width:0;font-size:14px;color:var(--text-secondary)}
+.gs-back span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.gs-back svg {flex:none}
+.gs-back:hover {color:var(--text-primary)}
+@container shell (max-width:560px) {
+  .shell-path .gs-back span {display:none}
+  .shell-path .gs-back {padding:8px}
+}
+.gs-overlay {position:fixed;inset:0;background:#111b2259;backdrop-filter:blur(4px);z-index:500}
+.gs-dialog {position:fixed;z-index:501;top:9dvh;left:50%;transform:translateX(-50%);width:min(740px,95vw);background:var(--bg-card);color:var(--text-primary);border-radius:22px;box-shadow:0 25px 90px #0004;border:1px solid var(--border-color);overflow:hidden}
+.gs-dialog>div {max-height:82dvh;display:flex;flex-direction:column}
+.gs-field {padding:16px 20px;flex:none;color:var(--text-secondary);gap:14px}
+.gs-dialog .gs-field input,.gs-dialog .gs-field input:focus {min-width:0;flex:1;background:transparent;color:var(--text-primary);font-size:18px;border:0;outline:none;box-shadow:none;padding:6px 0}
+.gs-field:focus-within>svg {color:var(--accent)}
+.gs-dialog button {color:var(--text-secondary);padding:6px;font-size:14px}
+.gs-dialog button:hover {color:var(--text-primary)}
+.gs-field button:last-child {border-radius:10px;background:var(--hover-2)}
+.gs-tabs {flex:none;padding:0 18px 14px;overflow:auto;gap:5px}
+.gs-tabs button {white-space:nowrap;border-radius:20px;padding:8px 12px;transition:background .16s}
+.gs-tabs button:hover {background:var(--hover-1)}
+.gs-tabs button[aria-pressed=true] {color:var(--text-primary);background:color-mix(in srgb,var(--accent) 15%,transparent);font-weight:600}
+.gs-scroll {overflow:auto;overscroll-behavior:contain;padding:14px;scroll-padding:8px;background:color-mix(in srgb,var(--text-secondary) 5%,var(--bg-card));border-block:1px solid var(--border-color)}
+.gs-scroll section {--ink:#459d85;border:1px solid var(--border-color);background:var(--bg-card);border-radius:16px;padding:6px}
+.gs-scroll section+section {margin-top:12px}
+.gs-scroll [data-group="Проекты"],.gs-scroll [data-group="Этапы"] {--ink:#cd9344}
+.gs-scroll [data-group="Задачи"] {--ink:#9082cc}
+.gs-scroll [data-group="Контрагенты"],.gs-scroll [data-group="Продукты"] {--ink:#6995c6}
+.gs-group,.gs-scroll p {justify-content:space-between;font-size:14px;color:var(--text-secondary);padding:5px 12px}
+.gs-group strong {display:flex;align-items:center;gap:8px;font-weight:600;color:var(--text-primary)}
+.gs-group b {background:var(--hover-2);border-radius:7px;padding:2px 7px;font-size:12px}
+.gs-dialog a {border-radius:11px;padding:11px 12px;font-size:15px;overflow-wrap:anywhere;transition:background .15s}
+.gs-dialog a span {flex:1;min-width:0;font-weight:550;line-height:1.45}
+.gs-dialog a>svg:last-child {color:var(--text-secondary)}
+.gs-dialog a i {display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:11px;color:var(--ink);background:color-mix(in srgb,var(--ink) 14%,transparent)}
+.gs-dialog svg {flex:none}
+.gs-dialog a:hover,.gs-dialog a:focus-visible {background:var(--hover-2);outline:0}
+.gs-dialog a:focus-visible {box-shadow:inset 3px 0 var(--ink,var(--accent))}
+.gs-dialog mark {color:inherit;background:color-mix(in srgb,#edb64b 29%,transparent);border-radius:3px}
+.gs-dialog small {display:block;color:var(--text-secondary);font-size:13px;font-weight:400;margin-top:3px}
+.gs-quick {display:grid;grid-template-columns:1fr 1fr}
+.gs-dialog footer {display:flex;align-items:center;gap:18px;padding:13px 22px;font-size:13px;color:var(--text-secondary)}
+.gs-dialog kbd {font-family:inherit;border:1px solid var(--border-color);border-radius:6px;padding:2px 5px}
+@media (prefers-reduced-motion:no-preference) {
+ .gs-dialog {animation:gs-in .16s ease-out}
+ @keyframes gs-in {from {opacity:0;translate:0 -8px}}
+}
+@media(max-width:600px){
+ .gs-dialog {top:8px;border-radius:16px}
+ .gs-dialog>div {max-height:calc(100dvh - 24px)}
+ .gs-field {padding:12px;gap:8px}
+ .gs-dialog .gs-field input {font-size:16px}
+ .gs-scroll {padding:8px}
+ .gs-tabs {padding:0 10px 10px}
+ .gs-dialog footer {display:none}
+ .gs-quick {grid-template-columns:1fr}
+ .gs-dialog a {padding:9px 6px}
+ .gs-dialog a i {width:30px;height:30px}
+}

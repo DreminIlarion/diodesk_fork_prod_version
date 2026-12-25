@@ -1,29 +1,27 @@
+import { directories } from '@/entities/api/directories';
+import { useTicketStatus } from '@/entities/ticket/queries';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ticketsApi, usersApi } from '@/entities/api/client';
-import { useAuthStore } from '@/entities/session/model/authStore';
+import { ticketsApi } from '@/entities/api/client';
+import { useIsMutating } from '@tanstack/react-query';
 import type { TicketListItem, SimpleUser } from '@/entities/types';
 import { useToast } from '@/shared/ui/use-toast';
 import { STATUS_MAP } from './config';
 
 export function useTicketActionsModel({
   ticket,
-  onTicketUpdated,
 }: {
   ticket: TicketListItem;
-  onTicketUpdated?: () => void;
 }) {
 
-  const { user } = useAuthStore();
+  const pending = useIsMutating({ mutationKey: ['tickets', 'change-status', ticket.id] }) > 0;
   const navigate = useNavigate();
   const { toast } = useToast();
 
   const [open, setOpen] = useState(false);
-  const [openUp, setOpenUp] = useState(false);
 
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
   const [archiving, setArchiving] = useState(false);
-    const [copying, setCopying] = useState(false);
 
   const [showAssigneeMenu, setShowAssigneeMenu] = useState(false);
   const [supportUsers, setSupportUsers] = useState<SimpleUser[]>([]);
@@ -78,7 +76,6 @@ export function useTicketActionsModel({
     left = Math.max(PAD, Math.min(left, window.innerWidth - MENU_W - PAD));
     top = Math.max(PAD, Math.min(top, window.innerHeight - menuH - PAD));
 
-    setOpenUp(shouldOpenUp);
     setMenuStyle({
       position: 'fixed',
       top,
@@ -169,10 +166,10 @@ export function useTicketActionsModel({
 
     setLoadingUsers(true);
 
-    usersApi.directory()
+    directories.users()
       .then((res) => {
         const staff = res.items.filter((user) =>
-          user.roles?.some((role) =>
+          (user.roles ?? [user.role]).some((role) =>
             ['admin', 'support_agent', 'support_manager', 'executor'].includes(role),
           ),
         );
@@ -189,40 +186,7 @@ export function useTicketActionsModel({
       .finally(() => setLoadingUsers(false));
   }, [showAssigneeMenu, supportUsers.length, toast]);
 
-  const handleCopyLink = async () => {
-    const url = `${window.location.origin}/tickets/${ticket.number}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      toast({
-        variant: 'success',
-        title: 'Ссылка скопирована',
-        description: ticket.number,
-      });
-    } catch {
-      // fallback для старых браузеров
-      const ta = document.createElement('textarea');
-      ta.value = url;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        toast({ variant: 'success', title: 'Ссылка скопирована', description: ticket.number });
-      } catch {
-        toast({
-          title: 'Не удалось скопировать',
-          description: url,
-          variant: 'destructive',
-        });
-      } finally {
-        document.body.removeChild(ta);
-      }
-    }
-    closeMenu();
-  };
-
-   const handleCopyTicket = () => {
+  const handleCopyTicket = () => {
     closeMenu();
     navigate(`/tickets/new?copy_from=${ticket.id}`, { state: { ticketOrigin: true } });
   };
@@ -242,7 +206,6 @@ export function useTicketActionsModel({
       setShowArchiveConfirm(false);
       closeMenu();
 
-      onTicketUpdated?.();
     } catch (error: any) {
       toast({
         title: 'Ошибка',
@@ -258,11 +221,14 @@ export function useTicketActionsModel({
   // Статус
   // ---------------------------------------------------------------------------
 
+  const statusMutation = useTicketStatus(ticket.id);
   const handleStatusChange = async (status: string) => {
     setUpdatingStatus(true);
 
     try {
-      await ticketsApi.updateTicketStatus(ticket.id, status as any);
+      await statusMutation.mutateAsync({
+        id: ticket.id, number: ticket.number, previous: ticket.status, status,
+      });
 
       toast({
         variant: 'success',
@@ -271,7 +237,6 @@ export function useTicketActionsModel({
       });
 
       closeMenu();
-      onTicketUpdated?.();
     } catch (error: any) {
       toast({
         title: 'Ошибка',
@@ -291,7 +256,7 @@ export function useTicketActionsModel({
     setUpdatingAssignee(true);
 
     try {
-      await ticketsApi.assignTicket(ticket.id, userId || '');
+      await ticketsApi.assignTicket(ticket.id, userId);
 
       toast({
         variant: 'success',
@@ -299,11 +264,10 @@ export function useTicketActionsModel({
       });
 
       closeMenu();
-      onTicketUpdated?.();
     } catch (error: any) {
       toast({
         title: 'Ошибка',
-        description: error?.response?.status === 403 ? 'Нет прав' : 'Не удалось назначить исполнителя',
+        description: error?.response?.status === 403 ? 'Нет прав' : userId ? 'Не удалось назначить исполнителя' : 'Не удалось снять исполнителя',
         variant: 'destructive',
       });
     } finally {
@@ -351,8 +315,8 @@ export function useTicketActionsModel({
   };
 
   return {
-    ref, buttonRef, open, handleToggleMenu, menuRef, menuStyle, handleCopyLink,
-    handleCopyTicket, closeMenu, navigate, ticket, availableStatuses, updatingStatus,
+    ref, buttonRef, open, handleToggleMenu, menuRef, menuStyle,
+    handleCopyTicket, closeMenu, navigate, ticket, availableStatuses, updatingStatus: updatingStatus || pending,
     handleStatusChange, setShowAssigneeMenu, showAssigneeMenu, loadingUsers,
     updatingAssignee, handleAssigneeChange, supportUsers, setShowArchiveConfirm,
     showArchiveConfirm, archiving, handleArchive,

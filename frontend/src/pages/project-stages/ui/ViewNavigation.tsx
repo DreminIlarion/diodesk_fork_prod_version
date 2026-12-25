@@ -1,39 +1,27 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { ChevronDown } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { type ViewType } from '../model/types';
+import type { ViewType } from '../model/types';
 import { VIEWS } from '../model/config';
+import '@/shared/ui/detailPage.css';
 
-/* ═══════════════════════════════════════════════════════════════
-   VIEW NAVIGATION
-   ═══════════════════════════════════════════════════════════════ */
-export function ViewNavigation({ view, onChange }: {
-  view: ViewType; onChange: (view: ViewType) => void;
-}) {
-  const main = ['table','board','timeline'].map(key => VIEWS.find(item => item.id === key)!);
-  const more = VIEWS.filter(item => !main.includes(item));
-  const selected = more.find(item => item.id === view);
-  return (
-    <nav className="st-views st-switch" aria-label="Вид этапов">
-      {main.map(({id,label,icon:Icon}) => (
-        <button type="button" key={id} onClick={() => onChange(id)} aria-pressed={view === id}>
-          {view === id && <motion.span layoutId="st-underline" transition={{ duration:0.18 }}/>}
-          <Icon size={17}/>{label}
-        </button>
-      ))}
-      <Menu.Root>
-        <Menu.Trigger aria-pressed={!!selected}>
-          {selected?.label ?? 'Ещё'}<ChevronDown size={16}/>
-        </Menu.Trigger>
-        <Menu.Portal>
-          <Menu.Content className="st-view-menu" align="end" sideOffset={6} collisionPadding={10}>
-            {more.map(({id,label,icon:Icon}) =>
-              <Menu.Item key={id} onSelect={() => onChange(id)} data-active={id === view}>
-                <Icon size={17}/>{label}
-              </Menu.Item>)}
-          </Menu.Content>
-        </Menu.Portal>
-      </Menu.Root>
-    </nav>
-  );
+export function ViewNavigation({view,onChange}:{view:ViewType;onChange:(view:ViewType)=>void}) {
+  const primary = ['plan','records','timeline','analytics'];
+  const more = VIEWS.filter(item=>!primary.includes(item.id));
+  const selected = more.find(item=>item.id===view);
+  return <nav className="pd-tabs stage-views" aria-label="Вид этапов">
+    {VIEWS.filter(item=>primary.includes(item.id)).map(({id, icon:Icon, label}) =>
+      <button key={id} type="button" aria-pressed={view===id} onClick={()=>onChange(id)}>
+        <Icon size={17}/>{label}
+      </button>)}
+    <Menu.Root>
+      <Menu.Trigger aria-pressed={!!selected}>{selected?.label ?? 'Ещё'}<ChevronDown size={16}/></Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Content className="st-view-menu" align="end" sideOffset={6}>
+          {more.map(({id,icon:Icon,label})=><Menu.Item key={id} data-active={view===id} onSelect={()=>onChange(id)}>
+            <Icon size={17}/>{label}
+          </Menu.Item>)}
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>
+  </nav>;
 }

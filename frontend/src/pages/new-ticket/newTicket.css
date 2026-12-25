@@ -59,3 +59,15 @@
   .nt-locate,.nt-ready,.nt-prev { padding:5px; font-size:14px; gap:5px; }
   .nt-form > footer > button { padding-inline:10px; font-size:14px; }
 }
+
+.nt-optional summary {cursor:pointer;font-weight:600;color:var(--text-secondary);padding:10px 0}
+.nt-pending {color:var(--text-secondary);font-size:15px}
+.nt-context [data-field=binding] .grid {grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+.nt-context [data-field=binding] .grid button {font-size:14px;min-height:44px}
+.nt-context [data-field=binding] .grid button>div>:last-child {display:none}
+.nt-nav .nt-ready {color:var(--text-primary);font-weight:500}
+@container ticket (max-width:760px) {
+  .nt-nav:has(.nt-pending) {flex-wrap:wrap}
+  .nt-nav .btn-action {white-space:normal}
+}
+@media (max-width: 560px) { .nt-nav .nt-ready {display:none} }

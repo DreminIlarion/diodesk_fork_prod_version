@@ -1,9 +1,11 @@
+import { taskStaff } from '@/entities/session/model/taskAccess';
+import { directories } from '@/entities/api/directories';
 import { useDirectorySearch } from './useDirectorySearch';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FolderOpen, Ticket } from 'lucide-react';
-import { tasksApi, projectsApi, ticketsApi, usersApi } from '@/entities/api/client';
+import { tasksApi, ticketsApi, usersApi } from '@/entities/api/client';
 import { attachmentsApi } from '@/entities/api/attachments';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { useToast } from '@/shared/ui/use-toast';
@@ -112,7 +114,7 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
     let cancelled = false;
     if (!projectId) { setProjectStages([]); return; }
     setLoadingStages(true);
-    projectsApi.getById(projectId)
+    directories.project(projectId)
       .then(proj => {
         if (cancelled) return;
         const sorted = [...(proj.stages ?? [])].sort(
@@ -380,7 +382,7 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
 
     (async () => {
       try {
-        const proj = await projectsApi.getById(projectId);
+        const proj = await directories.project(projectId);
         if (cancelled) return;
 
         const stage = (proj.stages ?? []).find((s) => s.id === stageId);
@@ -407,10 +409,22 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
 
   const submit = async () => {
     if (!title.trim() || saving) return;
+    const plan = estimatedHours.trim().replace(',', '.');
+    if (plan && (!/^\d+(?:\.\d+)?$/.test(plan) || !Number.isFinite(Number(plan)))) {
+      toast({ title: 'Укажите план в часах, например 1,5', variant: 'destructive' });
+      return;
+    }
 
     setSaving(true);
 
     try {
+      if (assigneeId && (mode === 'create' || assigneeId !== task?.assignee_id)) {
+        const {items} = await directories.users();
+        if (!items.some(u=>u.id===assigneeId && taskStaff(u))) {
+          toast({title:'Выберите действующего сотрудника или снимите назначение',variant:'destructive'});
+          return;
+        }
+      }
       let taskId = task?.id;
 
       if (mode === 'create') {
@@ -442,8 +456,8 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
         if (stageId) payload.stage_id = stageId;
         if (sp) payload.story_points = Number(sp);
 
-        if (estimatedHours) {
-          payload.estimated_hours = Number(estimatedHours);
+        if (plan) {
+          payload.estimated_hours = Number(plan);
         }
 
         if (assigneeId) payload.assignee_id = assigneeId;
@@ -559,10 +573,10 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
             )
             : '';
 
-        if (estimatedHours !== currentEst) {
+        if (plan !== currentEst) {
           payload.estimated_hours =
-            estimatedHours
-              ? Number(estimatedHours)
+            plan
+              ? Number(plan)
               : null;
         }
 

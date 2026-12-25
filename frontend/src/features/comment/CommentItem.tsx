@@ -1,3 +1,4 @@
+import { displayText } from '@/shared/lib/displayText';
 import { ProfilePhoto } from '@/shared/ui/ProfilePhoto';
 import { ChatAttachment, type ChatFile } from './ChatAttachment';
 import { sendOnEnter } from './chatInput';
@@ -509,7 +510,7 @@ export const CommentItem = React.memo(({
               <div className="mt-2">
                 <textarea
                   value={editText}
-                  onChange={(e) => setEditText(e.target.value)}
+                  onChange={(e) => setEditText(displayText(e.target.value))}
                   onKeyDown={handleEditKeyDown}
                   className="w-full px-3 py-2 bg-[var(--hover-1)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] placeholder-white/40 focus:outline-none focus:border-red-500/40 text-l"
                   rows={3}
@@ -638,7 +639,7 @@ export const CommentItem = React.memo(({
                     ref={replyTextareaRef}
                     aria-label="Текст ответа" readOnly={uploadingReply}
                     value={replyText}
-                    onChange={(e) => setReplyText(e.target.value)}
+                    onChange={(e) => setReplyText(displayText(e.target.value))}
                     enterKeyHint="send"
                     onKeyDown={event => sendOnEnter(event, () => {
                       if (!uploadingReply) void handleLocalSendReply(comment.id, replyText);

@@ -1,39 +1,60 @@
+import { useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
 import { collectPages } from '@/shared/lib/pagination';
 import { useEntryState } from '@/shared/hooks/useEntryState';
-import { useState, useEffect } from 'react';
+import { useCallback, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Users, FileText, Ticket, History, Info, UserCheck, Layers, GitBranch, FolderOpen } from 'lucide-react';
 import { counterpartiesApi, ticketsApi, projectsApi, contractsApi } from '@/entities/api/client';
-import type { Counterparty, CounterpartyCustomer, TicketListItem, Project } from '@/entities/types';
+import type { Counterparty } from '@/entities/types';
 import { type TabType } from './types';
 
 export function useCounterpartyDetailModel() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const [counterparty, setCounterparty] =
-    useState<Counterparty | null>(null);
-
-  const [customers, setCustomers] =
-    useState<CounterpartyCustomer[]>([]);
-
-  const [tickets, setTickets] =
-    useState<TicketListItem[]>([]);
-
-  // ── Проекты
-  const [projects, setProjects] =
-    useState<Project[]>([]);
-
-  const [projectsCount, setProjectsCount] =
-    useState(0);
-
-  const [productsCount, setProductsCount] = useState(0);  
-  const [contractsCount, setContractsCount] = useState(0);
-
-  const [branches, setBranches] =
-    useState<Counterparty[]>([]);
-
-  const [loading, setLoading] = useState(true);
+  const client = useQueryClient();
+  const detailKey = ['counterparties', 'detail', id];
+  const detail = useQuery({
+    queryKey: detailKey, enabled: !!id, queryFn: () => counterpartiesApi.getById(id!),
+  });
+  const [changes] = useMutationState({
+    filters: { mutationKey: ['counterparties', 'edit', id], status: 'pending' },
+    select: mutation => mutation.state.variables as Partial<Counterparty>,
+  });
+  const counterparty = detail.data && changes ? { ...detail.data, ...changes } : detail.data;
+  const loading = detail.isPending;
+  const enabled = !!counterparty;
+  const { data: customers = [] } = useQuery({
+    queryKey: [...detailKey, 'customers'], enabled, queryFn: () => counterpartiesApi.getCustomers(id!),
+  });
+  const { data: branches = [] } = useQuery({
+    queryKey: [...detailKey, 'branches'], enabled, queryFn: () => counterpartiesApi.getBranches(id!),
+  });
+  const { data: tickets = [] } = useQuery({
+    queryKey: ['tickets', 'company', id], enabled,
+    queryFn: async ({ signal }) => (await collectPages((page, size) =>
+      ticketsApi.getAll(page, size, { counterparty_id: id }, signal))).items,
+  });
+  const { data: projects = [] } = useQuery({
+    queryKey: ['projects', 'company', id], enabled,
+    queryFn: async () => (await collectPages((page, size) =>
+      projectsApi.getByCounterparty(id!, page, size))).items,
+  });
+  const projectsCount = projects.length;
+  const { data: productsCount = 0 } = useQuery({
+    queryKey: [...detailKey, 'products', 1], enabled,
+    queryFn: () => counterpartiesApi.getProducts(id!, 1, 10),
+    select: result => result.total_items ?? 0,
+  });
+  const { data: contractsCount = 0 } = useQuery({
+    queryKey: [...detailKey, 'contracts'], enabled,
+    queryFn: async () => (await contractsApi.list({ counterparty_id: id!, page: 1, size: 1 })).total_items ?? 0,
+  });
+  const setContractsCount = useCallback((count: number) => {
+    client.setQueryData(['counterparties', 'detail', id, 'contracts'], count);
+  }, [client, id]);
+  const setCounterparty = (data: Counterparty) => client.setQueryData(detailKey, data);
+  const loadData = () => client.invalidateQueries({ queryKey: detailKey }, { cancelRefetch: false });
 
   const [activeTab, setActiveTab] =
     useEntryState<TabType>('useCounterpartyDetailModel-tab', 'info');
@@ -45,79 +66,6 @@ export function useCounterpartyDetailModel() {
 
   const [showEditModal, setShowEditModal] =
     useState(false);
-
-  useEffect(() => {
-    if (id) {
-      loadData();
-    }
-  }, [id]);
-
-  const loadData = async () => {
-    try {
-      setLoading(true);
-
-      const cp =
-        await counterpartiesApi.getById(id!);
-
-      setCounterparty(cp);
-
-      try {
-        setCustomers(await counterpartiesApi.getCustomers(id!));
-      } catch {
-        setCustomers([]);
-      }
-
-      try {
-        const { items } = await collectPages((page, size) =>
-          ticketsApi.getAll(page, size, { counterparty_id: id }));
-        setTickets(items);
-      } catch {
-        setTickets([]);
-      }
-
-      // ── Проекты контрагента
-      try {
-        const { items, total_items } = await collectPages((page, size) =>
-          projectsApi.getByCounterparty(id!, page, size));
-        setProjects(items);
-        setProjectsCount(total_items);
-      } catch {
-        setProjects([]);
-        setProjectsCount(0);
-      }
-
-      try {
-  const r = await counterpartiesApi.getProducts(id!, 1, 1);
-  setProductsCount(
-    typeof r?.total_items === 'number' ? r.total_items : 0,
-  );
-} catch {
-  setProductsCount(0);
-}
-
-try {
-  const r = await contractsApi.list({ counterparty_id: id!, page: 1, size: 1 });
-  setContractsCount(
-    typeof r?.total_items === 'number' ? r.total_items : 0,
-  );
-} catch {
-  setContractsCount(0);
-}
-
-      try {
-        const r =
-          await counterpartiesApi.getBranches(id!);
-
-        setBranches(r);
-      } catch {
-        setBranches([]);
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -250,8 +198,8 @@ try {
     ];
 
   return {
-    loading, counterparty, navigate, setShowEditModal, setShowDeleteModal, tabs,
-    setActiveTab, activeTab, fmtDate, id, customers, loadData, setProductsCount,
+    saving: !!changes, loading, counterparty, navigate, setShowEditModal, setShowDeleteModal, tabs,
+    setActiveTab, activeTab, fmtDate, id, customers, loadData,
     setContractsCount, projectsCount, projects, canAddBranch, tickets, statusClr,
     priorityClr, fmtDateShort, branches, showDeleteModal, deleting, handleDelete,
     showEditModal, setCounterparty,

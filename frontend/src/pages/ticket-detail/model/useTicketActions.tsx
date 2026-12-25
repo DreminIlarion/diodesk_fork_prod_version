@@ -1,3 +1,4 @@
+import { useTicketStatus } from '@/entities/ticket/queries';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Image, File } from 'lucide-react';
 import { ticketsApi } from '@/entities/api/client';
@@ -14,7 +15,7 @@ export function useTicketActions({
   setEditTitle, setEditDescBlocks, setEditPriority, setEditTags, setShowEditModal,
   setSavingEdit, editDescBlocks, editTitle, editPriority, editTags,
   activeTab, setImagePreviews, setPreviewErrors,
-  ticketNumber, loadTicketByNumber, setPreviewFile, project
+  setPreviewFile, project
 }: ReturnType<typeof useTicketData>) {
 
   const handleReply = useCallback((cid: string) => {
@@ -38,15 +39,18 @@ export function useTicketActions({
     finally { setDownloadingId(null); }
   }, [toast]);
 
-  const handleStatusChange = useCallback(async (s: string) => {
+  const { mutateAsync: changeStatus } = useTicketStatus(ticket?.id);
+  const handleStatusChange = useCallback(async (s: string, reason?: string) => {
     if (!ticket || updatingStatus || !availableStatuses.includes(s)) return;
 
     setUpdatingStatus(true);
 
     try {
-      const updated = await ticketsApi.updateTicketStatus(ticket.id, s as any);
+      const updated = await changeStatus({
+        id: ticket.id, number: ticket.number, previous: ticket.status, status: s, reason,
+      });
 
-      setTicket({ ...ticket, ...updated, history: ticket.history });
+      setTicket(current => current?.id === ticket.id ? { ...current, ...updated, history: current.history } : current);
 
 
       toast({
@@ -65,13 +69,13 @@ export function useTicketActions({
     } finally {
       setUpdatingStatus(false);
     }
-  }, [availableStatuses, updatingStatus, ticket, toast]);
+  }, [availableStatuses, updatingStatus, ticket, toast, changeStatus, setTicket]);
 
   const handleAssign = useCallback(async (aid: string | null) => {
     if (!ticket) return;
     setUpdatingAssignee(true);
     try {
-      const updated = await ticketsApi.assignTicket(ticket.id, aid || '');
+      const updated = await ticketsApi.assignTicket(ticket.id, aid);
       setTicket({ ...ticket, ...updated, history: ticket.history });
       if (aid) {
         const found = supportUsers.find(u => u.id === aid);
@@ -85,7 +89,7 @@ export function useTicketActions({
       setSearchUser('');
       toast({ title: 'Успешно', description: aid ? 'Исполнитель назначен' : 'Исполнитель снят' });
     } catch {
-      toast({ title: 'Ошибка', variant: 'destructive' });
+      toast({ title: aid ? 'Не удалось назначить исполнителя' : 'Не удалось снять исполнителя', variant: 'destructive' });
     } finally {
       setUpdatingAssignee(false);
     }
@@ -146,7 +150,7 @@ export function useTicketActions({
       }
       let finalDesc = serializeBlocks(editDescBlocks);
       for (const [blockId, attachmentId] of Object.entries(uploadMap)) {
-        finalDesc = finalDesc.replaceAll(`![image](local:${blockId})`, `![image](media://${attachmentId})`);
+        finalDesc = finalDesc.split(`![image](local:${blockId})`).join(`![image](media://${attachmentId})`);
       }
       if (/!\[image\]\(local:[^)]+\)/.test(finalDesc)) {
         toast({ title: 'Ошибка', description: 'В описании остались незагруженные изображения.', variant: 'destructive' });
@@ -210,45 +214,11 @@ export function useTicketActions({
     };
   }, [activeTab, ticket?.attachments, setImagePreviews, setPreviewErrors]);
 
-  useEffect(() => { if (ticketNumber) loadTicketByNumber(ticketNumber); }, [ticketNumber, loadTicketByNumber]);
 
   const openPreview = useCallback((f: any) => setPreviewFile(f), []);
   const closePreview = useCallback(() => setPreviewFile(null), []);
   const formatFileSize = useCallback((b: number) => b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1048576).toFixed(1)} MB`, []);
   const getFileIcon = useCallback((m: string) => m.startsWith('image/') ? <Image className="w-6 h-6" /> : <File className="w-6 h-6" />, []);
-
-  const getStatusColor = useCallback((s: string) => {
-    const map: Record<string, string> = {
-      'new': 'status-new',
-      'pending_approval': 'status-agreement',
-      'open': 'status-open',
-      'in_progress': 'status-progress',
-      'waiting': 'status-waiting',
-      'resolved': 'status-resolved',
-      'closed': 'status-closed',
-      'reopened': 'status-reopened',
-      'rejected': 'status-rejected',
-      'canceled': 'status-closed',
-    };
-    return map[s] || 'status-closed';
-  }, []);
-
-  const getPriorityColor = useCallback((p: string) => {
-    const map: Record<string, string> = {
-      'low': 'priority-low', 'medium': 'priority-medium',
-      'high': 'priority-high', 'critical': 'priority-critical',
-    };
-    return map[p] || 'priority-medium';
-  }, []);
-
-  const getTypeColor = useCallback((t: string) => {
-    const map: Record<string, string> = {
-      'Инцидент': 'type-incident', 'Запрос на услугу': 'type-service', 'Консультация': 'type-consultation',
-      'Жалоба': 'type-complaint', 'Задача': 'type-task', 'Проблема': 'type-problem',
-      'Запрос на изменение': 'type-change', 'Улучшение': 'type-improvement', 'Прочее': 'type-other',
-    };
-    return map[t] || 'type-other';
-  }, []);
 
   const formatDate = useCallback((d: string) => {
     if (!d) return '—';
@@ -295,7 +265,7 @@ export function useTicketActions({
   return {
     formatDate, canEdit, editStageId, setEditStageId, openEditModal, handleReply,
     handleDownload, handleReactionUpdated, openPreview, getFileIcon, formatFileSize,
-    getStatusColor, getTypeColor, getPriorityColor, ticketStage, STAGE_STATUS_DOT,
+    ticketStage, STAGE_STATUS_DOT,
     STAGE_STATUS_LABELS, closePreview, handleStatusChange, handleAssign, handleSaveEdit,
     handleArchive,
   };

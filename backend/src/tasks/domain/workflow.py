@@ -147,7 +147,7 @@ task_workflow = (
     )
     .allow(
         TaskStatus.IN_PROGRESS, TaskStatus.DONE,
-        Task.complete,  # complete() сам посчитает время
+        Task.finish_work, Task.complete,
     )
     .allow(
         TaskStatus.IN_PROGRESS, TaskStatus.CANCELLED,

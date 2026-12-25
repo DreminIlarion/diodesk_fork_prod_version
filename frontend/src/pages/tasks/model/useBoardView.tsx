@@ -1,3 +1,4 @@
+import type { useTaskQueries } from './useTaskQueries';
 import { useDirectorySearch } from './useDirectorySearch';
 import { useCallback, useMemo } from 'react';
 import React from 'react';
@@ -9,9 +10,9 @@ import { getTaskTicketNumber } from '../lib/taskUtils';
 import { type CtxMode } from './types';
 
 export function useBoardView({
-  q, visibleStatuses, cols, fp, fo, staff, selP, ticketLabelsRef, ticketNumbersRef,
+  q, visibleStatuses, cols, fp, fo, staff, ticketLabelsRef, ticketNumbersRef,
   drag, boardScrollRef, scrollbarDragRef, bottomTrackRef, scrollbarThumbPercentRef
-}: ReturnType<typeof useTaskBoardState>) {
+}: ReturnType<typeof useTaskBoardState> & ReturnType<typeof useTaskQueries>) {
 
   const ql = q.trim().toLowerCase();
   const board = useMemo(() => withParentSummaries(cols), [cols]);
@@ -46,17 +47,16 @@ export function useBoardView({
   const done = statusCounts.get('done') ?? 0;
 
   const ctxTabs = [
-    { id: 'my' as CtxMode, label: 'Мои', icon: User },
+    { id: 'my' as CtxMode, label: 'Мои задачи', icon: User },
     ...(staff ? [{ id: 'internal' as CtxMode, label: 'Все', icon: Layers }] : []),
-    { id: 'project' as CtxMode, label: 'Проект', icon: FolderOpen },
-    ...(staff ? [{ id: 'assignee' as CtxMode, label: 'Исполнитель', icon: UserCheck }] : []),
-    ...(staff ? [{ id: 'ticket' as CtxMode, label: 'Заявка', icon: Ticket }] : []),
+    { id: 'project' as CtxMode, label: 'По проекту', icon: FolderOpen },
+    ...(staff ? [{ id: 'assignee' as CtxMode, label: 'По исполнителю', icon: UserCheck }] : []),
+    ...(staff ? [{ id: 'ticket' as CtxMode, label: 'По заявке', icon: Ticket }] : []),
   ];
 
   const ldTicketsAsync = useCallback(
     async (search: string, p: number) => {
-      const r = await ticketsApi.getAll(p, 20, {
-        project_ids: selP ? [selP] : undefined,
+      const r = await ticketsApi.getAll(p, 100, {
         query: search || undefined,
       });
       const items = r.items.map((t: any) => {
@@ -67,7 +67,7 @@ export function useBoardView({
       });
       return { items, hasNext: r.has_next };
     },
-    [selP],
+    [ticketLabelsRef, ticketNumbersRef],
   );
 
   const directory = useDirectorySearch();

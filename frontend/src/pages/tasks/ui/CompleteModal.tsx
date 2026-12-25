@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Loader2, CheckCircle2 } from 'lucide-react';
 import { type TaskViewItem } from '../model/types';
-import { toNumberOrNull, fmtHours } from '../lib/taskUtils';
+import { fmtHours } from '../lib/taskUtils';
 import { INP } from '../model/config';
 
 /* ───────────────── complete modal ───────────────── */
@@ -9,10 +9,9 @@ export function CompleteModal({ task, loading, onClose, onOk }: {
   task: TaskViewItem;
   loading: boolean;
   onClose: () => void;
-  onOk: (actualHours: number) => Promise<void>;
+  onOk: (actualHours: number | null) => Promise<void>;
 }) {
-  const defaultActual = toNumberOrNull(task.estimated_hours);
-  const [actual, setActual] = useState(defaultActual != null ? String(defaultActual) : '');
+  const [actual, setActual] = useState('');
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => { if (e.key === 'Escape' && !loading) onClose(); };
@@ -21,8 +20,8 @@ export function CompleteModal({ task, loading, onClose, onOk }: {
     return () => { document.removeEventListener('keydown', h); document.body.style.overflow = ''; };
   }, [onClose, loading]);
 
-  const actualNum = actual === '' ? null : Number(actual);
-  const valid = actualNum != null && Number.isFinite(actualNum) && actualNum >= 0;
+  const actualNum = !actual.trim() ? null : Number(actual.replace(',', '.'));
+  const valid = actualNum == null || (Number.isFinite(actualNum) && actualNum >= 0);
 
   return (
     <div className="fixed inset-0 z-[95] flex items-center justify-center p-4">
@@ -33,7 +32,7 @@ export function CompleteModal({ task, loading, onClose, onOk }: {
             <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center"><CheckCircle2 className="w-5 h-5 text-emerald-500" /></div>
             <div>
               <h2 className="text-base font-bold text-[var(--text-primary)]">Перевод в «Выполнено»</h2>
-              <p className="text-sm text-[var(--text-primary)]/50">Укажите фактические трудозатраты</p>
+              <p className="text-sm text-[var(--text-primary)]/50">Таймер остановится при завершении</p>
             </div>
           </div>
         </div>
@@ -47,9 +46,9 @@ export function CompleteModal({ task, loading, onClose, onOk }: {
             <div className="text-sm font-medium text-[var(--text-primary)]">{fmtHours(task.estimated_hours)}</div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-[var(--text-primary)]/70 mb-1.5">Факт (ч) <span className="text-red-400">*</span></label>
-            <input type="number" min="0" step="0.5" value={actual} onChange={(e) => setActual(e.target.value)} className={INP} autoFocus placeholder="Введите фактические трудозатраты" />
-            <p className="mt-1.5 text-xs text-[var(--text-primary)]/40">По умолчанию подставлены плановые трудозатраты.</p>
+            <label className="block text-sm font-medium text-[var(--text-primary)]/70 mb-1.5">Скорректировать ранее учтённые часы</label>
+            <input inputMode="decimal" value={actual.replace('.', ',')} onChange={(e) => setActual(e.target.value)} className={INP} autoFocus placeholder="Рассчитать автоматически" />
+            <p className="mt-1.5 text-xs text-[var(--text-primary)]/40">Учтено · {fmtHours(task.actual_hours ?? 0)}. Текущая сессия добавится автоматически.</p>
           </div>
         </div>
         <div className="flex justify-end gap-2.5 px-5 py-3.5 border-t border-[var(--border-color)] bg-[var(--hover-1)]">

@@ -1,4 +1,5 @@
-import api, { tokenStorage } from './transport';
+import axios from 'axios';
+import api, { API_URL, tokenStorage } from './transport';
 import type {
   User,
   UserProfile,
@@ -18,8 +19,23 @@ async function getMyProfile(): Promise<User> {
   return {...data, user_id: data.id, role: data.roles[0]};
 }
 
+// Ссылки из писем работают и при устаревшей локальной сессии.
+const recoveryApi = axios.create({ baseURL: API_URL, timeout: 15000 });
+
 // ==== Auth API ====
 export const authApi = {
+  async requestPasswordReset(email: string): Promise<void> {
+    await recoveryApi.post('/api/v1/auth/forgot-password', { email });
+  },
+
+  async validatePasswordReset(token: string, signal: AbortSignal): Promise<void> {
+    await recoveryApi.post('/api/v1/auth/reset-password/validate', { token }, { signal });
+  },
+
+  async resetPassword(token: string, password: string): Promise<void> {
+    await recoveryApi.post('/api/v1/auth/reset-password', { token, password });
+  },
+
   removeAvatar: async (): Promise<UserProfile> => {
     const response = await api.delete<UserProfile>('/api/v1/users/me/avatar');
     return response.data;

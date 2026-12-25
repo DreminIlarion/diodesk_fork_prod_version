@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, Loader2, Plus, X, Zap } from 'lucide-react';
+import { CheckCircle2, Loader2, Plus, X } from 'lucide-react';
 import type { TicketPriority, TicketType } from '@/entities/types';
 import type { useNewTicketModel } from '../model/useNewTicketModel';
 import { TICKET_TYPES, PRIORITIES, PRESET_TAGS } from '../model/config';
@@ -10,183 +10,16 @@ export function ClassificationStep({ model }: { model: ReturnType<typeof useNewT
     newTagInput, setNewTagInput, addCustomTag
   } = model;
 
+  const suggestion = aiSuggestion?.source !== 'rules'
+    ? PRIORITIES.find(item => item.value === aiSuggestion?.suggested_priority)
+    : undefined;
+
   return (
-    <div>
-      <div className="mb-7">
-        <h2 className="text-2xl font-semibold text-[var(--text-primary)]">
-          Классификация
-        </h2>
-
-        <p className="mt-1 text-base text-[var(--text-primary)]/50">
-          Укажите тип, приоритет и теги заявки
-        </p>
-      </div>
-
-      {/* AI */}
-
-      {aiLoading && !aiTimedOut && (
-        <div className="mb-7 flex items-center gap-4 rounded-xl border border-amber-500/25 bg-amber-500/10 px-5 py-4">
-          <Loader2 className="h-6 w-6 shrink-0 animate-spin text-amber-400" />
-
-          <div>
-            <p className="text-base font-semibold text-[var(--text-primary)]">
-              Анализируем заявку
-            </p>
-
-            <p className="text-sm text-[var(--text-primary)]/55">
-              Подбираем приоритет и теги
-            </p>
-          </div>
-        </div>
-      )}
-
-      {aiTimedOut && !aiSuggestion && (
-        <div className="mb-7 flex items-center gap-4 rounded-xl border border-amber-500/25 bg-amber-500/10 px-5 py-4">
-          <Clock className="h-6 w-6 shrink-0 text-amber-400" />
-
-          <div>
-            <p className="text-base font-semibold text-[var(--text-primary)]">
-              Не удалось подобрать классификацию
-            </p>
-
-            <p className="text-sm text-[var(--text-primary)]/55">
-              Выберите параметры вручную
-            </p>
-          </div>
-        </div>
-      )}
-
-      {aiSuggestion && !aiLoading && (
-        <div className="mb-7 flex items-center gap-4 rounded-xl border border-amber-500/25 bg-amber-500/10 px-5 py-4">
-          <Zap className="h-6 w-6 shrink-0 text-amber-400" />
-
-          <div>
-            <p className="text-base font-semibold text-[var(--text-primary)]">
-              Классификация подобрана
-            </p>
-
-            <p className="text-sm text-[var(--text-primary)]/55">
-              Проверьте параметры и измените при необходимости
-            </p>
-          </div>
-        </div>
-      )}
-
-      <div
-        className={
-          aiLoading && !aiTimedOut
-            ? 'pointer-events-none opacity-50'
-            : ''
-        }
-      >
-        {/* Type */}
-
-        <section>
-          <label className="block text-lg font-semibold text-[var(--text-primary)]">
-            Тип заявки
-          </label>
-
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {TICKET_TYPES.map((item) => {
-              const selected = type === item.value;
-              const Icon = item.icon;
-
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  onClick={() =>
-                    setType(item.value as TicketType)
-                  }
-                  className={`
-                    flex min-h-[76px] items-center gap-3
-                    rounded-xl border px-4 py-3
-                    text-left transition
-                    ${selected
-                      ? 'border-[var(--accent)]/50 bg-[var(--accent)]/10'
-                      : 'border-[var(--border-color)] bg-[var(--hover-1)]/40 hover:bg-[var(--hover-1)]'
-                    }
-                  `}
-                >
-                  <Icon
-                    className={`h-6 w-6 shrink-0 ${item.color}`}
-                  />
-
-                  <div className="min-w-0 flex-1">
-                    <p className="text-base font-semibold text-[var(--text-primary)]">
-                      {item.label}
-                    </p>
-
-                    <p className="text-sm text-[var(--text-primary)]/45">
-                      {item.desc}
-                    </p>
-                  </div>
-
-                  {selected && (
-                    <CheckCircle2 className="h-5 w-5 shrink-0 text-[var(--accent)]" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Priority */}
-
-        <section className="mt-8 border-t border-[var(--border-color)] pt-7">
-          <label className="block text-lg font-semibold text-[var(--text-primary)]">
-            Приоритет
-          </label>
-
-          <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {PRIORITIES.map((item) => {
-              const selected = priority === item.value;
-              const Icon = item.icon;
-
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  onClick={() =>
-                    setPriority(item.value as TicketPriority)
-                  }
-                  className={`
-                    relative flex min-h-[96px]
-                    items-center gap-3
-                    rounded-xl border px-4 py-4
-                    text-left transition
-                    ${selected
-                      ? item.selected
-                      : 'border-[var(--border-color)] bg-[var(--hover-1)]/40 hover:bg-[var(--hover-1)]'
-                    }
-                  `}
-                >
-                  <Icon
-                    className={`h-8 w-8 shrink-0 ${item.iconColor}`}
-                  />
-
-                  <div className="min-w-0">
-                    <p className="text-base font-semibold text-[var(--text-primary)]">
-                      {item.label}
-                    </p>
-
-                    <p className="text-sm text-[var(--text-primary)]/45">
-                      {item.desc}
-                    </p>
-                  </div>
-
-                  {selected && (
-                    <CheckCircle2 className="absolute right-3 top-3 h-4 w-4 text-[var(--text-primary)]/60" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
+    <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div>
         {/* Tags */}
 
-        <section className="mt-8 border-t border-[var(--border-color)] pt-7">
+        <section>
           <div>
             <h3 className="text-lg font-semibold text-[var(--text-primary)]">
               Теги
@@ -373,6 +206,125 @@ export function ClassificationStep({ model }: { model: ReturnType<typeof useNewT
             </div>
           )}
         </section>
+        <div role="status" className="mt-3 text-sm text-[var(--text-secondary)]">
+          {aiLoading && !aiTimedOut && <span className="flex items-center gap-2"><Loader2 size={16} className="animate-spin"/>Ищем подсказки…</span>}
+          {aiTimedOut && !aiSuggestion && 'Подсказки недоступны. Выберите параметры вручную.'}
+        </div>
+      </div>
+      <div>
+        {/* Type */}
+
+        <section>
+          <label className="block text-lg font-semibold text-[var(--text-primary)]">
+            Тип заявки
+          </label>
+
+          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {TICKET_TYPES.map((item) => {
+              const selected = type === item.value;
+              const Icon = item.icon;
+
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() =>
+                    setType(item.value as TicketType)
+                  }
+                  className={`
+                    flex min-h-[76px] items-center gap-3
+                    rounded-xl border px-4 py-3
+                    text-left transition
+                    ${selected
+                      ? item.badge
+                      : 'border-[var(--border-color)] bg-[var(--hover-1)]/40 hover:bg-[var(--hover-1)]'
+                    }
+                  `}
+                >
+                  <Icon
+                    className={`h-6 w-6 shrink-0 ${item.color}`}
+                  />
+
+                  <div className="min-w-0 flex-1">
+                    <p className="text-base font-semibold text-[var(--text-primary)]">
+                      {item.label}
+                    </p>
+
+                    <p className="text-sm text-[var(--text-primary)]/45">
+                      {item.desc}
+                    </p>
+                  </div>
+
+                  {selected && (
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-[var(--accent)]" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Priority */}
+
+        <section className="mt-8 border-t border-[var(--border-color)] pt-7">
+          <label className="block text-lg font-semibold text-[var(--text-primary)]">
+            Приоритет
+          </label>
+
+          <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {PRIORITIES.map((item) => {
+              const selected = priority === item.value;
+              const Icon = item.icon;
+
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() =>
+                    setPriority(item.value as TicketPriority)
+                  }
+                  className={`
+                    relative flex min-h-[96px]
+                    items-center gap-3
+                    rounded-xl border px-4 py-4
+                    text-left transition
+                    ${selected
+                      ? item.selected
+                      : 'border-[var(--border-color)] bg-[var(--hover-1)]/40 hover:bg-[var(--hover-1)]'
+                    }
+                  `}
+                >
+                  <Icon
+                    className={`h-8 w-8 shrink-0 ${item.iconColor}`}
+                  />
+
+                  <div className="min-w-0">
+                    <p className="text-base font-semibold text-[var(--text-primary)]">
+                      {item.label}
+                    </p>
+
+                    <p className="text-sm text-[var(--text-primary)]/45">
+                      {item.desc}
+                    </p>
+                  </div>
+
+                  {selected && (
+                    <CheckCircle2 className="absolute right-3 top-3 h-4 w-4 text-[var(--text-primary)]/60" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {suggestion && suggestion.value !== priority && (
+          <button type="button" className="mt-3 text-sm text-[var(--accent)] hover:underline"
+            onClick={() => setPriority(suggestion.value as TicketPriority)}>
+            Применить подсказку · {suggestion.label} приоритет
+          </button>
+        )}
       </div>
     </div>
   );

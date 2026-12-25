@@ -1,6 +1,6 @@
 import api from './transport';
 import type {
-  PaginatedResponse,
+  PaginatedResponse, Contract, CreateContractInput, UpdateContractInput,
 } from '@/entities/types';
 
 // ==== Contracts API ====

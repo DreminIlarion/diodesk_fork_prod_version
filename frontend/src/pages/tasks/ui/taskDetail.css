@@ -144,3 +144,66 @@
   .task-relation-status { grid-column: 2; justify-self: start; }
   .task-relation > svg:last-child { grid-column: 3; grid-row: 1; }
 }
+
+.review-strip,.review-strip strong,.review-strip nav,.review-dialog :is(header,footer),.review-hours {
+  display:flex; align-items:center; gap:10px;
+}
+.review-strip {
+  flex-wrap:wrap; padding:10px 14px; margin-bottom:18px; border-radius:16px;
+  background:var(--bg-card); border:1px solid var(--border-color); font-size:14px;
+}
+.review-sticky { position:sticky; top:6px; z-index:9; box-shadow:0 6px 20px #0001; }
+.review-strip svg,.review-dialog label svg { color:var(--text-secondary); flex-shrink:0; }
+.review-strip nav { gap:2px; color:var(--text-secondary); }
+.review-strip button,.review-dialog button { border-radius:10px; padding:9px 12px; font-size:14px; }
+.review-strip button:hover,.review-dialog button:hover { background:var(--hover-2); }
+.review-sticky { border-inline-start:4px solid var(--accent); }
+.review-strip .review-submit, .review-dialog .review-submit {
+  margin-left:auto; background:var(--accent); color:#fff; border-color:transparent;
+  box-shadow:0 3px 10px var(--accent-glow);
+}
+.review-strip .review-submit:hover, .review-dialog .review-submit:hover { background:var(--accent-dark); }
+.review-body fieldset label:has(:checked) svg { color:var(--text-primary); }
+.review-dialog :disabled { opacity:.55; cursor:default; }
+#task-description,#task-files { scroll-margin-top:90px; }
+.review-dialog {
+  margin:auto; padding:0; width:min(480px,95vw); max-height:94dvh; border-radius:20px;
+  color:var(--text-primary); background:var(--bg-card); border:1px solid var(--border-color);
+}
+.review-dialog::backdrop { background:#09091b99; backdrop-filter:blur(3px); }
+.review-dialog form { display:flex; flex-direction:column; max-height:93dvh; }
+.review-dialog :is(header,footer) { padding:12px 16px; justify-content:space-between; background:var(--hover-1); }
+.review-dialog h2 { font-size:18px; font-weight:700; }
+.review-body { padding:16px; overflow:auto; font-size:14px; overflow-wrap:anywhere; }
+.review-body p,.review-body small { color:var(--text-secondary); }
+.review-body small { display:block; font-size:13px; margin-top:2px; }
+.review-body fieldset { margin-top:16px; min-width:0; }
+.review-body fieldset label {
+  display:flex; align-items:center; gap:12px; padding:12px; margin-top:8px;
+  border:1px solid var(--border-color); border-radius:13px; cursor:pointer;
+}
+.review-body fieldset label:hover { background:var(--hover-1); }
+.review-body fieldset label:has(:checked) { background:var(--hover-2); border-color:var(--text-primary); }
+.review-body input[type=radio] { margin-left:auto; accent-color:var(--text-primary); flex:none; width:17px; height:17px; }
+.review-confirm { padding:0 16px; font-size:14px; }
+.review-hours { margin-bottom:12px; flex-wrap:wrap; }
+.review-hours input { width:90px; background:var(--hover-2); border:1px solid var(--border-color); padding:8px; border-radius:9px; }
+.review-confirm [role=alert] { color:var(--status-error-text,#dc5252); margin-top:8px; }
+@container (max-width:680px) {
+  .review-strip { gap:4px; padding:8px; }
+  .review-strip strong { gap:5px; font-size:13px; }
+  .review-strip nav { order:3; width:100%; }
+  .review-strip button { font-size:13px; padding:8px; }
+  #task-description,#task-files { scroll-margin-top:124px; }
+}
+
+.relation-tools {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.relation-tools input,.relation-tools button {border:1px solid var(--border-color);border-radius:10px;padding:8px 12px;font-size:14px}
+.relation-tools input {flex:1;min-width:0;background:var(--bg-card)}
+.relation-tools button[aria-pressed=true] {background:var(--text-primary);color:var(--bg-card)}
+.task-link-group .task-relation {background:transparent;border:0;border-bottom:1px solid var(--border-color);border-radius:0;padding:10px 4px;margin:0}
+.task-link-group .task-relation:hover {background:var(--hover-2)}
+.task-link-group .task-relation-title strong {font-size:15px;font-weight:550}
+.task-link-group .task-relation-title small {font-size:13px;margin:0}
+.task-link-group .task-relation-title {display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.task-link-group .task-link-label {margin-bottom:8px}

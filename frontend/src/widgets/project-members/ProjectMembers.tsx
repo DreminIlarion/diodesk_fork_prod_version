@@ -96,10 +96,8 @@ export default function ProjectMembers({ project, onUpdate }: ProjectMembersProp
 
     setLoading(true);
     try {
-      const updatedProject = await projectsApi.addMember(project.id, {
-        user_id: selectedUserId,
-        project_role: selectedRole as any,
-      });
+      await projectsApi.addMember(project.id, selectedUserId, [selectedRole]);
+      const updatedProject = await projectsApi.getById(project.id);
 
       onUpdate(updatedProject);
       toast({ variant: 'success', title: 'Участник добавлен', description: 'Пользователь успешно добавлен в проект' });
@@ -280,15 +278,15 @@ export default function ProjectMembers({ project, onUpdate }: ProjectMembersProp
 
       {/* Список участников */}
       <div className="space-y-2">
-        {project.memberships?.length === 0 ? (
+        {!project.memberships?.length ? (
           <div className="text-center py-8 text-white/40">
             <Users className="w-12 h-12 mx-auto mb-3 opacity-50" />
             <p>Нет участников</p>
             <p className="text-sm">Добавьте первого участника в проект</p>
           </div>
         ) : (
-          project.memberships?.map((membership) => {
-            const isOwner = membership.project_role === 'owner';
+          project.memberships.map((membership) => {
+            const roles = membership.project_roles ?? (membership.project_role ? [membership.project_role] : []);
             return (
               <div
                 key={membership.user_id}
@@ -317,10 +315,12 @@ export default function ProjectMembers({ project, onUpdate }: ProjectMembersProp
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium ${getRoleBadgeColor(membership.project_role)}`}>
-                    {getRoleIcon(membership.project_role)}
-                    <span>{ROLE_LABELS[membership.project_role] || membership.project_role}</span>
-                  </div>
+                  {roles.map(role => (
+                    <div key={role} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium ${getRoleBadgeColor(role)}`}>
+                      {getRoleIcon(role)}
+                      <span>{ROLE_LABELS[role] || role}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
             );

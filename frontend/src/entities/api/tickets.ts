@@ -2,18 +2,20 @@ import { collectPages, pagesOf } from '@/shared/lib/pagination';
 import { usersApi } from './users';
 import api from './transport';
 import type {
+  Comment,
   CounterpartyCustomer,
   PaginatedResponse,
   Ticket,
   TicketListItem,
   TicketHistoryItem,
   CreateTicketInput,
-  TicketStatus,
+  TicketStatus, ApiTicketStatus,
   TicketPriority,
 } from '@/entities/types';
 
 // ==== Predict Response ====
 interface PredictResponse {
+  source?: 'model' | 'rules';
   suggested_priority: TicketPriority;
   suggested_tags: { name: string; color: string }[];
   confidence: {
@@ -52,8 +54,8 @@ export const ticketsApi = {
     page: number = 1,
     size: number = 10,
     filters?: {
-      status?: TicketStatus | TicketStatus[];  //  Поддержка массива
-      priority?: TicketPriority;
+      status?: TicketStatus | ApiTicketStatus | (TicketStatus|ApiTicketStatus)[];  //  Поддержка массива
+      priority?: TicketPriority | 'low' | 'medium' | 'high' | 'critical';
       ticket_type?: string;
       tags?: string[];
       query?: string;
@@ -64,7 +66,8 @@ export const ticketsApi = {
       created_after?: string;
       created_before?: string;
       stage_ids?: string[];
-    }
+    },
+    signal?: AbortSignal
   ): Promise<PaginatedResponse<TicketListItem>> => {
     const response = await api.post<PaginatedResponse<TicketListItem>>(
       '/api/v1/tickets/search',
@@ -103,6 +106,7 @@ export const ticketsApi = {
 
       },
       {
+        signal,
         params: {
           page, size,
           created_after: filters?.created_after || undefined,
@@ -221,7 +225,7 @@ export const ticketsApi = {
     return (await collectPages((page, size) => usersApi.getCustomers(counterpartyId, page, size))).items;
   },
   // Назначить исполнителя
-  assignTicket: async (ticketId: string, assigneeId: string): Promise<Ticket> => {
+  assignTicket: async (ticketId: string, assigneeId: string | null): Promise<Ticket> => {
     const response = await api.post<Ticket>(`/api/v1/tickets/${ticketId}/assign`, {
       assignee_id: assigneeId
     });
@@ -229,9 +233,9 @@ export const ticketsApi = {
   },
 
   // Изменить статус тикета
-  updateTicketStatus: async (ticketId: string, status: TicketStatus): Promise<Ticket> => {
+  updateTicketStatus: async (ticketId: string, status: TicketStatus, reason?: string): Promise<Ticket> => {
     const response = await api.patch<Ticket>(`/api/v1/tickets/${ticketId}/status`, {
-      new_status: status
+      new_status: status, reason
     });
     return response.data;
   },
@@ -303,6 +307,10 @@ export const ticketsApi = {
     await api.post(`/api/v1/tickets/comments/${commentId}/reactions`, {
       reaction_type: reactionType
     });
+  },
+
+  deletePermanently: async (id: string, number: string) => {
+    await api.delete(`/api/v1/tickets/${id}/permanent`, { params: { number } });
   },
 
   archiveTicket: (ticketId: string) =>

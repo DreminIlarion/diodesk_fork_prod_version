@@ -2,9 +2,9 @@
 import type { ReactNode } from 'react';
 import {
   Clock, Image as ImageIcon, FileText, Plus, Minus,
-  RefreshCw, UserPlus, UserMinus, Tag, Archive,
-  MessageSquare, Trash2, UserCheck,
-  Building2, FolderOpen, CheckCircle, X
+  RefreshCw, Tag, Archive,
+  UserCheck,
+  CheckCircle, X
 } from 'lucide-react';
 
 interface HistoryEntryProps {
@@ -228,6 +228,7 @@ const ACTION_CONFIG: Record<string, {
   },
   paused: {
     label: 'Приостановил заявку',
+    getChangesText: changes => typeof changes.reason === 'string' ? changes.reason : null,
     icon: <Clock className="w-4.5 h-4.5" />,
     color: 'bg-amber-500/15 text-amber-400',
   },

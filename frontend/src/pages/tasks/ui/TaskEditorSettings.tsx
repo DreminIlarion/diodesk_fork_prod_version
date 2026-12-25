@@ -238,7 +238,8 @@ export function TaskEditorSettings({ model }: { model: ReturnType<typeof useTask
         <div className="grid grid-cols-2 gap-2">
           <div>
             <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5" title="Плановые трудозатраты">План, ч</label>
-            <input type="number" min="0" step="0.5" value={estimatedHours} onChange={(e) => setEstimatedHours(e.target.value)} placeholder="Например 4" className={INP + " min-w-0"} />
+            <input inputMode="decimal" aria-label="План, ч" value={estimatedHours.replace('.', ',')}
+              onChange={e => setEstimatedHours(e.target.value.replace('.', ','))} placeholder="Например 1,5" className={INP + " min-w-0"} />
           </div>
           <div>
             <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Срок</label>

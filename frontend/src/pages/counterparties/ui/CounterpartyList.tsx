@@ -1,3 +1,4 @@
+import { CopyField } from '@/shared/ui/CopyValue';
 import { Phone, Mail, ChevronRight, Loader2, Users, GitBranch, ChevronDown, ChevronUp,
   Calendar } from 'lucide-react';
 import type { useCounterpartiesModel } from '../model/useCounterpartiesModel';
@@ -33,11 +34,6 @@ export function CounterpartyList({ model }: { model: ReturnType<typeof useCounte
           hasSearch && hasMatchedBranch
             ? matchedBranches
             : branches;
-
-        const hiddenBranchesCount =
-          hasSearch && hasMatchedBranch
-            ? branches.length - matchedBranches.length
-            : 0;
 
         const contactPerson =
           (company as any).contact_person ||
@@ -101,12 +97,12 @@ export function CounterpartyList({ model }: { model: ReturnType<typeof useCounte
                         </span>
 
                         <span className="px-3 py-1 rounded-lg text-sm bg-[var(--hover-2)] text-[var(--text-primary)]/70 border border-[var(--border-color)] font-mono">
-                          ИНН <HighlightText text={company.inn} query={search} />
+                          <CopyField value={company.inn}>ИНН <HighlightText text={company.inn} query={search} /></CopyField>
                         </span>
 
                         {company.kpp && (
                           <span className="px-3 py-1 rounded-lg text-sm bg-[var(--hover-2)] text-[var(--text-primary)]/70 border border-[var(--border-color)] font-mono">
-                            КПП {company.kpp}
+                            <CopyField value={company.kpp}>КПП {company.kpp}</CopyField>
                           </span>
                         )}
                       </div>
@@ -115,14 +111,14 @@ export function CounterpartyList({ model }: { model: ReturnType<typeof useCounte
                         {company.phone && (
                           <span className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                             <Phone className="w-4 h-4" />
-                            <HighlightText text={company.phone} query={search} />
+                            <CopyField value={company.phone}><HighlightText text={company.phone} query={search} /></CopyField>
                           </span>
                         )}
 
                         {company.email && (
                           <span className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                             <Mail className="w-4 h-4" />
-                            <HighlightText text={company.email} query={search} />
+                            <CopyField value={company.email}><HighlightText text={company.email} query={search} /></CopyField>
                           </span>
                         )}
 
@@ -208,9 +204,8 @@ export function CounterpartyList({ model }: { model: ReturnType<typeof useCounte
                     const branchIsMatched = hasSearch ? branchMatchesSearch(branch) : false;
 
                     return (
-                      <button
-                        key={branch.id}
-                        type="button"
+                      <div key={branch.id} role="link" tabIndex={0}
+                        onKeyDown={e=>{if(e.target===e.currentTarget && e.key==='Enter')navigate('/counterparties/'+branch.id)}}
                         onClick={() => navigate(`/counterparties/${branch.id}`)}
                         className={`
                           w-full flex items-start gap-3 p-4 rounded-xl border text-left transition-all
@@ -245,16 +240,16 @@ export function CounterpartyList({ model }: { model: ReturnType<typeof useCounte
 
                           <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-[var(--text-primary)]/40">
                             <span className="font-mono">
-                              ИНН <HighlightText text={branch.inn} query={search} />
+                              <CopyField value={branch.inn}>ИНН <HighlightText text={branch.inn} query={search} /></CopyField>
                             </span>
-                            {branch.kpp && <span className="font-mono">КПП {branch.kpp}</span>}
-                            {branch.phone && <span><HighlightText text={branch.phone} query={search} /></span>}
-                            {branch.email && <span><HighlightText text={branch.email} query={search} /></span>}
+                            {branch.kpp && <span className="font-mono"><CopyField value={branch.kpp}>КПП {branch.kpp}</CopyField></span>}
+                            {branch.phone && <span><CopyField value={branch.phone}><HighlightText text={branch.phone} query={search} /></CopyField></span>}
+                            {branch.email && <span><CopyField value={branch.email}><HighlightText text={branch.email} query={search} /></CopyField></span>}
                           </div>
                         </div>
 
                         <ChevronRight className="w-4 h-4 text-[var(--text-primary)]/20 flex-shrink-0 mt-1" />
-                      </button>
+                      </div>
                     );
                   })}
                 </div>

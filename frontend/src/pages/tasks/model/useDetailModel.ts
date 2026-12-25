@@ -1,3 +1,4 @@
+import { taskStaff, canReviewTask } from '@/entities/session/model/taskAccess';
 import { useState, useCallback, useEffect, useRef } from 'react';
 import React from 'react';
 import { tasksApi, projectsApi } from '@/entities/api/client';
@@ -59,7 +60,7 @@ export function useDetailModel({
 
   const cm = CM[t.status];
 
-  const users = Array.from(umap.values());
+  const users = Array.from(umap.values()).filter(taskStaff);
 
   const uOpts: DDOpt[] = users.map((u) => ({
     value: u.id,
@@ -70,38 +71,22 @@ export function useDetailModel({
     sublabel: u.email,
   }));
 
-  const rvOpts: DDOpt[] = users
-    .filter((u) => u.id !== t.assignee_id)
+  const rvOpts: DDOpt[] = users.filter(canReviewTask)
+    .filter((u) => u.id !== t.assignee_id && u.id !== user?.id)
     .map((u) => ({
       value: u.id,
       label: u.full_name || u.username || u.email,
       sublabel: u.email,
     }));
 
-  const isStaff =
-    user?.roles?.some((r) =>
-      [
-        'admin',
-        'support_manager',
-        'support_agent',
-        'executor',
-      ].includes(r),
-    ) ?? false;
-
-  const statusAsString = String(t.status);
-
   const revealExpandedSection = useCallback((ref: React.RefObject<HTMLElement | null>) => {
     requestAnimationFrame(() => ref.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   }, []);
 
-  const canReview =
-    (statusAsString === 'to_review' ||
-      statusAsString === 'review') &&
-    isStaff;
-
-
-
-  const canRR = t.status === 'in_progress';
+  const canReview = t.status === 'to_review' && !!user?.id && user.id === t.reviewer_id;
+  const canRR = ['in_progress', 'to_fix', 'to_test'].includes(t.status) &&
+    (user?.id === t.assignee_id || user?.id === ('created_by' in t ? t.created_by : null) ||
+      user?.roles?.some(r => ['admin', 'support_manager', 'support_agent'].includes(r)));
 
   const canAssign =
     ASSIGN_OK.has(t.status) &&
@@ -109,7 +94,9 @@ export function useDetailModel({
 
   const canEdit = EDIT_OK.has(t.status);
 
-  const allowed = TRANSITIONS[t.status];
+  const allowed = TRANSITIONS[t.status].filter(next =>
+    next !== 'to_review' && !(t.status === 'to_review' && ['done', 'to_fix', 'to_test'].includes(next))
+  );
 
   const ticketNo = t.ticket_number?.trim();
   const ticketPath = ticketNo ? `/tickets/${encodeURIComponent(ticketNo)}` : null;

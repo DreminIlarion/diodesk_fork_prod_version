@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef } from 'react';
+import { ContactLink } from '@/shared/ui/CopyValue';
+import { useState, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Loader2, X, CheckCircle2, RotateCcw, User, Mail } from 'lucide-react';
+import { ArrowUp, Loader2, X, CheckCircle2, RotateCcw, User, Mail } from 'lucide-react';
 import { useTasksModel } from './model/useTasksModel';
 import { TasksToolbar } from './ui/TasksToolbar';
 import { TaskBoardFilters } from './ui/TaskBoardFilters';
@@ -26,6 +27,15 @@ export default function TasksPage() {
 
 function TasksBoard() {
   const model = useTasksModel();
+  const [scrolled, setScrolled] = useState(false);
+  useLayoutEffect(() => {
+    const update = () => setScrolled(window.scrollY > 320 ||
+      Array.from(page.current?.querySelectorAll('[data-scroll-area]') ?? []).some(el => el.scrollTop > 320) ||
+      (page.current?.getBoundingClientRect().top ?? 0) < -320);
+    document.addEventListener('scroll', update, true);
+    update();
+    return () => document.removeEventListener('scroll', update, true);
+  }, [model.viewMode]);
   const page = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const header = document.querySelector<HTMLElement>('.app-content-shift > header');
@@ -48,6 +58,11 @@ function TasksBoard() {
 
   return (
     <div ref={page} data-view={viewMode} className="desk-section desk-board flex flex-col" onDragEnd={onDE}>
+      {scrolled && <button aria-label="Наверх" title="Наверх" className="fixed bottom-12 right-6 z-40 grid size-11 place-items-center rounded-full border border-[var(--border-color)] bg-[var(--bg-card)] shadow-lg hover:text-[var(--accent)]"
+        onClick={() => {
+          page.current?.querySelectorAll('[data-scroll-area]').forEach(el => el.scrollTo({top:0, behavior:'smooth'}));
+          page.current?.scrollIntoView({block:'start', behavior:'smooth'});
+        }}><ArrowUp size={21}/></button>}
       <TasksToolbar model={model} />
 
       <TaskBoardFilters model={model} />
@@ -214,12 +229,12 @@ function TasksBoard() {
               {profileUser.email && (
                 <div className="flex items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--hover-1)]/40 px-3 py-2.5">
                   <Mail className="h-4 w-4 shrink-0 text-[var(--text-primary)]/40" />
-                  <a
+                  <ContactLink
                     href={`mailto:${profileUser.email}`}
                     className="truncate text-sm text-[var(--accent)] hover:underline"
                   >
                     {profileUser.email}
-                  </a>
+                  </ContactLink>
                 </div>
               )}
             </div>

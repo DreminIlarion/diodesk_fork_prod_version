@@ -1,6 +1,7 @@
+import { directories } from '@/entities/api/directories';
 import { collectPages } from '@/shared/lib/pagination';
 import { useEffect, useRef, useState } from 'react';
-import { counterpartiesApi, projectsApi, ticketsApi, contractsApi, usersApi } from '@/entities/api/client';
+import { projectsApi, ticketsApi, contractsApi, usersApi } from '@/entities/api/client';
 import type { Counterparty, Project, ProjectStageResponse } from '@/entities/types';
 import type { useTicketForm } from './useTicketForm';
 import { DIO_COMPANY_ID, AI_TIMEOUT_MS } from './config';
@@ -45,7 +46,7 @@ export function useTicketOptions({
   setAiLoading,
   setAiSuggestion,
   setAiSuggestedTags,
-  setPriority,
+
   setCustomerCounterparty,
   setLoadingCounterparties,
   setCounterparties,
@@ -80,14 +81,14 @@ export function useTicketOptions({
       setBindingError('');
       try {
         const project = projectId
-          ? ((await projectsApi.getById(projectId)) as Project & { stages?: ProjectStageResponse[] })
+          ? ((await directories.project(projectId)) as Project & { stages?: ProjectStageResponse[] })
           : null;
         if (stale) return;
         const cpId = project ? project.counterparty_id : companyId;
         if (project && preselectedCounterpartyId && cpId !== preselectedCounterpartyId) throw Error();
         const stage = project?.stages?.find((item) => item.id === stageId);
         if (preselectedStageId && !stage) throw Error();
-        const company = !cpId || cpId === DIO_COMPANY_ID ? null : await counterpartiesApi.getById(cpId);
+        const company = !cpId || cpId === DIO_COMPANY_ID ? null : await directories.company(cpId);
         if (stale) return;
         setTicketViewType(company ? 'counterparty' : 'company');
         setSelectionType(project ? 'project' : 'counterparty');
@@ -148,7 +149,7 @@ export function useTicketOptions({
 
       try {
         const project = (
-          'stages' in selectedProject ? selectedProject : await projectsApi.getById(selectedProject.id)
+          'stages' in selectedProject ? selectedProject : await directories.project(selectedProject.id)
         ) as Project & { stages?: ProjectStageResponse[] };
 
         if (cancelled) return;
@@ -291,14 +292,6 @@ export function useTicketOptions({
 
         setAiSuggestedTags(result.suggested_tags || []);
 
-        if (result.suggested_priority) {
-          setPriority(result.suggested_priority);
-        }
-
-        /*
-         * Не затираем пользовательские теги ответом AI.
-         * Просто сохраняем AI suggestions отдельно.
-         */
         setAiLoading(false);
         setAiTimedOut(false);
       })
@@ -327,7 +320,7 @@ export function useTicketOptions({
     if (!user?.counterparty_id) return;
 
     try {
-      const cp = await counterpartiesApi.getById(user.counterparty_id);
+      const cp = await directories.company(user.counterparty_id);
 
       setCustomerCounterparty(cp);
     } catch {
@@ -339,23 +332,7 @@ export function useTicketOptions({
     setLoadingCounterparties(true);
 
     try {
-      const itemsById = new Map<string, Counterparty>();
-      let currentPage = 1;
-      let totalPages = 1;
-
-      while (currentPage <= totalPages) {
-        const response = await counterpartiesApi.getAll(currentPage, 100);
-
-        totalPages = response.total_pages || 1;
-
-        (response.items ?? []).forEach((cp) => {
-          itemsById.set(cp.id, cp);
-        });
-
-        currentPage += 1;
-      }
-
-      const items = Array.from(itemsById.values());
+      const { items } = await directories.companies();
       setCounterparties(items);
     } catch (error) {
       console.error('Не удалось загрузить контрагентов:', error);
@@ -383,7 +360,7 @@ export function useTicketOptions({
     setLoadingProjects(true);
 
     try {
-      const response = await collectPages((page, size) => projectsApi.getAll(page, size));
+      const response = await directories.projects();
 
       setProjects(response.items);
 

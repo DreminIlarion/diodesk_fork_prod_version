@@ -1,3 +1,5 @@
+import { useQuery } from '@tanstack/react-query';
+import { collectPages } from '@/shared/lib/pagination';
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, User, Briefcase } from 'lucide-react';
@@ -8,14 +10,7 @@ import { normalizeCounterpartyType } from '../lib/helpers';
 export function useCounterpartiesModel() {
   const navigate = useNavigate();
 
-  const [counterparties, setCounterparties] = useState<Counterparty[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [initialLoad, setInitialLoad] = useState(true);
-
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalItems, setTotalItems] = useState(0);
-
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
@@ -24,9 +19,9 @@ const [quickFilter, setQuickFilter] = useState<'all' | 'head' | 'branches' | 'ac
 
   const [scanProgress, setScanProgress] = useState<{ loaded: number; total: number } | null>(null);
 
-  const requestIdRef = useRef(0);
+  const opened = useRef(false);
 
-  const isSearchMode = !!debouncedSearch.trim() || !!typeFilter;
+  const isSearchMode = !!debouncedSearch.trim() || !!typeFilter || quickFilter !== 'all';
 
   /* ── Debounce ─ */
 
@@ -39,66 +34,29 @@ const [quickFilter, setQuickFilter] = useState<'all' | 'head' | 'branches' | 'ac
     setPage(1);
   }, [debouncedSearch, typeFilter]);
 
-  /* ── Load data  */
-
-  const loadCounterparties = useCallback(async () => {
-    const requestId = ++requestIdRef.current;
-    setLoading(true);
-
-    try {
-      // Обычный режим — обычная пагинация
-      if (!isSearchMode) {
-        setScanProgress(null);
-
-        const response = await counterpartiesApi.getAll(page, 10);
-        if (requestId !== requestIdRef.current) return;
-
-        setCounterparties(response.items);
-        setTotalPages(response.total_pages);
-        setTotalItems(response.total_items);
-        return;
-      }
-
-      // Режим поиска/фильтра — динамически грузим всю базу
-      setCounterparties([]);
-      setTotalPages(1);
-      setScanProgress({ loaded: 0, total: 0 });
-
-      let currentPage = 1;
-      let lastTotalPages = 1;
-      const itemsMap = new Map<string, Counterparty>();
-
-      while (true) {
-        const response = await counterpartiesApi.getAll(currentPage, 100);
-        if (requestId !== requestIdRef.current) return;
-
-        lastTotalPages = response.total_pages;
-        setTotalItems(response.total_items);
-
-        response.items.forEach(item => {
-          itemsMap.set(item.id, item);
-        });
-
-        setCounterparties(Array.from(itemsMap.values()));
-        setScanProgress({ loaded: currentPage, total: lastTotalPages });
-
-        if (currentPage >= lastTotalPages) break;
-        currentPage += 1;
-      }
-    } catch (error) {
-      console.error('Failed to load counterparties:', error);
-    } finally {
-      if (requestId === requestIdRef.current) {
-        setLoading(false);
-        setInitialLoad(false);
-        setScanProgress(null);
-      }
-    }
-  }, [page, isSearchMode]);
-
+  const result = useQuery({
+    queryKey: ['counterparties', 'list', isSearchMode ? 'all' : page],
+    queryFn: async ({ signal }) => {
+      if (!isSearchMode) return counterpartiesApi.getAll(page, 10, undefined, signal);
+      const all = await collectPages(async (n, size) => {
+        const batch = await counterpartiesApi.getAll(n, size, undefined, signal);
+        if (!signal.aborted) setScanProgress({ loaded: n, total: batch.total_pages });
+        return batch;
+      });
+      return { ...all, total_pages: 1 };
+    },
+  });
+  const counterparties = result.data?.items ?? [];
+  const totalItems = result.data?.total_items ?? 0;
+  const totalPages = result.data?.total_pages ?? 1;
+  const loading = result.isPending;
+  const initialLoad = loading && !opened.current;
   useEffect(() => {
-    loadCounterparties();
-  }, [loadCounterparties]);
+    if (!loading) {
+      opened.current = true;
+      setScanProgress(null);
+    }
+  }, [loading]);
 
   /* ── Grouping ─ */
 
@@ -293,7 +251,7 @@ const getTypeIcon = (type: string, size: 'sm' | 'md' = 'md') => {
     });
 
   return {
-    initialLoad, totalItems, navigate, isSearchMode, counterparties, headCompanies,
+    failed: result.isError, retry: result.refetch, initialLoad, totalItems, navigate, isSearchMode, counterparties, headCompanies,
     visibleBranchesCount, visibleActiveCount, quickFilter, handleQuickFilter, search,
     setSearch, debouncedSearch, typeFilter, setTypeFilter, hasFilters, setQuickFilter,
     resetFilters, filteredCompanies, loading, scanProgress, branchesByParent, hasSearch,

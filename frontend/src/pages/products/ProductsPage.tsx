@@ -1,14 +1,17 @@
+import { useMutationState, useQuery } from '@tanstack/react-query';
+import { Pagination } from '@/shared/ui/Pagination';
 import { FilterTag } from '@/shared/ui/FilterTag';
 import { FilterDropdown, type DropdownOption as FilterOption } from '@/shared/ui/FilterDropdown';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
-import { useCallback, useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  LayoutGrid, List, Plus, RefreshCcw, Search, Package,
-  ChevronLeft, ChevronRight, X,
+  LayoutGrid, List, Loader2, Plus, RefreshCcw, Search, Package,
+  X,
   Filter,
 } from 'lucide-react';
+import { useAuthStore } from '@/entities/session/model/authStore';
 import { productsApi } from '@/entities/api/client';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ActionButton } from '@/shared/ui/ActionButton';
 
 import { ProductCard, type Product } from '@/entities/product/ProductCard';
@@ -59,43 +62,44 @@ function ActiveFilters({
 // ─── Main ─────────
 
 export default function ProductsPage() {
+  const [params] = useSearchParams();
+  return <ProductCatalog key={params.get('q') ?? ''}/>;
+}
+
+function ProductCatalog() {
   const navigate = useNavigate();
 
-  const [products, setProducts] = useState<Product[]>([]);
   const [view, setView] = useState(() => localStorage.getItem('desk.products.view') === 'list' ? 'list' : 'grid');
-  const [count, setCount] = useState<number>();
-  const request = useRef(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [url] = useSearchParams();
+  const [searchQuery, setSearchQuery] = useState(url.get('q') ?? '');
+  const [debouncedSearch, setDebouncedSearch] = useState(searchQuery);
   const [filterCategory, setFilterCategory] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
-  const loadProducts = useCallback(async () => {
-    const id = ++request.current;
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await productsApi.getProducts({
-        page, size: 30,
-        category: filterCategory || undefined,
-        status: filterStatus || undefined,
-        query: debouncedSearch || undefined,
-      });
-      if (id !== request.current) return;
-      setProducts(res.items);
-      setTotalPages(res.total_pages);
-      setCount(res.total_items);
-    } catch {
-      if (id === request.current) setError('Не удалось загрузить продукты');
-    } finally {
-      if (id === request.current) setLoading(false);
-    }
-  }, [page, filterCategory, filterStatus, debouncedSearch]);
+  const params = {
+    page, size: 30, category: filterCategory || undefined,
+    status: filterStatus || undefined, query: debouncedSearch || undefined,
+  };
+  const catalog = useQuery<{ items: Product[]; total_items: number; total_pages: number }>({
+    queryKey: ['products', 'list', params],
+    queryFn: ({ signal }) => productsApi.getProducts(params, signal),
+  });
+  const products = catalog.data?.items ?? [];
+  const totalPages = catalog.data?.total_pages ?? 1;
+  const count = catalog.data?.total_items;
+  const loading = catalog.isPending;
+  const error = catalog.isError ? 'Не удалось загрузить продукты' : null;
+  const loadProducts = () => void catalog.refetch();
+  const [pending] = useMutationState({
+    filters: { mutationKey: ['products', 'create'], status: 'pending' },
+    select: mutation => mutation.state.variables as Parameters<typeof productsApi.createProduct>[0],
+  });
+  const account = useAuthStore(state => state.user?.id || state.user?.user_id);
+  const { data: draft } = useQuery<unknown, Error, boolean>({
+    queryKey: ['products', 'failed-draft', account], enabled: false, queryFn: () => null, select: Boolean,
+  });
 
   useEffect(() => {
     if (debouncedSearch === searchQuery.trim()) return;
@@ -106,7 +110,7 @@ export default function ProductsPage() {
     return () => clearTimeout(timer);
   }, [searchQuery, debouncedSearch]);
 
-  useEffect(() => { loadProducts(); }, [loadProducts]);
+
 
   const categoryOptions: FilterOption[] = CATEGORIES.map(c => ({
     value: c.value,
@@ -123,8 +127,8 @@ export default function ProductsPage() {
   return (
     <div className="desk-section product-catalog">
       <SectionHeader title="Продукты" count={error ? undefined : count} subtitle="Справочник ПО и оборудования">
-        <button type="button" onClick={loadProducts} title="Обновить" aria-label="Обновить"><RefreshCcw size={18} className={loading ? "animate-spin" : ""}/></button>
-        <ActionButton onClick={() => navigate('/products/new')}><Plus size={18}/>Добавить продукт</ActionButton>
+        <button type="button" onClick={loadProducts} title="Обновить" aria-label="Обновить"><RefreshCcw size={18} className={catalog.isFetching ? "animate-spin" : ""}/></button>
+        <ActionButton disabled={!!pending} onClick={() => navigate('/products/new')}><Plus size={18}/>Добавить продукт</ActionButton>
       </SectionHeader>
 
       {/* ── Поиск + фильтры ── */}
@@ -207,6 +211,16 @@ export default function ProductsPage() {
         }}
       />
 
+      {pending && <div role="status" className="space-y-2">
+        <span className="flex items-center gap-2"><Loader2 className="animate-spin" size={16}/>Добавляем продукт…</span>
+        <div className="catalog-items" data-view={view}><ProductCard product={pending}/></div>
+      </div>}
+      {draft && !pending && <div role="alert" className="flex items-center gap-3">
+        Продукт не сохранён.
+        <button data-control onClick={() => navigate('/products/new', { state: { restoreProduct: true } })}>
+          Вернуться к заполненной форме
+        </button>
+      </div>}
       {loading ? (
         <div className="catalog-items" data-view={view} role="status" aria-label="Загрузка продуктов">
           {Array.from({ length: 6 }, (_, index) => <div key={index} className="catalog-item catalog-loading" />)}
@@ -215,7 +229,7 @@ export default function ProductsPage() {
         <div role="alert" className="catalog-empty">{error}
           <button data-control onClick={loadProducts}>Повторить</button>
         </div>
-      ) : products.length === 0 ? (
+      ) : !products.length && pending ? null : products.length === 0 ? (
         <div role="status" className="catalog-empty">
           <Package size={32}/>
           {debouncedSearch || filterCategory || filterStatus ? (
@@ -239,56 +253,13 @@ export default function ProductsPage() {
         </div>
       )}
 
-      {/* ── Пагинация ── */}
-      {!loading && !error && totalPages > 1 && (
-        <div className="section-pagination flex items-center justify-center gap-2 pt-4 border-t border-[var(--border-color)]">
-          <button
-            onClick={() => setPage(p => Math.max(1, p - 1))}
-            disabled={page <= 1}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl glass-card border border-[var(--border-color)]
-                       hover:bg-[var(--hover-2)] disabled:opacity-40 disabled:cursor-not-allowed
-                       text-[var(--text-primary)] text-base transition-colors"
-          >
-            <ChevronLeft size={16} /> Назад
-          </button>
-
-          <div className="flex items-center gap-1.5">
-            {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-              const pageNum = Math.max(1, Math.min(page - 2, totalPages - 4)) + i;
-              if (pageNum > totalPages) return null;
-
-              return (
-                <button
-                  key={pageNum}
-                  onClick={() => setPage(pageNum)}
-                  className={`w-10 h-10 rounded-xl text-base font-medium transition-colors ${
-                    pageNum === page
-                      ? 'bg-[var(--accent)] text-white'
-                      : 'glass-card text-[var(--text-primary)]/60 border border-[var(--border-color)] hover:bg-[var(--hover-2)]'
-                  }`}
-                >
-                  {pageNum}
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-            disabled={page >= totalPages}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl glass-card border border-[var(--border-color)]
-                       hover:bg-[var(--hover-2)] disabled:opacity-40 disabled:cursor-not-allowed
-                       text-[var(--text-primary)] text-base transition-colors"
-          >
-            Вперёд <ChevronRight size={16} />
-          </button>
-        </div>
-      )}
+      {!loading && !error && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}
 
       {/* ── Модалка продукта ── */}
       {selectedProduct && (
         <ProductModal
           product={selectedProduct}
+          onUpdated={setSelectedProduct}
           onClose={() => setSelectedProduct(null)}
         />
       )}

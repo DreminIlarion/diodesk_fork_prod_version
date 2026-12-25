@@ -1,3 +1,4 @@
+import { displayText } from '@/shared/lib/displayText';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
@@ -141,7 +142,7 @@ export function CreateFeedbackModal({
 
             <textarea
               value={comment}
-              onChange={(event) => setComment(event.target.value)}
+              onChange={(event) => setComment(displayText(event.target.value))}
               rows={3}
               placeholder="Что понравилось или что можно улучшить?"
               className={`${INPUT_CLS} resize-none`}

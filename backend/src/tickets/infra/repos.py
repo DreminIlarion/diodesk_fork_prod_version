@@ -1,16 +1,22 @@
 from typing import ClassVar, override
 
 from collections import defaultdict
+from datetime import UTC, datetime
 from uuid import UUID
 
 from ddf.application.dsl import Condition
 from ddf.application.dtos import OffsetPagination, QueryDTO, Sort
 from ddf.application.dtos.pagination import OffsetMeta
 from ddf.infra.database.sqlalchemy import SqlAlchemyRepository as DdfSqlAlchemyRepository
-from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy import ColumnElement, and_, delete, func, or_, select
 from sqlalchemy.orm import selectinload
 
-from src.comments.domain.vo import CommentVisibility
+from src.activity_logs.infra.models import ActivityLogOrm
+from src.comments.domain.vo import AggregateType, CommentVisibility
+from src.feedbacks.infra.models import FeedbackOrm
+from src.media.infra.models import AttachmentOrm
+from src.shared.domain.exceptions import InvalidStateError, NotFoundError
+from src.tasks.infra.models import TaskOrm, TaskSequence
 from src.comments.infra.models import CommentOrm, ReactionOrm
 from src.shared.infra.repos import SqlAlchemyRepository as LocalSqlAlchemyRepository
 from src.shared.schemas import Page, Pagination
@@ -89,6 +95,47 @@ class SqlTicketRepository(DdfSqlAlchemyRepository[Ticket, TicketOrm]):
             size=page.meta.size,
         )
 
+    async def delete_permanently(self, ticket_id: UUID, number: str, actor_id: UUID) -> None:
+        row = (await self._session.execute(
+            select(TicketOrm.number, TicketOrm.project_id, TicketOrm.counterparty_id)
+            .where(TicketOrm.id == ticket_id).with_for_update()
+        )).one_or_none()
+        if row is None:
+            raise NotFoundError("Заявка не найдена")
+        if row.number != number:
+            raise InvalidStateError("Номер заявки не совпадает", error_code="TICKET_NUMBER_MISMATCH")
+
+        comments = select(CommentOrm.id).where(or_(
+            CommentOrm.ticket_id == ticket_id,
+            and_(CommentOrm.aggregate_type == AggregateType.TICKET, CommentOrm.aggregate_id == ticket_id),
+        ))
+        files = select(AttachmentOrm.id).where(or_(
+            and_(AttachmentOrm.owner_type == "ticket", AttachmentOrm.owner_id == ticket_id),
+            and_(AttachmentOrm.owner_type == "comment", AttachmentOrm.owner_id.in_(comments)),
+        ), AttachmentOrm.deleted_at.is_(None))
+        references = {
+            "tasks": select(TaskOrm.id).where(TaskOrm.ticket_id == ticket_id),
+            "feedback": select(FeedbackOrm.id).where(FeedbackOrm.ticket_id == ticket_id),
+            "attachments": files,
+        }
+        flags = (await self._session.execute(select(
+            *(query.exists().label(key) for key, query in references.items())
+        ))).one()
+        blocked = [key for key, present in zip(references, flags) if present]
+        if blocked:
+            raise InvalidStateError("У заявки есть связанные записи", error_code="TICKET_HAS_LINKS",
+                                    details={"links": blocked})
+
+        await self._session.execute(delete(ReactionOrm).where(ReactionOrm.comment_id.in_(comments)))
+        await self._session.execute(delete(CommentOrm).where(CommentOrm.id.in_(comments)))
+        await self._session.execute(delete(TaskSequence).where(TaskSequence.ticket_id == ticket_id))
+        await self._session.execute(delete(TicketOrm).where(TicketOrm.id == ticket_id))
+        self._session.add(ActivityLogOrm(
+            aggregate_type="ticket", aggregate_id=ticket_id, actor_id=actor_id,
+            action="ticket.permanently_deleted", occurred_on=datetime.now(UTC), changes={},
+            meta={"number": row.number, "scope": str(row.project_id or row.counterparty_id or "internal")},
+        ))
+
     async def get_total(
         self, project_id: UUID | None = None, counterparty_id: UUID | None = None
     ) -> int:
@@ -111,8 +158,15 @@ class SqlTicketRepository(DdfSqlAlchemyRepository[Ticket, TicketOrm]):
                 self.model.counterparty_id.is_(None),
             ))
 
-        stmt = select(func.count()).select_from(self.model).where(and_(*conditions))
-        return await self._session.scalar(stmt) or 0
+        # A removed ticket still occupies its sequence slot. Count both sets in one snapshot.
+        scope = str(project_id or counterparty_id or "internal")
+        await self._session.execute(select(func.pg_advisory_xact_lock(func.hashtext(scope))))
+        active = select(func.count()).select_from(self.model).where(and_(*conditions))
+        removed = select(func.count()).select_from(ActivityLogOrm).where(
+            ActivityLogOrm.action == "ticket.permanently_deleted",
+            ActivityLogOrm.meta.contains({"scope": scope}),
+        )
+        return await self._session.scalar(select(active.scalar_subquery() + removed.scalar_subquery())) or 0
 
     async def get_by_reporter(self, reporter_id: UUID, pagination: Pagination) -> Page[Ticket]:
         return await self.paginate(

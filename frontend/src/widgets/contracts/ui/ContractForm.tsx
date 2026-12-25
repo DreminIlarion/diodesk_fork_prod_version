@@ -1,430 +1,62 @@
 import { DateField } from '@/shared/ui/DateField';
 import { ActionButton } from '@/shared/ui/ActionButton';
-import { AlertTriangle, CheckCircle2, Edit, Loader2, Plus, Trash2, X } from 'lucide-react';
+import { Plus, Trash2, Copy } from 'lucide-react';
 import type { useContractsTabModel } from '../model/useContractsTabModel';
 import { ContractSelect } from './ContractSelect';
-import { CONTRACT_TYPES, CONTRACT_STATUSES, CONTRACT_PERIODS, CONTRACT_RATES_TYPES,
-  CONTRACT_RATE_VALIDATION_ERROR, CONTRACT_RATES_MEASUREMENT } from '../model/config';
-import { parseContractRate, isInvalidContractRate } from '../lib/helpers';
+import { CONTRACT_TYPES, CONTRACT_STATUSES, CONTRACT_PERIODS, CONTRACT_RATES_TYPES, CONTRACT_RATES_MEASUREMENT } from '../model/config';
+import { isInvalidContractRate } from '../lib/helpers';
 
-export function ContractForm({ model }: { model: ReturnType<typeof useContractsTabModel> }) {
-  const {
-    formRef, editingId, resetForm, saving, handleSave, formError, form, setForm,
-    fieldCls, setRates, addRate, rates, removeRate, setRate, setFormError,
-    rateValidationAttempted
-  } = model;
-
-  return (
-    <div
-      ref={formRef}
-      className="scroll-mt-6 border-b border-[var(--border-color)] bg-[var(--hover-1)]"
-    >
-      <div className="flex items-start justify-between gap-4 border-b border-[var(--border-color)] px-4 py-4 sm:px-6">
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-[var(--accent)]/10 text-[var(--accent)]">
-            {editingId ? <Edit size={17} /> : <Plus size={18} />}
-          </div>
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
-              {editingId ? 'Редактирование' : 'Новый договор'}
-            </p>
-            <h3 className="mt-1 text-lg font-bold text-[var(--text-primary)]">
-              {editingId ? 'Изменить условия договора' : 'Добавить договор'}
-            </h3>
-            <p className="mt-1 text-sm text-[var(--text-primary)]/45">
-              Заполните основные данные и при необходимости добавьте ставки.
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={resetForm}
-          disabled={saving}
-          aria-label="Закрыть форму"
-          className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-[var(--text-primary)]/45 transition-colors hover:bg-[var(--hover-2)] hover:text-[var(--text-primary)] disabled:opacity-50"
-        >
-          <X size={18} />
-        </button>
-      </div>
-
-      <form
-        noValidate
-        onSubmit={event => {
-          event.preventDefault();
-          void handleSave();
-        }}
-      >
-        <div className="space-y-4 p-4 sm:p-6">
-          {formError && (
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 rounded-xl border border-[var(--accent)]/25 bg-[var(--accent)]/10 px-4 py-3 text-sm text-[var(--accent)]"
-            >
-              <AlertTriangle size={16} className="mt-0.5 flex-shrink-0" />
-              <span>{formError}</span>
-            </div>
-          )}
-
-          {/* Основные данные */}
-          <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 sm:p-5">
-            <div className="mb-4 flex items-start gap-3">
-              <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--hover-2)] text-xs font-bold text-[var(--text-primary)]/50">
-                1
-              </span>
-              <div>
-                <h4 className="font-semibold text-[var(--text-primary)]">
-                  Основные данные
-                </h4>
-                <p className="mt-0.5 text-sm text-[var(--text-primary)]/40">
-                  Наименование, вид договора и сроки действия
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <label className="block min-w-0 md:col-span-2">
-                <span className="text-sm text-[var(--text-primary)]/55">
-                  Наименование
-                  <span className="ml-1 text-[var(--accent)]">*</span>
-                </span>
-                <input
-                  value={form.name}
-                  onChange={event =>
-                    setForm(current => ({
-                      ...current,
-                      name: event.target.value,
-                    }))
-                  }
-                  placeholder="Например: Договор на 1С:ИТС №123"
-                  className={fieldCls}
-                />
-              </label>
-
-              <ContractSelect
-                label="Вид договора"
-                required
-                value={form.type}
-                onChange={type => {
-                  setForm(current => ({ ...current, type }));
-                  setRates(current =>
-                    current.map(r => ({
-                      ...r,
-                      hours_its: type === 'ИТС' ? r.hours_its : null,
-                      hours_subscription:
-                        type === 'Сопровождение' ? r.hours_subscription : null,
-                    })),
-                  );
-                }}
-                options={CONTRACT_TYPES}
-                placeholder="Выберите вид договора"
-              />
-
-              <ContractSelect
-                label="Статус"
-                required
-                value={form.status}
-                onChange={status => setForm(current => ({ ...current, status }))}
-                options={CONTRACT_STATUSES}
-                placeholder="Выберите статус"
-              />
-
-              <label className="block min-w-0">
-                <span className="text-sm text-[var(--text-primary)]/55">
-                  Дата начала
-                  <span className="ml-1 text-[var(--accent)]">*</span>
-                </span>
-                <DateField label="Начало договора" value={form.date_start}
-                  onChange={date => setForm(current => ({
-                      ...current,
-                      date_start: date,
-                    }))} />
-              </label>
-
-              <label className="block min-w-0">
-                <span className="text-sm text-[var(--text-primary)]/55">
-                  Дата окончания
-                </span>
-                <DateField label="Окончание договора" value={form.date_end}
-                  onChange={date => setForm(current => ({
-                      ...current,
-                      date_end: date,
-                    }))} />
-              </label>
-
-              <ContractSelect
-                label="Период оплаты"
-                value={form.period}
-                onChange={period => setForm(current => ({ ...current, period }))}
-                options={CONTRACT_PERIODS}
-                placeholder="Выберите период оплаты"
-              />
-
-              <label className="block min-w-0">
-                <span className="text-sm text-[var(--text-primary)]/55">
-                  Сумма договора
-                </span>
-                <div className="relative">
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={form.sum}
-                    onChange={event =>
-                      setForm(current => ({
-                        ...current,
-                        sum: event.target.value,
-                      }))
-                    }
-                    placeholder="120000"
-                    className={`${fieldCls} pr-12`}
-                  />
-                  <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-sm text-[var(--text-primary)]/35">
-                    ₽
-                  </span>
-                </div>
-              </label>
-            </div>
-          </section>
-
-          {/* Ставки */}
-          <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 sm:p-5">
-            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-3">
-                <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--hover-2)] text-xs font-bold text-[var(--text-primary)]/50">
-                  2
-                </span>
-                <div>
-                  <h4 className="font-semibold text-[var(--text-primary)]">
-                    Ставки
-                  </h4>
-                  <p className="mt-0.5 text-sm text-[var(--text-primary)]/40">
-                    Ставки необязательны — договор можно сохранить без них.
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={addRate}
-                className="inline-flex min-h-9 items-center justify-center gap-2 self-start rounded-lg border border-[var(--accent)]/20 bg-[var(--accent)]/10 px-3.5 py-2 text-sm font-medium text-[var(--accent)] transition-colors hover:bg-[var(--accent)]/15 sm:self-auto"
-              >
-                <Plus size={15} />
-                Добавить ставку
-              </button>
-            </div>
-
-            {rates.length === 0 && (
-              <div className="mb-3 flex items-start gap-3 rounded-xl border border-dashed border-[var(--border-color)] bg-[var(--hover-1)] p-4">
-                <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--bg-card)] text-[var(--text-primary)]/45">
-                  <Plus size={17} />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-[var(--text-primary)]/75">
-                    Ставки не добавлены
-                  </p>
-                  <p className="mt-1 text-xs leading-relaxed text-[var(--text-primary)]/40">
-                    Это необязательный раздел. Если ставки нужны, добавьте их кнопкой выше.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-3">
-              {rates.map((rate, index) => (
-                <div
-                  key={index}
-                  className="rounded-xl border border-[var(--border-color)] bg-[var(--hover-1)]"
-                >
-                  <div className="flex items-center justify-between gap-3 border-b border-[var(--border-color)] px-4 py-3">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--hover-2)] text-xs font-semibold text-[var(--text-primary)]/55">
-                        {String(index + 1).padStart(2, '0')}
-                      </span>
-                      <span className="text-sm font-semibold text-[var(--text-primary)]">
-                        Ставка
-                      </span>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => removeRate(index)}
-                      title="Удалить ставку"
-                      aria-label={`Удалить ставку ${index + 1}`}
-                      className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--accent)] transition-colors hover:bg-[var(--accent)]/10"
-                    >
-                      <Trash2 size={14} />
-                      Удалить
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-3 p-4 md:grid-cols-3">
-                    <ContractSelect
-                      label="Вид ставки"
-                      required
-                      value={rate.type_rate}
-                      onChange={value =>
-                        setRate(index, {
-                          type_rate: value,
-                          hours_its: ['До превышения', 'После превышения'].includes(value)
-                            ? rate.hours_its
-                            : null,
-                          hours_subscription: ['До превышения', 'После превышения'].includes(value)
-                            ? rate.hours_subscription
-                            : null,
-                        })
-                      }
-                      options={CONTRACT_RATES_TYPES}
-                      placeholder="Выберите вид ставки"
-                    />
-
-                    <label className="block min-w-0">
-                      <span className="text-xs text-[var(--text-primary)]/45">
-                        Размер ставки
-                        <span className="ml-1 text-[var(--accent)]">*</span>
-                      </span>
-
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        required
-                        value={Number.isFinite(rate.rate) ? rate.rate : ''}
-                        onChange={event => {
-                          setRate(index, {
-                            rate: parseContractRate(event.target.value),
-                          });
-
-                          setFormError(current =>
-                            current === CONTRACT_RATE_VALIDATION_ERROR ? null : current,
-                          );
-                        }}
-                        placeholder="Введите сумму"
-                        aria-invalid={
-                          rateValidationAttempted && isInvalidContractRate(rate)
-                        }
-                        aria-describedby={
-                          rateValidationAttempted && isInvalidContractRate(rate)
-                            ? `contract-rate-error-${index}`
-                            : undefined
-                        }
-                        className={`${fieldCls} ${
-                          rateValidationAttempted && isInvalidContractRate(rate)
-                            ? 'border-[var(--accent)]/50 focus:border-[var(--accent)]/60'
-                            : ''
-                        }`}
-                      />
-
-                      {rateValidationAttempted && isInvalidContractRate(rate) && (
-                        <span
-                          id={`contract-rate-error-${index}`}
-                          className="mt-1.5 flex items-center gap-1.5 text-xs text-[var(--accent)]"
-                        >
-                          <AlertTriangle size={13} />
-                          Укажите число от 0 и выше.
-                        </span>
-                      )}
-                    </label>
-
-                    <ContractSelect
-                      label="Единица измерения"
-                      required
-                      value={rate.unit_measurement_rate}
-                      onChange={value => setRate(index, { unit_measurement_rate: value })}
-                      options={CONTRACT_RATES_MEASUREMENT}
-                      placeholder="Выберите единицу"
-                    />
-
-                    {form.type === 'ИТС' &&
-                      ['До превышения', 'После превышения'].includes(rate.type_rate.trim()) && (
-                        <label className="block min-w-0">
-                          <span className="text-xs text-[var(--text-primary)]/45">
-                            Часы ИТС
-                          </span>
-                          <input
-                            type="number"
-                            min="0"
-                            step="1"
-                            value={rate.hours_its ?? ''}
-                            onChange={event =>
-                              setRate(index, {
-                                hours_its:
-                                  event.target.value === ''
-                                    ? null
-                                    : Number(event.target.value),
-                              })
-                            }
-                            placeholder="Не указано"
-                            className={fieldCls}
-                          />
-                        </label>
-                      )}
-
-                    {form.type === 'Сопровождение' &&
-                      ['До превышения', 'После превышения'].includes(rate.type_rate.trim()) && (
-                        <label className="block min-w-0">
-                          <span className="text-xs text-[var(--text-primary)]/45">
-                            Абонентские часы
-                          </span>
-                          <input
-                            type="number"
-                            min="0"
-                            step="1"
-                            value={rate.hours_subscription ?? ''}
-                            onChange={event =>
-                              setRate(index, {
-                                hours_subscription:
-                                  event.target.value === ''
-                                    ? null
-                                    : Number(event.target.value),
-                              })
-                            }
-                            placeholder="Не указано"
-                            className={fieldCls}
-                          />
-                        </label>
-                      )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        </div>
-
-        {/* Кнопки формы */}
-        <div className="flex flex-col-reverse gap-3 border-t border-[var(--border-color)] bg-[var(--bg-card)] px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <p className="text-xs text-[var(--text-primary)]/40">
-            Поля, отмеченные звёздочкой, обязательны.
-          </p>
-
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={resetForm}
-              disabled={saving}
-              className="flex-1 rounded-xl border border-[var(--border-color)] bg-[var(--hover-1)] px-4 py-2.5 text-sm font-medium text-[var(--text-primary)]/70 transition-colors hover:bg-[var(--hover-2)] disabled:opacity-50 sm:flex-none"
-            >
-              Отмена
-            </button>
-
-            <ActionButton variant={editingId ? 'save' : 'default'}
-              type="submit"
-              disabled={saving} className="flex-1 sm:flex-none"
-            >
-              {saving ? (
-                <Loader2 size={16} className="animate-spin" />
-              ) : (
-                <CheckCircle2 size={16} />
-              )}
-              {saving
-                ? 'Сохранение…'
-                : editingId
-                  ? 'Сохранить изменения'
-                  : 'Создать договор'}
-            </ActionButton>
-          </div>
-        </div>
-      </form>
+export function ContractForm({model:m}:{model:ReturnType<typeof useContractsTabModel>}) {
+  const {form:f,setForm,rates,setRate,saving}=m;
+  const change = (key:keyof typeof f) => (value:string)=>setForm(prev=>({...prev,[key]:value}));
+  return <div ref={m.formRef} className="work-panel work-stack scroll-mt-24">
+    <div className="work-row"><h2>{m.editingId?'Редактирование договора':'Новый договор'}</h2>
+      <button className="work-choice" onClick={m.resetForm} disabled={saving}>Отмена</button>
     </div>
-  );
+    <fieldset disabled={saving} className="work-stack min-w-0">
+      <label className="work-label">Название договора *
+        <input className="work-input" maxLength={512} value={f.name} placeholder="Номер и название" onChange={e=>change('name')(e.target.value)}/>
+      </label>
+      <div className="work-grid">
+        <ContractSelect label="Вид" required options={CONTRACT_TYPES} value={f.type} onChange={change('type')}/>
+        <ContractSelect label="Статус" required options={CONTRACT_STATUSES} value={f.status} onChange={change('status')}/>
+      </div>
+      <div className="work-grid">
+        <div className="work-label">Начало действия *<DateField label="Начало действия" value={f.date_start} onChange={change('date_start')}/></div>
+        <div className="work-label">Окончание<DateField label="Окончание" min={f.date_start||undefined} value={f.date_end} onChange={change('date_end')}/></div>
+        <ContractSelect label="Период оплаты" options={['Без периода',...CONTRACT_PERIODS]} value={f.period||'Без периода'} onChange={v=>change('period')(v==='Без периода'?'':v)}/>
+        <label className="work-label">Сумма, ₽<input className="work-input" inputMode="decimal" placeholder="Не указана" value={f.sum} onChange={e=>change('sum')(e.target.value)}/></label>
+      </div>
+      <div className="work-row border-t border-[var(--border-color)] pt-5">
+        <h2>Ставки · {rates.length}</h2>
+        <button className="work-choice" onClick={m.addRate}><Plus size={16}/>Добавить ставку</button>
+      </div>
+      {!rates.length && <p className="work-muted">Можно сохранить договор без ставок. Для работы по лимиту добавьте ставки до и после превышения.</p>}
+      {rates.map((r,i)=>{
+        const hours = f.type==='ИТС'?'hours_its':f.type==='Сопровождение'?'hours_subscription':null;
+        return <section key={i} className="rounded-xl bg-[var(--hover-1)] p-4 work-stack">
+          <div className="work-row"><strong>Ставка {i+1}</strong>
+            <div className="flex gap-2"><button className="work-choice" onClick={()=>m.setRates(prev=>[...prev,{...r}])}><Copy size={15}/>Повторить</button>
+            <button className="work-choice" aria-label={'Удалить ставку '+(i+1)} onClick={()=>m.removeRate(i)}><Trash2 size={16}/></button></div>
+          </div>
+          <div className="work-grid">
+            <ContractSelect label="Правило" options={CONTRACT_RATES_TYPES} value={r.type_rate} onChange={v=>setRate(i,{type_rate:v})}/>
+            <ContractSelect label="Единица" options={CONTRACT_RATES_MEASUREMENT} value={r.unit_measurement_rate} onChange={v=>setRate(i,{unit_measurement_rate:v})}/>
+            <label className="work-label">Цена за {r.unit_measurement_rate==='Дни'?'день':'час'}, ₽ *
+              <input inputMode="decimal" className="work-input" value={Number.isNaN(r.rate)?'':r.rate}
+                onChange={e=>setRate(i,{rate:e.target.value})} placeholder="0,00"/>
+              {m.rateValidationAttempted && isInvalidContractRate(r) && <span role="alert">Укажите цену от 0 ₽</span>}
+            </label>
+            {hours && r.type_rate!=='Фиксированная' && <label className="work-label">Лимит, ч
+              <input type="number" min={0} step={1} className="work-input" value={r[hours]??''}
+                onChange={e=>setRate(i,{[hours]:e.target.value===''?null:Number(e.target.value)})}/>
+            </label>}
+          </div>
+        </section>})}
+    </fieldset>
+    {m.formError && <p className="work-error" role="alert">{m.formError}</p>}
+    <div className="work-row"><span className="work-muted">{f.date_end?'До '+m.fmtDate(f.date_end):'Без даты окончания'}</span>
+      <ActionButton variant="save" onClick={m.handleSave} disabled={saving}>{saving?'Сохранение…':'Сохранить договор'}</ActionButton>
+    </div>
+  </div>;
 }

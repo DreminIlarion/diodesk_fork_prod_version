@@ -1,3 +1,4 @@
+import { displayText } from '@/shared/lib/displayText';
 import { sendOnEnter } from './chatInput';
 import { ActionButton } from '@/shared/ui/ActionButton';
 // components/helpers/CommentForm.tsx
@@ -205,7 +206,7 @@ export const CommentForm = React.memo(({
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setMessage(e.target.value);
+    setMessage(displayText(e.target.value));
     // Сбрасываем результат проверки при изменении текста
     if (spellCheckResult) {
       setSpellCheckResult(null);

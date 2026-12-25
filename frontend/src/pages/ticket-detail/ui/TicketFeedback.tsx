@@ -1,3 +1,4 @@
+import { displayText } from '@/shared/lib/displayText';
 import { useEffect, useState } from 'react';
 import { Check, ChevronDown, Loader2, Star } from 'lucide-react';
 import { feedbacksApi, type Feedback } from '@/entities/api/feedbacks';
@@ -81,7 +82,7 @@ export function TicketFeedback({ticketId, authorId, visible}: Props) {
     {rating > 0 && collapsed && <button className="tf-text" onClick={() => setCollapsed(false)}>Продолжить оценку</button>}
     {rating > 0 && !collapsed && <form onSubmit={event => {event.preventDefault(); void submit();}}>
       <label>Комментарий <span>необязательно</span>
-        <textarea rows={3} value={comment} disabled={saving} onChange={event => setComment(event.target.value)}
+        <textarea rows={3} value={comment} disabled={saving} onChange={event => setComment(displayText(event.target.value))}
           placeholder={rating < 4 ? 'Что нам стоит улучшить?' : 'Что вам понравилось?'}/>
       </label>
       {phase === 'error' && <p role="alert">Не удалось отправить оценку. Попробуйте ещё раз.</p>}

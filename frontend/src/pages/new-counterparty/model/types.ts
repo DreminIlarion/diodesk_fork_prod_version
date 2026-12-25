@@ -21,6 +21,5 @@ export interface FieldError {
 
 export interface LinkedProduct {
   product: any;
-  environment: string;
-  is_primary: boolean;
+  serial_number: string;
 }

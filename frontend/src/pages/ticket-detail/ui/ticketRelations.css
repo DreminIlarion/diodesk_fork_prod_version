@@ -11,7 +11,7 @@
 .td-relations .td-relation-name { color:var(--text-primary); font-size:16px; font-weight:500; }
 .td-relations > a:hover .td-relation-name { text-decoration:underline; text-underline-offset:3px; }
 .td-sidebar > div > h3 { font-size:17px; font-weight:650; }
-.td-relations span { display:grid; gap:3px; }
+.td-relations > a span { display:grid; gap:3px; }
 .td-contacts { display:flex; flex-wrap:wrap; gap:6px 16px; padding:0 12px 12px 41px; }
 .td-contacts a { display:flex; gap:7px; align-items:center; font-size:14px; color:var(--text-secondary); }
 .td-contacts a:hover { color:var(--text-primary); text-decoration:underline; }

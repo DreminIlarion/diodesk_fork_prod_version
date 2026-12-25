@@ -1,3 +1,5 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ContactLink } from '@/shared/ui/CopyValue';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
 // pages/ProfilePage.tsx
 
@@ -169,13 +171,15 @@ export default function ProfilePage() {
   const { user, setUser } = useAuthStore();
   const { toast } = useToast();
 
-  const [profile, setProfile] = useState(user);
-  useEffect(() => {
-    if (!user) return;
-    setProfile(current => current && current.email === user.email
-      ? { ...current, avatar_url: user.avatar_url } : current);
-  }, [user]);
-  const [loading, setLoading] = useState(true);
+  const client = useQueryClient();
+  const uid = user?.id || user?.user_id;
+  const profileKey = ['users', 'profile', uid];
+  const result = useQuery({
+    queryKey: profileKey, enabled: !!uid,
+    queryFn: () => authApi.getMyProfile(),
+  });
+  const profile = result.data ?? user;
+  const loading = result.isLoading;
   const [uploading, setUploading] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -191,42 +195,11 @@ export default function ProfilePage() {
      ═══════════════════════════════════════════════════════════════ */
 
   useEffect(() => {
-    let cancelled = false;
-
-    const loadProfile = async () => {
-      try {
-        const data = await authApi.getMyProfile();
-
-        if (!cancelled) {
-          setProfile(data);
-          setUser(data);
-        }
-      } catch (error) {
-        console.error(
-          'Не удалось загрузить профиль:',
-          error,
-        );
-
-        if (!cancelled) {
-          toast({
-            title: 'Ошибка',
-            description: 'Не удалось загрузить данные профиля',
-            variant: 'destructive',
-          });
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    };
-
-    void loadProfile();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [toast, setUser]);
+    if (result.data && result.data.id === uid) setUser(result.data);
+    if (result.isError) toast({
+      title: 'Ошибка', description: 'Не удалось загрузить данные профиля', variant: 'destructive',
+    });
+  }, [result.data, result.isError, uid, toast, setUser]);
 
   /* ═══════════════════════════════════════════════════════════════
      AVATAR UPLOAD
@@ -275,7 +248,7 @@ export default function ProfilePage() {
         ...updatedProfile,
       };
 
-      setProfile(newProfile);
+      client.setQueryData(profileKey, newProfile);
       setUser(newProfile);
 
       toast({
@@ -404,21 +377,22 @@ export default function ProfilePage() {
             </h2>
 
             {profile?.email && (
-              <a
-                href={`mailto:${profile.email}`}
-                className="
-                  mt-2
-                  inline-flex items-center gap-2
-                  text-base
-                  text-[var(--text-primary)]/50
-                  hover:text-[var(--accent)]
-                  transition-colors
-                  break-all
-                "
-              >
-                <Mail className="w-4 h-4 shrink-0" />
-                {profile.email}
-              </a>
+              <div className="mt-2">
+                <ContactLink
+                  href={`mailto:${profile.email}`}
+                  className="
+                    inline-flex items-center gap-2
+                    text-base
+                    text-[var(--text-primary)]/50
+                    hover:text-[var(--accent)]
+                    transition-colors
+                    break-all
+                  "
+                >
+                  <Mail className="w-4 h-4 shrink-0" />
+                  {profile.email}
+                </ContactLink>
+              </div>
             )}
 
             {/* ROLES */}
@@ -521,12 +495,12 @@ export default function ProfilePage() {
             label="Электронная почта"
             value={
               profile?.email ? (
-                <a
+                <ContactLink
                   href={`mailto:${profile.email}`}
                   className="hover:text-[var(--accent)] transition-colors break-all"
                 >
                   {profile.email}
-                </a>
+                </ContactLink>
               ) : undefined
             }
           />

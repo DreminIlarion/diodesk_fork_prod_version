@@ -1,3 +1,4 @@
+import { ContactLink, CopyField } from '@/shared/ui/CopyValue';
 import { ArrowUpRight, Mail, MapPin, Phone, Users, ContactRound } from 'lucide-react';
 import type { Counterparty } from '@/entities/types';
 import type { useCounterpartyDetailModel } from '../model/useCounterpartyDetailModel';
@@ -7,8 +8,8 @@ type Props = { model: ReturnType<typeof useCounterpartyDetailModel> & { counterp
 function Channels({ phone, email }: { phone?: string | null; email?: string | null }) {
   return (
     <>
-      {phone && <a className="pd-contact" href={`tel:${phone}`}><Phone />{phone}</a>}
-      {email && <a className="pd-contact" href={`mailto:${email}`}><Mail />{email}</a>}
+      {phone && <ContactLink className="pd-contact" href={`tel:${phone}`}><Phone />{phone}</ContactLink>}
+      {email && <ContactLink className="pd-contact" href={`mailto:${email}`}><Mail />{email}</ContactLink>}
     </>
   );
 }
@@ -23,7 +24,7 @@ export function CounterpartySidebar({ model }: Props) {
       <section className="pd-panel pd-company">
         <h2><ContactRound size={20} />Контактные данные</h2>
         <Channels phone={phone} email={email} />
-        {address && <div className="pd-contact"><MapPin />{address}</div>}
+        {address && <div className="pd-contact"><MapPin /><CopyField value={address}/></div>}
         {!phone && !email && !address && <p>Контактные данные не указаны</p>}
       </section>
       <section className="pd-panel pd-company">

@@ -1,97 +1,10 @@
-import { collectPages } from '@/shared/lib/pagination';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { tasksApi } from '@/entities/api/client';
+import { useMemo } from 'react';
 import type { TaskStatus } from '@/entities/types';
-import { type TaskAnalyticsProps, type AnalyticsTask } from './types';
+import type { TaskAnalyticsProps } from './types';
 import { STATUS_ORDER } from './config';
 import { toNumber, isCurrentlyOverdue, wasCompletedLate, getCycleTimeHours } from '../lib/helpers';
 
-export function useTaskAnalyticsModel({
-  context,
-  priorities = [],
-  overdueOnly = false,
-  onTaskOpen,
-}: TaskAnalyticsProps) {
-  const [tasks, setTasks] =
-    useState<AnalyticsTask[]>(
-      [],
-    );
-
-  const [loading, setLoading] =
-    useState(true);
-
-  const [
-    refreshing,
-    setRefreshing,
-  ] = useState(false);
-
-  const [error, setError] =
-    useState<string | null>(
-      null,
-    );
-
-  const priorityKey =
-    priorities
-      .slice()
-      .sort()
-      .join(',');
-
-  const load = useCallback(
-    async (
-      silent = false,
-    ) => {
-      if (silent) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
-      }
-
-      setError(null);
-
-      try {
-        const { items } = await collectPages(async (page, size) => {
-          const { columns } = await tasksApi.getKanban(context, {
-            page, size,
-            priorities: priorities.length ? priorities : undefined,
-            overdue_only: overdueOnly || undefined,
-          });
-          return {
-            items: columns.flatMap(column => column.tasks.items),
-            has_next: columns.some(column => column.tasks.has_next),
-          };
-        });
-        setTasks(items);
-      } catch (e: any) {
-        setError(
-          e?.response?.data
-            ?.error
-            ?.public_message ??
-          e?.response?.data
-            ?.error
-            ?.message ??
-          e?.response?.data
-            ?.detail ??
-          e?.message ??
-          'Не удалось загрузить аналитику',
-        );
-      } finally {
-        setLoading(false);
-        setRefreshing(
-          false,
-        );
-      }
-    },
-    [
-      context,
-      priorityKey,
-      overdueOnly,
-    ],
-  );
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
+export function useTaskAnalyticsModel({tasks, loading, refreshing, error, load, onTaskOpen}: TaskAnalyticsProps) {
   const analytics =
     useMemo(() => {
       let planned = 0;
@@ -157,7 +70,7 @@ export function useTaskAnalyticsModel({
         }
 
         if (
-          task.working_since
+          task.status === 'in_progress' && task.working_since
         ) {
           currentlyWorking += 1;
         }

@@ -1,3 +1,7 @@
+import { StatusBadge } from './ui/StatusBadge';
+import { canViewTasks } from '@/entities/session/model/taskAccess';
+import { ProjectReport } from '@/widgets/project-report/ProjectReport';
+import { useLayoutEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft, ArrowUpRight, Plus, FolderOpen } from 'lucide-react';
@@ -6,7 +10,7 @@ import { useProjectStagesModel } from './model/useProjectStagesModel';
 import { LoadingState } from './ui/LoadingState';
 import { EmptyState } from './ui/EmptyState';
 import { ViewNavigation } from './ui/ViewNavigation';
-import { TableView } from './ui/TableView';
+import { StageWorkspace } from './ui/StageWorkspace';
 import { OverviewView } from './ui/OverviewView';
 import { RoadmapView } from './ui/RoadmapView';
 import { TimelineView } from './ui/TimelineView';
@@ -22,16 +26,26 @@ import './stages.css';
    ═══════════════════════════════════════════════════════════════ */
 export default function ProjectStagesPage() {
   const { state } = useLocation();
-  const originLabel = state?.fromTicket ? 'К заявке' : state?.fromTask ? 'К задаче' : state?.fromProject && !state?.stagesOrigin ? 'К проекту' : null;
+  const originLabel = state?.fromSearch && !state?.stagesOrigin ? "Назад · "+state.fromSearch : state?.fromTaskBoard ? 'К задачам' : state?.fromTicket ? 'К заявке' : state?.fromTask ? 'К задаче' : state?.fromProject && !state?.stagesOrigin ? 'К проекту' : null;
   const {
-    loading, projectId, project, navigate, screen, view, goCreate, setView, stages,
+    recordId, recordTab, openRecords, loading, projectId, project, navigate, screen, view, goCreate, setView, stages,
     users, goDetail, moveStage, selectedStage, editing, busy, updateStage, setEditing,
     user, goList, setDeletingStage, changeStatus, setAssignees, createStage,
     deletingStage, deleteStage, assignResponsible, pendingDetails, setPendingDetails
   } = useProjectStagesModel();
 
   const draft = pendingDetails?.id === selectedStage?.id ? pendingDetails : null;
-  const showEditor = editing || !!draft;
+  const readOnly = !canViewTasks(user);
+  const showEditor = !readOnly && (editing || !!draft);
+  useLayoutEffect(() => {
+    if (screen.type !== 'list') window.scrollTo({top:0, behavior:'instant'});
+  }, [screen.type, selectedStage?.id, showEditor]);
+
+  function editStage(stage:NonNullable<typeof selectedStage>) {
+    goDetail(stage);
+    setEditing(true,stage.id);
+  }
+
   function closeEditor() {
     setPendingDetails(null);
     setEditing(false);
@@ -70,7 +84,7 @@ export default function ProjectStagesPage() {
               <Link to={`/projects/${projectId}`} state={{fromStages: screen.type, stageView: view}}><b>#{project.key}</b> {project.name} <ArrowUpRight size={16}/></Link>
             </div>
           </div>
-          <ActionButton onClick={goCreate}><Plus size={18}/>Создать этап</ActionButton>
+          {!readOnly && <ActionButton onClick={goCreate}><Plus size={18}/>Создать этап</ActionButton>}
         </header>
       ) : (
         <nav className="st-path">
@@ -88,14 +102,24 @@ export default function ProjectStagesPage() {
       )}
       {/* CONTENT */}
 
-        {screen.type === 'list' && (
+        {readOnly && screen.type !== 'detail' && <section className="st-panel st-body">
+        {!stages.length && <p>Этапы пока не запланированы.</p>}
+        {stages.map(stage=><button type="button" className="st-record w-full text-left" key={stage.id} onClick={()=>goDetail(stage)}>
+          <div><strong>{stage.execution_order}. {stage.name}</strong>
+          <small>{stage.planned_end ? 'До '+new Date(stage.planned_end).toLocaleDateString('ru-RU') : 'Срок пока не указан'}</small></div>
+          <StatusBadge status={stage.status}/><ArrowUpRight size={17}/>
+        </button>)}
+      </section>}
+      {!readOnly && screen.type === 'list' && (
           <motion.div key="list" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-            className="space-y-5">
+            className="st-stack">
 
             <ViewNavigation view={view} onChange={setView} />
 
-            {view === 'table' && (
-              <TableView stages={stages} users={users} onOpen={goDetail} onCreate={goCreate} />
+            {(view === 'plan' || view === 'records') && (
+              <StageWorkspace projectId={projectId} stages={stages} users={users} view={view}
+                recordId={recordId} recordTab={recordTab} openRecords={openRecords}
+                onEdit={editStage} onOpen={goDetail} onCreate={goCreate}/>
             )}
 
             {view === 'overview' && (
@@ -115,7 +139,10 @@ export default function ProjectStagesPage() {
             )}
 
             {view === 'analytics' && (
-              <AnalyticsView stages={stages} users={users} onOpen={goDetail} />
+              <>
+                <ProjectReport projectId={projectId} stages={stages}/>
+                <AnalyticsView stages={stages} users={users} onOpen={goDetail} />
+              </>
             )}
           </motion.div>
         )}
@@ -124,7 +151,7 @@ export default function ProjectStagesPage() {
           <motion.div key={`detail-${selectedStage.id}`} initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}>
             {showEditor ? (
-              <StageFormView
+              <StageFormView stages={stages}
                 stage={draft ?? selectedStage}
                 partialSave={!!draft}
                 nextOrder={selectedStage.execution_order}
@@ -134,7 +161,7 @@ export default function ProjectStagesPage() {
                 onCancel={closeEditor}
               />
             ) : (
-              <StageDetail
+              <StageDetail readOnly={readOnly} key={selectedStage.id}
                 stage={selectedStage}
                 users={users}
                 currentUserId={user?.id}
@@ -152,8 +179,8 @@ export default function ProjectStagesPage() {
           </motion.div>
         )}
 
-        {screen.type === 'create' && (
-          <StageFormView
+        {!readOnly && screen.type === 'create' && (
+          <StageFormView stages={stages}
             key="create"
             nextOrder={Math.max(0,...stages.map(s => s.execution_order)) + 1}
             users={users}

@@ -298,7 +298,7 @@ class Ticket(AggregateRoot):
 
         self._perform(TicketAction.APPROVE, approved_by)
 
-    def assign(self, assignee_id: UUID, assigned_by: UUID) -> None:
+    def assign(self, assignee_id: UUID | None, assigned_by: UUID) -> None:
         """
         Назначить исполнителя на тикет.
         """
@@ -321,7 +321,7 @@ class Ticket(AggregateRoot):
         self.register_event(
             TicketPaused(
                 ticket_id=self.id,
-                number=self.number,
+                ticket_number=self.number,
                 reason=reason,
                 paused_by=paused_by,
             )
@@ -329,15 +329,6 @@ class Ticket(AggregateRoot):
 
     def resolve(self, resolved_by: UUID) -> None:
         self._perform(TicketAction.RESOLVE, resolved_by)
-
-        self.register_event(
-            TicketResolved(
-                ticket_id=self.id,
-                number=self.number,
-                reporter_id=self.reporter_id,  # ← добавить
-                resolved_by=resolved_by,
-            )
-        )
 
     def reopen(self, reopened_by: UUID) -> None:
         """

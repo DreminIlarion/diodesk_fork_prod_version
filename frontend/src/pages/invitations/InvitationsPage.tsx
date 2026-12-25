@@ -1,6 +1,8 @@
+import { StatCard } from '@/shared/ui/StatCard';
+import { Pagination } from '@/shared/ui/Pagination';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Ban, CheckCircle2, ChevronLeft, ChevronRight, Clock3, History,
-  Loader2, Mail, MailPlus, RefreshCw, RotateCcw, Search, X, CalendarOff } from 'lucide-react';
+import { ArrowLeft, Ban, CheckCircle2, Clock3, History,
+  Loader2, Mail, MailPlus, RefreshCw, RotateCcw, Search, X, CalendarOff, KeyRound } from 'lucide-react';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { useInvitationsModel } from './model/useInvitationsModel';
@@ -40,12 +42,9 @@ export default function InvitationsPage() {
       <div className="section-stats" role="group" aria-label="Статус приглашения">
         {(Object.keys(filters) as (keyof typeof filters)[]).map(key => {
           const { name, icon: Icon } = filters[key];
-          return <button key={key} className="section-stat" data-status={key}
-            aria-pressed={m.statusFilter === key} onClick={() => { m.setStatusFilter(key); m.setPage(1); }}>
-            <span><Icon size={21}/></span>
-            <strong>{!m.stats.all && (m.loading || m.historyError) ? '—' : m.stats[key]}</strong>
-            <span>{name}</span>
-          </button>;
+          return <StatCard key={key} status={key} icon={Icon} label={name}
+            value={!m.stats.all && (m.loading || m.historyError) ? '—' : m.stats[key]}
+            active={m.statusFilter === key} onClick={() => { m.setStatusFilter(key); m.setPage(1); }}/>;
         })}
       </div>
 
@@ -95,19 +94,26 @@ export default function InvitationsPage() {
                 <Ban size={15}/>Отозвать</button>}
               {status === 'expired' && <button className="iv-action" onClick={() => m.openForm(inv)}>
                 <RotateCcw size={15}/>Пригласить снова</button>}
+              {status === 'used' && m.canReset && <button className="iv-action"
+                onClick={() => { m.setError(''); m.setResetTarget(inv.email); }}>
+                <KeyRound size={15}/>Сброс пароля</button>}
             </li>;
           })}</ul>
           <footer className="iv-pages">
             <span aria-live="polite">Показано {m.rows.length} из {m.matched}</span>
-            {m.totalPages > 1 && <div>
-              <button className="iv-icon" disabled={m.page === 1} aria-label="Предыдущая страница" onClick={() => m.setPage(m.page - 1)}><ChevronLeft size={18}/></button>
-              {m.page} / {m.totalPages}
-              <button className="iv-icon" disabled={m.page === m.totalPages} aria-label="Следующая страница" onClick={() => m.setPage(m.page + 1)}><ChevronRight size={18}/></button>
-            </div>}
+            <Pagination page={m.page} totalPages={m.totalPages} onChange={m.setPage} />
           </footer>
         </>}
       </section>
       {m.formOpen && <SendInvitationForm model={m}/>}
+      {m.canReset && m.resetTarget && <InvitationDialog title="Восстановление пароля"
+        busy={m.requestingReset} close={() => m.setResetTarget('')}
+        action={<ActionButton disabled={m.requestingReset} onClick={m.requestReset}>
+          <Mail size={17}/>{m.requestingReset ? 'Отправляем…' : 'Отправить ссылку'}
+        </ActionButton>}>
+        <p>Пользователь уже зарегистрирован. Отправить ссылку для смены пароля на <strong>{m.resetTarget}</strong>?</p>
+        {m.error && <p role="alert">{m.error}</p>}
+      </InvitationDialog>}
       {m.revokeTarget && <InvitationDialog title="Отозвать приглашение?" busy={m.revoking} close={() => m.setRevokeTarget(null)}
         action={<ActionButton disabled={m.revoking} onClick={m.handleRevoke}><Ban size={17}/>{m.revoking ? 'Отзываем…' : 'Отозвать'}</ActionButton>}>
         <p>Ссылка для <strong>{m.revokeTarget.email}</strong> перестанет действовать. Для регистрации понадобится новое приглашение.</p>

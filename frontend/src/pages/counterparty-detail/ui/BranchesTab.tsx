@@ -1,3 +1,4 @@
+import { CopyField } from '@/shared/ui/CopyValue';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -37,7 +38,6 @@ export function BranchesTab({
 
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-  const [rateValidationAttempted, setRateValidationAttempted] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -81,7 +81,7 @@ export function BranchesTab({
   };
 
   const handleCreate = async () => {
-    if (!form.name.trim()) return;
+    if (!form.name.trim() || !form.legal_name.trim() || form.kpp.length !== 9) return;
 
     setSaving(true);
     setFormError(null);
@@ -219,7 +219,7 @@ export function BranchesTab({
 
           <div>
             <label className="block text-sm text-[var(--text-primary)]/50 mb-1.5">
-              Полное наименование
+              Полное наименование *
             </label>
 
             <input
@@ -235,7 +235,7 @@ export function BranchesTab({
           <div className="grid md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm text-[var(--text-primary)]/50 mb-1.5">
-                КПП
+                КПП *
               </label>
 
               <input
@@ -351,7 +351,7 @@ export function BranchesTab({
             <ActionButton
               onClick={handleCreate}
               disabled={
-                saving || !form.name.trim()
+                saving || !form.name.trim() || !form.legal_name.trim() || form.kpp.length !== 9
               } className="flex-1"
             >
               {saving ? (
@@ -405,8 +405,8 @@ export function BranchesTab({
           </div>
         ) : (
           branches.map(branch => (
-            <button
-              key={branch.id}
+            <div key={branch.id} role="link" tabIndex={0}
+              onKeyDown={e=>{if(e.target===e.currentTarget && e.key==='Enter')navigate('/counterparties/'+branch.id)}}
               onClick={() =>
                 navigate(
                   `/counterparties/${branch.id}`,
@@ -440,23 +440,23 @@ export function BranchesTab({
                   {branch.legal_name || '—'}
                 </p>
 
-                <div className="flex items-center gap-4 mt-1.5 text-xs text-[var(--text-primary)]/40">
+                <div className="flex flex-wrap items-center gap-4 mt-1.5 text-xs text-[var(--text-primary)]/40">
                   {branch.inn && (
                     <span className="font-mono">
-                      ИНН {branch.inn}
+                      <CopyField value={branch.inn}>ИНН {branch.inn}</CopyField>
                     </span>
                   )}
 
                   {branch.kpp && (
                     <span className="font-mono">
-                      КПП {branch.kpp}
+                      <CopyField value={branch.kpp}>КПП {branch.kpp}</CopyField>
                     </span>
                   )}
 
                   {branch.address && (
-                    <span className="flex items-center gap-1 truncate max-w-[200px]">
+                    <span className="flex items-center gap-1 min-w-0 max-w-[200px]">
                       <MapPinned size={11} />
-                      {branch.address}
+                      <CopyField value={branch.address}/>
                     </span>
                   )}
                 </div>
@@ -466,7 +466,7 @@ export function BranchesTab({
                 {branch.phone && (
                   <span className="hidden sm:flex items-center gap-1.5 text-sm text-[var(--text-primary)]/40">
                     <Phone size={13} />
-                    {branch.phone}
+                    <CopyField value={branch.phone}/>
                   </span>
                 )}
 
@@ -475,7 +475,7 @@ export function BranchesTab({
                   className="text-[var(--text-primary)]/20 group-hover:text-[var(--accent)] transition-colors"
                 />
               </div>
-            </button>
+            </div>
           ))
         )}
       </div>

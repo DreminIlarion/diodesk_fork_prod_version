@@ -1,3 +1,4 @@
+import { TicketBadge } from '@/entities/ticket/ui/TicketBadge';
 import { useMemo } from 'react';
 import { FileText } from 'lucide-react';
 import type { TicketListItem } from '@/entities/types';
@@ -6,11 +7,9 @@ import { compareTicketsByPriority } from '../lib/helpers';
 import { TicketKanbanCard } from './TicketKanbanCard';
 
 export function TicketsKanbanColumns({
-  tickets,
-  onTicketUpdated,
+  tickets, showAssignee, showReporter,
 }: {
-  tickets: TicketListItem[];
-  onTicketUpdated?: () => void;
+  tickets: TicketListItem[]; showAssignee:boolean; showReporter:boolean;
 }) {
   const byStatus = useMemo(() => {
     const m = new Map<string, TicketListItem[]>();
@@ -46,10 +45,7 @@ export function TicketsKanbanColumns({
             {/* header как в KCol */}
             <div className="px-3 py-3 flex items-center justify-between border-b border-[var(--border-color)] shrink-0 bg-[var(--bg-card)] rounded-t-xl">
               <div className="flex items-center gap-2 min-w-0">
-                <span className={`w-2 h-2 rounded-full ${STATUS_MAP[st]?.color || 'status-closed'}`} />
-                <span className="text-sm font-bold text-[var(--text-primary)] truncate">
-                  {STATUS_MAP[st]?.label || st}
-                </span>
+                <TicketBadge kind="status" value={st}/>
                 <span className="px-1.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--hover-2)] text-[var(--text-primary)]/50 shrink-0">
                   {items.length}
                 </span>
@@ -67,8 +63,7 @@ export function TicketsKanbanColumns({
                 items.map((t) => (
                   <TicketKanbanCard
                     key={t.id}
-                    ticket={t}
-                    onTicketUpdated={onTicketUpdated}
+                    ticket={t} showAssignee={showAssignee} showReporter={showReporter}
                   />
                 ))
               )}

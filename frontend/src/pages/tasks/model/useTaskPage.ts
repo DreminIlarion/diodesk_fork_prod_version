@@ -1,5 +1,7 @@
+import { directories } from '@/entities/api/directories';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { tasksApi, usersApi, ticketsApi } from '@/entities/api/client';
+import { tasksApi, ticketsApi } from '@/entities/api/client';
 import type { SimpleUser, CounterpartyCustomer } from '@/entities/types';
 import { useToast } from '@/shared/ui/use-toast';
 import { parentIdOf } from '../lib/taskHierarchy';
@@ -7,6 +9,7 @@ import { apiErr } from '../lib/taskUtils';
 import type { TaskViewItem } from './types';
 
 export function useTaskPage(id: string | undefined, loadUsers = true) {
+  const client = useQueryClient();
   const [task, setTask] = useState<TaskViewItem | null>(null);
   const [error, setError] = useState('');
   const [umap, setUsers] = useState(new Map<string, SimpleUser | CounterpartyCustomer>());
@@ -21,7 +24,10 @@ export function useTaskPage(id: string | undefined, loadUsers = true) {
     const { signal } = controller;
     setError('');
     try {
-      const result = await tasksApi.getById(id, signal);
+      const result = await client.fetchQuery({
+        queryKey: ['tasks', 'detail', id],
+        queryFn: ({ signal }) => tasksApi.getById(id, signal),
+      });
       if (signal.aborted) return;
       setTask({
         ...result,
@@ -41,14 +47,17 @@ export function useTaskPage(id: string | undefined, loadUsers = true) {
       }
       const parentId = parentIdOf(result);
       if (parentId) {
-        tasksApi.getById(parentId, signal).then(parent => {
+        client.fetchQuery({
+          queryKey: ['tasks', 'detail', parentId],
+          queryFn: ({ signal }) => tasksApi.getById(parentId, signal),
+        }).then(parent => {
           if (!signal.aborted) setTask(current => current && { ...current, parentSummary: parent });
         }).catch(() => { /* Keep the parent link when its preview is unavailable. */ });
       }
     } catch (e) {
       if (!signal.aborted) setError(apiErr(e) || 'Проверьте ссылку и права доступа.');
     }
-  }, [id]);
+  }, [id, client]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -59,7 +68,7 @@ export function useTaskPage(id: string | undefined, loadUsers = true) {
   useEffect(() => {
     if (!loadUsers) return;
     let active = true;
-    usersApi.directory().then(({ items }) => {
+    directories.users().then(({ items }) => {
       if (active) setUsers(new Map(items.map(user => [user.id, user])));
     }).catch(() => {
       if (active) toast({ title: 'Не удалось загрузить список исполнителей', variant: 'destructive' });
@@ -67,7 +76,7 @@ export function useTaskPage(id: string | undefined, loadUsers = true) {
     return () => {
       active = false;
     };
-  }, [loadUsers, toast]);
+  }, [loadUsers, toast, client]);
 
   return { task, error, refresh, umap };
 }

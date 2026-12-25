@@ -168,6 +168,17 @@ async def delete_ticket(
     return await service.archive(ticket_id=ticket_id, current_subject=current_subject)
 
 
+@router.delete(
+    path="/{ticket_id}/permanent",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Удалить заявку навсегда (только администратор)",
+)
+async def delete_ticket_permanently(
+    ticket_id: UUID, number: str, current_subject: CurrentSubjectDep, service: TicketServiceDep,
+) -> None:
+    await service.delete_permanently(ticket_id, number, current_subject)
+
+
 async def _ticket_author_names(
     ticket_id: UUID,
     viewer_id: UUID,
@@ -408,7 +419,10 @@ async def change_ticket_status(
     new_status: Annotated[str, Body(..., embed=True)],
     current_subject: CurrentSubjectDep,
     service: TicketServiceDep,
+    reason: Annotated[str | None, Body(max_length=500)] = None,
 ) -> TicketResponse:
+    if new_status == "paused":
+        return await service.pause(ticket_id, current_subject, (reason or "").strip() or "Пауза по решению поддержки")
     status_map = {
         "pending_approval": service.submit_for_approval,
         "open": service.approve,

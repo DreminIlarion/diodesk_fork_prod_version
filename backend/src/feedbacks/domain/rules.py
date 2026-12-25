@@ -18,7 +18,7 @@ class IsCustomerRule:
 
     def check(self) -> PermissionResult:
         for role in self.subject.roles:
-            if role.is_customer():
+            if role in (UserRole.CUSTOMER, UserRole.CUSTOMER_ADMIN):
                 return PermissionResult(True)
         
         return PermissionResult(False, "Only customer can leave feedback")
@@ -56,7 +56,7 @@ class IsTicketReporterRule:
         self.ticket = ticket
     
     def check(self) -> PermissionResult:
-        if self.subject.id == self.ticket.reporter_id:
+        if self.subject.id in (self.ticket.reporter_id, self.ticket.created_by):
             return PermissionResult(True)
         
         return PermissionResult(False, "Only ticket reporter can leave feedback")

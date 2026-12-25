@@ -1,3 +1,4 @@
+import { displayFields } from '@/shared/lib/displayText';
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 
 export const API_URL = (import.meta.env.VITE_API_URL ?? '').trim().replace(/\/+$/, '');
@@ -82,6 +83,10 @@ const processQueue = (error: Error | null, token: string | null = null) => {
 
 // Интерцептор для добавления токена
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  if (config.data && typeof config.data==='object' &&
+      /^\/api\/v[12]\/(tasks|projects|products|counterparties|feedbacks|tickets|contracts|comments)(?:\/|$)/.test(config.url ?? '')) {
+    config.data = displayFields(config.data);
+  }
   const token = tokenStorage.getAccessToken();
   if (token && config.headers) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -91,7 +96,12 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 
 // Интерцептор для обработки ошибок с бесшовным обновлением токена
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    if (response.data && typeof response.data==='object' && !response.config.responseType?.match(/blob|arraybuffer/)) {
+      response.data = displayFields(response.data);
+    }
+    return response;
+  },
   async (error: AxiosError) => {
     const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 

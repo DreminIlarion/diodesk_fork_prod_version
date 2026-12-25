@@ -36,7 +36,7 @@ export function OverviewView({ stages, users, onOpen, onCreate }: {
   const stats = [
     { label: 'Всего этапов', value: total, icon: Milestone, color: 'text-[var(--text-primary)]', bg: 'bg-[var(--hover-2)]' },
     { label: 'Завершено', value: completed.length, icon: CheckCircle2, color: 'text-emerald-500', bg: 'bg-emerald-500/10' },
-    { label: 'В работе', value: active.length, icon: PlayCircle, color: 'text-blue-400', bg: 'bg-blue-500/10' },
+    { label: 'В работе', value: active.length, icon: PlayCircle, color: 'text-[var(--status-progress-text)]', bg: 'bg-[var(--warning)]/10' },
     { label: 'Просрочено', value: overdue.length, icon: AlertTriangle, color: 'text-[var(--accent)]', bg: 'bg-[var(--accent-soft)]' },
   ];
 

@@ -1,47 +1,13 @@
-import { useEffect, useState } from 'react';
+import { ContactLink, CopyField } from '@/shared/ui/CopyValue';
 import { Link } from 'react-router-dom';
-import { Users, ArrowUpRight, Building2, Check, Copy, Mail, Phone, MapPin } from 'lucide-react';
+import { Users, ArrowUpRight, Building2, Mail, Phone, MapPin } from 'lucide-react';
 import type { Counterparty, Project } from '@/entities/types';
 import type { UserDisplay } from '../model/types';
 import { Avatar } from './Avatar';
 
 function Company({ company }: { company: Counterparty }) {
-  const [feedback, setFeedback] = useState('');
-  useEffect(() => {
-    if (!feedback) return;
-    const timer = setTimeout(() => setFeedback(''), 2200);
-    return () => clearTimeout(timer);
-  }, [feedback]);
-  async function copy(value: string, label: string) {
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(value);
-      } else {
-        // В локальной сети приложение может открываться по HTTP без Clipboard API.
-        const input = document.createElement('textarea');
-        input.value = value;
-        input.style.cssText = 'position:fixed;left:-10000px;top:0';
-        const previous = document.activeElement;
-        document.body.appendChild(input);
-        try {
-          input.select();
-          if (!document.execCommand('copy')) throw new Error();
-        } finally {
-          input.remove();
-          if (previous instanceof HTMLElement) previous.focus({preventScroll:true});
-        }
-      }
-      setFeedback(label + ' скопирован');
-    } catch {
-      setFeedback('Не удалось скопировать. Выделите текст и скопируйте вручную.');
-    }
-  }
-
-  function phone(number: string) {
-    return <button type="button" className="pd-contact pd-phone" title="Скопировать телефон"
-      onClick={() => void copy(number, 'Телефон')}>
-      <Phone/><span>{number}</span><Copy aria-hidden="true"/>
-    </button>;
+  function phone(number:string) {
+    return <ContactLink href={"tel:"+number} className="pd-contact"><Phone/>{number}</ContactLink>;
   }
   const contacts = company.contact_persons?.length
     ? company.contact_persons
@@ -71,33 +37,30 @@ function Company({ company }: { company: Counterparty }) {
             <div>
               <dt>ИНН</dt>
               <dd>
-                {company.inn}
-                <button type="button" aria-label="Скопировать ИНН" title="Скопировать ИНН" onClick={() => void copy(company.inn, 'ИНН')}>
-                  {feedback === 'ИНН скопирован' ? <Check size={15} /> : <Copy size={15} />}
-                </button>
+                <CopyField value={company.inn}/>
               </dd>
             </div>
           )}
           {company.kpp && (
             <div>
               <dt>КПП</dt>
-              <dd>{company.kpp}</dd>
+              <dd><CopyField value={company.kpp}/></dd>
             </div>
           )}
         </dl>
       )}
-      {feedback && <small role="status">{feedback}</small>}
+
       {company.phone && phone(company.phone)}
       {company.email && (
-        <a className="pd-contact" href={'mailto:' + company.email}>
+        <ContactLink className="pd-contact" href={'mailto:' + company.email}>
           <Mail />
           {company.email}
-        </a>
+        </ContactLink>
       )}
       {company.address && (
         <div className="pd-contact">
           <MapPin />
-          {company.address}
+          <CopyField value={company.address}/>
         </div>
       )}
       {contacts.length > 0 && (
@@ -108,10 +71,10 @@ function Company({ company }: { company: Counterparty }) {
               <strong>{c.full_name}</strong>
               {c.position && <small>{c.position}</small>}
               {c.email && (
-                <a className="pd-contact" href={'mailto:' + c.email}>
+                <ContactLink className="pd-contact" href={'mailto:' + c.email}>
                   <Mail />
                   {c.email}
-                </a>
+                </ContactLink>
               )}
               {c.phone && phone(c.phone)}
             </div>
@@ -130,9 +93,9 @@ function Person({ user, role }: { user: UserDisplay | null; role: string }) {
       <div>
         <small>{role}</small>
         {user.email ? (
-          <a href={'mailto:' + user.email} title={user.email}>
+          <ContactLink href={'mailto:' + user.email} title={user.email}>
             {user.name}
-          </a>
+          </ContactLink>
         ) : (
           <strong>{user.name}</strong>
         )}

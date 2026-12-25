@@ -1,10 +1,8 @@
-import { ArrowLeft, Phone, UserCircle, Package, AlertCircle, ChevronDown } from 'lucide-react';
+import { singleLine } from '@/shared/lib/displayText';
+import { ArrowLeft, UserCircle, Package, AlertCircle, ChevronDown } from 'lucide-react';
 import { useNewCounterpartyModel } from './model/useNewCounterpartyModel';
 import { CompanyFields } from './ui/CompanyFields';
-import { SectionHeader } from './ui/SectionHeader';
-import { labelCls } from './model/config';
 import { inputCls } from './lib/helpers';
-import { Hint } from './ui/Hint';
 import { EmailInput } from './ui/EmailInput';
 import { ContactFields } from './ui/ContactFields';
 import { BranchFields } from './ui/BranchFields';
@@ -23,7 +21,7 @@ export default function NewCounterpartyPage() {
   } = model;
 
   return (
-    <div className="w-full max-w-[1500px] mx-auto px-1 md:px-3 pb-16">
+    <div className="desk-section desk-work new-account">
 
       {/* HEADER */}
       <div className="flex items-center gap-4 mb-7">
@@ -51,9 +49,7 @@ export default function NewCounterpartyPage() {
           </h1>
 
           <p className="mt-1 text-sm text-[var(--text-primary)]/40">
-            Основные данные обязательны,
-            остальные можно добавить при
-            необходимости
+            Укажите тип, оба наименования и ИНН. Для юридического лица также нужен КПП.
           </p>
         </div>
       </div>
@@ -82,7 +78,12 @@ export default function NewCounterpartyPage() {
         </div>
       )}
 
-      {/* MAIN LAYOUT */}
+      <nav className="flex flex-wrap gap-2 mb-5" aria-label="Разделы формы">
+        {['Реквизиты','Связь','Контакты и продукты'].map((name,i)=>
+          <button key={name} className="work-choice" onClick={()=>document.getElementById('account-part-'+i)?.scrollIntoView({block:'start'})}>
+            <span className="text-[var(--accent)]">{i+1}</span> {name}
+          </button>)}
+      </nav>
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-6 items-start">
 
         {/* LEFT */}
@@ -91,29 +92,16 @@ export default function NewCounterpartyPage() {
           {/* ===================================================
               BASIC
           =================================================== */}
-          <CompanyFields model={model} />
+          <div id="account-part-0"><CompanyFields model={model} /></div>
 
           {/* ===================================================
               COMPANY CONTACTS
           =================================================== */}
-          <section className="desk-surface rounded-2xl border border-[var(--border-color)] bg-[var(--hover-1)] overflow-hidden">
-            <SectionHeader
-              icon={
-                <Phone className="w-5 h-5" />
-              }
-              title="Контакты компании"
-              description="Основные способы связи"
-            />
-
-            <div className="p-6 space-y-5">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div>
-                  <label className={labelCls}>
-                    Телефон
-                    
-                  </label>
-
-                  <input
+          <section id="account-part-1" className="work-panel work-stack">
+            <div className="work-row"><h2>Как связаться с компанией</h2><span className="work-muted">Необязательно</span></div>
+            <div className="work-grid">
+              <label className="work-label">Телефон
+                <input
                     type="tel"
                     value={
                       companyPhone.display
@@ -130,70 +118,23 @@ export default function NewCounterpartyPage() {
                       !companyPhone.isComplete,
                     )}
                   />
-
-                  {!companyPhone.isEmpty &&
-                    !companyPhone.isComplete && (
-                      <Hint>
-                        Введите полный номер
-                      </Hint>
-                    )}
-                </div>
-
-                <div>
-                  <label className={labelCls}>
-                    Email
-                    <span className="ml-1 text-xs font-normal text-[var(--text-primary)]/30">
-                      необяз.
-                    </span>
-                  </label>
-
-                  <EmailInput
-                    value={formData.email}
-                    onChange={(value) =>
-                      setFormData(
-                        (prev) => ({
-                          ...prev,
-                          email: value,
-                        }),
-                      )
-                    }
-                    placeholder="info@company.ru"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className={labelCls}>
-                  Адрес
-                  <span className="ml-1 text-xs font-normal text-[var(--text-primary)]/30">
-                    необяз.
-                  </span>
-                </label>
-
-                <textarea
-                  value={formData.address}
-                  onChange={(event) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      address:
-                        event.target.value,
-                    }))
-                  }
-                  placeholder="г. Москва, ул. Примерная, д. 1"
-                  rows={2}
-                  className={`${inputCls()} resize-none`}
-                />
+              </label>
+              <div className="work-label">Электронная почта
+                <EmailInput value={formData.email ?? ''} onChange={email=>setFormData(prev=>({...prev,email}))}/>
               </div>
             </div>
+            <label className="work-label">Фактический адрес
+              <input className="work-input" value={formData.address || ''} onChange={e=>setFormData(prev=>({...prev,address:singleLine(e.target.value)}))} placeholder="Город, улица, дом"/>
+            </label>
           </section>
 
           {/* ===================================================
               ADDITIONAL
           =================================================== */}
-          <section className="desk-surface rounded-2xl border border-[var(--border-color)] bg-[var(--hover-1)] overflow-hidden">
+          <section id="account-part-2" className="desk-surface rounded-2xl border border-[var(--border-color)] bg-[var(--hover-1)] overflow-hidden">
             <div className="px-6 py-5 border-b border-[var(--border-color)]">
               <h2 className="text-base font-semibold text-[var(--text-primary)]">
-                Дополнительно
+                Контакты, подразделения и продукты
               </h2>
 
               <p className="mt-1 text-xs text-[var(--text-primary)]/35">

@@ -1,3 +1,5 @@
+import { singleLine } from '@/shared/lib/displayText';
+import { useMutation } from '@tanstack/react-query';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { useState, useEffect } from 'react';
 import { Phone, Mail, Edit, Loader2, CheckCircle2, MapPinned, X, AlertTriangle } from 'lucide-react';
@@ -28,7 +30,11 @@ export function EditCounterpartyModal({
     address: counterparty.address || '',
   });
 
-  const [saving, setSaving] = useState(false);
+  const update = useMutation({
+    mutationKey: ['counterparties', 'edit', counterparty.id],
+    mutationFn: (changes: Parameters<typeof counterpartiesApi.update>[1]) => counterpartiesApi.update(counterparty.id, changes),
+  });
+  const saving = update.isPending;
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -58,11 +64,11 @@ export function EditCounterpartyModal({
       return;
     }
 
-    setSaving(true);
+    if (saving) return;
     setError(null);
 
     try {
-      const payload: Partial<Counterparty> = {
+      const payload: Parameters<typeof counterpartiesApi.update>[1] = {
         name: form.name.trim(),
       };
 
@@ -86,10 +92,7 @@ export function EditCounterpartyModal({
         payload.address = form.address.trim();
       }
 
-      const updated = await counterpartiesApi.update(
-        counterparty.id,
-        payload,
-      );
+      const updated = await update.mutateAsync(payload);
 
       onSave(updated);
       onClose();
@@ -99,11 +102,10 @@ export function EditCounterpartyModal({
           ? e.response.data.detail
           : 'Не удалось сохранить контрагента',
       );
-    } finally {
-      setSaving(false);
     }
   };
 
+  if (saving) return <div role="status" className="fixed bottom-6 right-6 z-[60] rounded-xl bg-[var(--bg-card)] p-4 shadow-lg">Сохраняем изменения…</div>;
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       <div
@@ -151,7 +153,7 @@ export function EditCounterpartyModal({
 
             <input
               value={form.name}
-              onChange={e => set('name')(e.target.value)}
+              onChange={e => set('name')(singleLine(e.target.value))}
               placeholder="Название"
               className={inputCls}
             />
@@ -164,7 +166,7 @@ export function EditCounterpartyModal({
 
             <input
               value={form.legal_name}
-              onChange={e => set('legal_name')(e.target.value)}
+              onChange={e => set('legal_name')(singleLine(e.target.value))}
               placeholder="ООО «Название»"
               className={inputCls}
             />
@@ -244,7 +246,7 @@ export function EditCounterpartyModal({
 
               <textarea
                 value={form.address}
-                onChange={e => set('address')(e.target.value)}
+                onChange={e => set('address')(singleLine(e.target.value))}
                 placeholder="г. Москва, ..."
                 rows={2}
                 className="w-full pl-10 pr-4 py-3 bg-[var(--hover-2)] border border-[var(--border-color)] rounded-xl text-[var(--text-primary)] text-base placeholder-white/25 resize-none focus:outline-none focus:border-[var(--accent)]/30 focus:ring-2 focus:ring-[var(--accent-ring)] transition-all"

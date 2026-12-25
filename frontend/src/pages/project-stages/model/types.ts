@@ -7,7 +7,7 @@ export type StageStatus = 'planned' | 'active' | 'completed' | 'on_hold' | 'skip
 
 export type EffectiveStatus = StageStatus | 'overdue';
 
-export type ViewType = 'table' | 'overview' | 'roadmap' | 'timeline' | 'board' | 'analytics';
+export type ViewType = 'plan' | 'records' | 'overview' | 'roadmap' | 'timeline' | 'board' | 'analytics';
 
 export type TimelineScale = 'days' | 'weeks' | 'months';
 

@@ -225,7 +225,7 @@ export function BranchFields({ model }: { model: ReturnType<typeof useNewCounter
                         labelCls
                       }
                     >
-                      Телефон *
+                      Телефон
                     </label>
 
                     <BranchPhoneInput
@@ -253,7 +253,7 @@ export function BranchFields({ model }: { model: ReturnType<typeof useNewCounter
                         labelCls
                       }
                     >
-                      Email *
+                      Email
                     </label>
 
                     <EmailInput

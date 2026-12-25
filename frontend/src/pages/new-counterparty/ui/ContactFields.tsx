@@ -1,3 +1,4 @@
+import { singleLine } from '@/shared/lib/displayText';
 import { Trash2 } from 'lucide-react';
 import type { useNewCounterpartyModel } from '../model/useNewCounterpartyModel';
 import { labelCls } from '../model/config';
@@ -12,6 +13,7 @@ export function ContactFields({ model }: { model: ReturnType<typeof useNewCounte
 
   return (
     <div className="p-6 border-b border-[var(--border-color)] space-y-4">
+      <p className="work-muted">Для каждого контакта укажите имя или способ связи.</p>
       {contactPersons.map(
         (contact, index) => (
           <div
@@ -79,9 +81,7 @@ export function ContactFields({ model }: { model: ReturnType<typeof useNewCounte
                           {
                             ...contact,
                             [field]:
-                              event
-                                .target
-                                .value,
+                              singleLine(event.target.value),
                           },
                         )
                       }

@@ -1,26 +1,25 @@
+import { useLocation } from 'react-router-dom';
+import { refreshTicketEvents } from '@/entities/ticket/cache';
+import type { Notification } from '@/entities/api/client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNotificationKeys } from './queries';
 import {
   createContext,
   useContext,
   useEffect,
   useRef,
   useState,
-  useCallback,
   type ReactNode,
 } from 'react';
 import { notificationsApi, onTokenRefreshed } from '@/entities/api/client';
-import type { Notification } from '@/entities/api/client';
-import { useAuthStore } from '@/entities/session/model/authStore';
+
 
 interface NotificationsContextValue {
   unreadCount: number;
-  refreshUnreadCount: () => Promise<void>;
-  lastNotification: Notification | null;
 }
 
 const NotificationsContext = createContext<NotificationsContextValue>({
   unreadCount: 0,
-  refreshUnreadCount: async () => {},
-  lastNotification: null,
 });
 
 export function useNotifications() {
@@ -30,49 +29,26 @@ export function useNotifications() {
 const ORIGINAL_TITLE = document.title || 'DIO Desk';
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuthStore();
 
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [lastNotification, setLastNotification] = useState<Notification | null>(null);
+
+  const client = useQueryClient();
+  const { account, count, enabled: signedIn } = useNotificationKeys();
+  const { pathname } = useLocation();
+  const enabled = signedIn && !['/forgot-password', '/reset-password'].includes(pathname);
+  const { data: unreadCount = 0 } = useQuery({
+    queryKey: count,
+    queryFn: ({ signal }) => notificationsApi.getUnreadCount(signal),
+    enabled,
+  });
   const [tokenRefreshTrigger, setTokenRefreshTrigger] = useState(0);
 
   const blinkIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
-  const refreshDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const countRequest = useRef(0);
-  const refreshUnreadCount = useCallback(async () => {
-    const request = ++countRequest.current;
-    if (!user) {
-      setUnreadCount(0);
-      return;
-    }
-
-    try {
-      const count = await notificationsApi.getUnreadCount();
-      if (request === countRequest.current) setUnreadCount(count);
-    } catch (err) {
-      console.error('Failed to refresh unread count:', err);
-    }
-  }, [user]);
-
-  const scheduleRefreshUnreadCount = useCallback(() => {
-    if (refreshDebounceRef.current) {
-      clearTimeout(refreshDebounceRef.current);
-    }
-
-    refreshDebounceRef.current = setTimeout(() => {
-      refreshUnreadCount();
-    }, 250);
-  }, [refreshUnreadCount]);
-
-  // Первичная загрузка
-  useEffect(() => {
-    refreshUnreadCount();
-  }, [refreshUnreadCount]);
-
   // Подписка на обновление токена
   useEffect(() => {
+    if (!account) {
+      setTokenRefreshTrigger(0);
+      return;
+    }
     const unsubscribe = onTokenRefreshed(() => {
       console.log('[notifications] token refreshed, will reconnect SSE');
       setTokenRefreshTrigger(prev => prev + 1);
@@ -81,23 +57,52 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     return () => {
       unsubscribe();
     };
-  }, []);
+  }, [account]);
 
   // SSE
   useEffect(() => {
-    if (!user) return;
+    if (!account || !enabled) return;
 
     const controller = new AbortController();
-    abortRef.current = controller;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const ids = new Set<string>();
+    const numbers = new Set<string>();
+    let reconnect = false;
+    const refresh = () => {
+      if (controller.signal.aborted) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const root = ['notifications', account];
+        if (client.isMutating({ mutationKey: root }) || client.isMutating({ mutationKey: ['tickets'] })) {
+          refresh();
+          return;
+        }
+        void client.invalidateQueries({ queryKey: root });
+        if (reconnect || ids.size || numbers.size) {
+          refreshTicketEvents(client, ids, numbers, reconnect);
+          ids.clear();
+          numbers.clear();
+          reconnect = false;
+        }
+      }, 250);
+    };
+    let connected = false;
 
     notificationsApi.stream({
       signal: controller.signal,
       onOpen: () => {
-        console.log('[notifications] SSE connected');
+        if (connected || tokenRefreshTrigger > 0) {
+          reconnect = true;
+          refresh();
+        }
+        connected = true;
       },
-      onNotification: (notification) => {
-        setLastNotification(notification);
-        scheduleRefreshUnreadCount();
+      onNotification: (event: Notification) => {
+        if (event.type.toLowerCase().startsWith('ticket_')) {
+          if (event.data?.ticket_id) ids.add(String(event.data.ticket_id));
+          if (event.data?.number) numbers.add(String(event.data.number));
+        }
+        refresh();
       },
       onError: (err) => {
         console.error('[notifications] stream error:', err);
@@ -110,9 +115,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
     return () => {
       controller.abort();
-      abortRef.current = null;
+      clearTimeout(timer);
     };
-  }, [user, scheduleRefreshUnreadCount, tokenRefreshTrigger]);
+  }, [account, enabled, client, tokenRefreshTrigger]);
 
   // Мигание title
   useEffect(() => {
@@ -145,23 +150,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     };
   }, [unreadCount]);
 
-  useEffect(() => {
-    return () => {
-      if (blinkIntervalRef.current) clearInterval(blinkIntervalRef.current);
-      if (refreshDebounceRef.current) clearTimeout(refreshDebounceRef.current);
-      abortRef.current?.abort();
-      document.title = ORIGINAL_TITLE;
-    };
-  }, []);
-
   return (
-    <NotificationsContext.Provider
-      value={{
-        unreadCount,
-        refreshUnreadCount,
-        lastNotification,
-      }}
-    >
+    <NotificationsContext.Provider value={{ unreadCount }}>
       {children}
     </NotificationsContext.Provider>
   );

@@ -1,4 +1,5 @@
-import { PRODUCT_CATEGORIES, PRODUCT_STATUSES, ENVIRONMENTS, ATTRIBUTE_LABELS } from '../model/config';
+import type { ContractRate as ContractRateInput } from '@/entities/types';
+import { PRODUCT_CATEGORIES, PRODUCT_STATUSES, ATTRIBUTE_LABELS } from '../model/config';
 
 // ─── Phone mask ───────────────────────────────────────────────────────────────
 export function formatPhone(raw: string): string {
@@ -62,29 +63,6 @@ export const statusLabel = (v: string) =>
 
 export const statusDot = (s: string) =>
   statusMeta(s)?.dot ?? 'bg-[var(--hover-1)]';
-
-const envLabel = (v: string) =>
-  ENVIRONMENTS.find(e => e.value === v)?.label ?? v;
-
-const envBadgeClass = (e: string) => {
-  if (e === 'production') {
-    return 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
-  }
-
-  if (e === 'staging') {
-    return 'bg-yellow-500/10 text-[var(--warning)] border border-[var(--warning)]/15';
-  }
-
-  if (e === 'testing') {
-    return 'bg-blue-500/10 text-[var(--info)] border border-blue-500/20';
-  }
-
-  if (e === 'development') {
-    return 'bg-purple-500/10 text-[var(--info)] border border-[var(--info)]/15';
-  }
-
-  return 'bg-[var(--hover-1)] text-[var(--text-primary)]/40 border border-white/10';
-};
 
 export const getAttrLabel = (k: string) =>
   ATTRIBUTE_LABELS[k] || k.replace(/_/g, ' ');

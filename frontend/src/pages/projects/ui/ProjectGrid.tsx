@@ -22,10 +22,10 @@ type Props = {
 };
 
 export function ProjectGrid({ view, projects, companies, showTasks, customerId }: Props) {
-  const counts = useProjectProgress(projects, showTasks);
+  const { root, counts } = useProjectProgress(projects, showTasks);
   const names = new Map(companies.map((c) => [c.id, c.name]));
   return (
-    <div className={view === 'grid' ? 'project-grid' : 'project-list'}>
+    <div ref={root} className={view === 'grid' ? 'project-grid' : 'project-list'}>
       {view === 'list' && (
         <div className="project-columns" aria-hidden="true">
           <span>Проект</span>
@@ -51,7 +51,7 @@ export function ProjectGrid({ view, projects, companies, showTasks, customerId }
         const date = new Date(project.created_at).toLocaleDateString('ru-RU');
         const company = names.get(counterparty_id);
         return (
-          <article className="project-tile" key={id}>
+          <article data-project-id={id} className="project-tile" key={id}>
             <div className="project-tile-top">
               <Folder size={26} color={color} strokeWidth={1.7} />
               <span title={`Создан ${date}`}>{key}</span>
@@ -73,7 +73,7 @@ export function ProjectGrid({ view, projects, companies, showTasks, customerId }
                 project.owner_id === customerId ? (
                   'Владелец'
                 ) : (
-                  'Участник'
+                  counterparty_id ? 'Проект компании' : 'Участник'
                 )
               ) : (
                 'Внутренний проект'

@@ -24,7 +24,8 @@ export const tasksApi = {
   // Получить Kanban-доску
     getKanban: async (
     context: TaskKanbanContext,
-    filters?: TaskKanbanFilters
+    filters?: TaskKanbanFilters,
+    signal?: AbortSignal
   ): Promise<TaskKanbanResponse> => {
     const searchParams = new URLSearchParams();
     searchParams.append('page', String(filters?.page ?? 1));
@@ -42,7 +43,7 @@ export const tasksApi = {
     const response = await api.post<TaskKanbanResponse>(
       '/api/v1/tasks/kanban',
       context,
-      { params: searchParams }
+      { params: searchParams, signal }
     );
 
     return response.data;

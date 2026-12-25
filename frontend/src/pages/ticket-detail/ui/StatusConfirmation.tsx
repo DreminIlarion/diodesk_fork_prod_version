@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import { ActionButton } from '@/shared/ui/ActionButton';
@@ -10,6 +11,8 @@ export const actions: Record<string, string> = {
   open: 'Открыть',
   in_progress: 'В работу',
   waiting: 'Ожидать ответа',
+  paused: 'На паузу',
+  rejected: 'Отклонить',
   resolved: 'Отметить решённой',
   closed: 'Закрыть заявку',
   reopened: 'Переоткрыть',
@@ -24,6 +27,8 @@ interface Props {
 
 export function StatusConfirmation({model, target, onClose}: Props) {
   const {ticket, updatingStatus, archiving, handleStatusChange} = model;
+  const [reason,setReason] = useState('');
+  const pause = target === 'paused';
   const cancel = target === 'canceled';
   const busy = updatingStatus || archiving;
 
@@ -31,7 +36,7 @@ export function StatusConfirmation({model, target, onClose}: Props) {
     <Dialog.Portal>
       <Dialog.Overlay className="ts-shade"/>
       <Dialog.Content className="ts-confirm">
-        <Dialog.Title>{cancel ? 'Отменить заявку?' : 'Изменить статус заявки?'}</Dialog.Title>
+        <Dialog.Title>{!model.isStaff ? (target==='closed' ? 'Подтвердить решение?' : 'Вернуть заявку в работу?') : cancel ? 'Отменить заявку?' : 'Изменить статус заявки?'}</Dialog.Title>
         <Dialog.Description asChild>
           <div>
             <div className="ts-change">
@@ -41,12 +46,16 @@ export function StatusConfirmation({model, target, onClose}: Props) {
             {cancel && <p>Вернуть заявку в работу после отмены нельзя.</p>}
           </div>
         </Dialog.Description>
+        {pause && <label className="block my-3 text-sm">Причина паузы
+          <textarea maxLength={500} required value={reason} onChange={e=>setReason(e.target.value)}
+            className="mt-2 block w-full rounded-lg border border-[var(--border-color)] bg-[var(--bg-card)] p-3"
+            placeholder="Например, ждём обновления сервера" /></label>}
         <footer>
           <Dialog.Close className="ts-reset" disabled={busy}>Не менять</Dialog.Close>
-          <ActionButton variant={cancel ? 'default' : 'save'} disabled={busy}
-            onClick={() => handleStatusChange(target)}>
+          <ActionButton variant={cancel ? 'default' : 'save'} disabled={busy || (pause && !reason.trim())}
+            onClick={() => handleStatusChange(target, pause ? reason.trim() : undefined)}>
             {updatingStatus && <Loader2 className="animate-spin" size={16}/>}
-            {cancel ? 'Отменить заявку' : 'Изменить статус'}
+            {!model.isStaff ? (target==='closed' ? 'Закрыть заявку' : 'Вернуть в работу') : cancel ? 'Отменить заявку' : 'Изменить статус'}
           </ActionButton>
         </footer>
       </Dialog.Content>

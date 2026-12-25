@@ -38,8 +38,9 @@ class NotificationFactory:
         return [
             Notification(
                 user_id=target,
-                title=f"Тикет {action}",
-                message=f"Тикет #{event.number} «{event.title}» был {action}.",
+                title="Исполнитель снят" if event.assignee_id is None else f"Тикет {action}",
+                message=(f"С заявки #{event.number} снят исполнитель." if event.assignee_id is None
+                         else f"Тикет #{event.number} «{event.title}» был {action}."),
                 type=NotificationType.TICKET_ASSIGNED,
                 data={
                     "ticket_id": str(event.ticket_id),
@@ -48,7 +49,7 @@ class NotificationFactory:
                     "ticket_title": event.title,
                     "ticket_url": f"{settings.frontend_url}/tickets/{event.number}",
                     "assigned_by": str(event.assigned_by),
-                    "assignee_id": str(event.assignee_id),
+                    "assignee_id": str(event.assignee_id) if event.assignee_id else None,
                     "old_assignee": (
                         None if event.old_assignee is None else str(event.old_assignee)
                     ),

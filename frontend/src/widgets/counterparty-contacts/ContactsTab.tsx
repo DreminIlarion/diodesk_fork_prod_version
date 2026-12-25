@@ -1,3 +1,4 @@
+import { ContactLink } from '@/shared/ui/CopyValue';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -113,7 +114,7 @@ function ContactPersonModal({ counterpartyId, person, onClose, onSaved }: {
   )
 }
 
-export function ContactsTab({ counterpartyId, persons, customers, onRefresh }: {
+export function ContactsTab({ counterpartyId, persons, onRefresh }: {
   counterpartyId: string
   persons: ContactPerson[]
   customers: CounterpartyCustomer[]
@@ -157,8 +158,8 @@ export function ContactsTab({ counterpartyId, persons, customers, onRefresh }: {
                     <p className="font-semibold text-[var(--text-primary)] truncate">{p.full_name} {p.user_id && <span className="ml-2 text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">привязан</span>}</p>
                     {p.position && <p className="text-sm text-[var(--text-primary)]/50">{p.position} {p.extension && `• доб. ${p.extension}`}</p>}
                     <div className="flex flex-wrap gap-3 mt-1.5 text-sm text-[var(--text-primary)]/60">
-                      {p.phone && <a href={`tel:${p.phone}`} className="flex items-center gap-1 hover:text-[var(--accent)]"><Phone size={14}/>{p.phone}</a>}
-                      {p.email && <a href={`mailto:${p.email}`} className="flex items-center gap-1 hover:text-[var(--accent)]"><Mail size={14}/>{p.email}</a>}
+                      {p.phone && <ContactLink href={`tel:${p.phone}`} className="flex items-center gap-1 hover:text-[var(--accent)]"><Phone size={14}/>{p.phone}</ContactLink>}
+                      {p.email && <ContactLink href={`mailto:${p.email}`} className="flex items-center gap-1 hover:text-[var(--accent)]"><Mail size={14}/>{p.email}</ContactLink>}
                     </div>
                     {p.messengers && Object.keys(p.messengers).length>0 && <p className="text-xs text-[var(--text-primary)]/40 mt-1">Мессенджеры: {Object.entries(p.messengers).map(([k,v])=>`${k}: ${v}`).join(' • ')}</p>}
                   </div>

@@ -3,13 +3,17 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.iam.domain.authz import Subject
+from src.iam.schemas import CurrentUser
 from src.shared.domain.events import EventPublisher
 from src.shared.domain.exceptions import NotFoundError
 from src.shared.schemas import Page, Pagination
 
 from ..domain.entities import Comment, Ticket
 from ..domain.repos import CommentRepository, ReactionRepository, TicketRepository
-from ..domain.vo import CommentType
+from src.activity_logs.recorder import ActivityLogRecorder
+from src.shared.domain.repos import finalize
+from ..domain.authz import TicketAuthZService
+from ..domain.vo import CommentType, TicketStatus
 from ..mappers import map_comment_to_response, map_comment_with_reactions_to_response
 from ..schemas import CommentCreate, CommentEdit, CommentResponse, CommentWithReactionsResponse
 
@@ -22,17 +26,27 @@ class CommentService:
             comment_repo: CommentRepository,
             reaction_repo: ReactionRepository,
             event_publisher: EventPublisher,
+            activity_log_recorder: ActivityLogRecorder | None = None,
     ) -> None:
         self.session = session
         self.ticket_repo = ticket_repo
         self.comment_repo = comment_repo
         self.reaction_repo = reaction_repo
         self.event_publisher = event_publisher
+        self.activity_log_recorder = activity_log_recorder
+
+    async def _save_message(self, ticket: Ticket, message: Comment, subject: CurrentUser, kind: CommentType) -> None:
+        if (ticket.status == TicketStatus.WAITING and kind == CommentType.PUBLIC
+                and TicketAuthZService.is_customer_author(subject, ticket)):
+            ticket.start_progress(subject.id)
+            await self.ticket_repo.update(ticket)
+        await finalize(self.session, ticket, message, activity_recorder=self.activity_log_recorder,
+                       event_publisher=self.event_publisher)
 
     @staticmethod
     def _prepare_comment(
             ticket: Ticket,
-            current_subject: Subject,
+            current_subject: CurrentUser,
             text: str,
             comment_type: CommentType,
             parent_comment: Comment | None = None,
@@ -61,7 +75,7 @@ class CommentService:
         return reply, parent_comment
 
     async def add_comment(
-            self, ticket_id: UUID, data: CommentCreate, current_subject: Subject,
+            self, ticket_id: UUID, data: CommentCreate, current_subject: CurrentUser,
     ) -> CommentResponse:
         """Добавление комментария к тикету"""
 
@@ -78,12 +92,7 @@ class CommentService:
             comment_type=data.type,
         )
         await self.comment_repo.create(comment)
-        await self.ticket_repo.update(ticket)
-        await self.session.commit()
-
-        # 3. Публикация доменных событий
-        for event in comment.collect_events():
-            await self.event_publisher.publish(event)
+        await self._save_message(ticket, comment, current_subject, data.type)
 
         return map_comment_to_response(comment)
 
@@ -92,7 +101,7 @@ class CommentService:
             ticket_id: UUID,
             parent_comment_id: UUID,
             data: CommentCreate,
-            current_subject: Subject,
+            current_subject: CurrentUser,
     ) -> CommentResponse:
         """Добавление ответа на комментарий"""
 
@@ -120,12 +129,7 @@ class CommentService:
         )
         await self.comment_repo.update(parent_comment)
         await self.comment_repo.create(reply)
-        await self.ticket_repo.update(ticket)
-        await self.session.commit()
-
-        # 5. Публикация доменных событий
-        for event in reply.collect_events():
-            await self.event_publisher.publish(event)
+        await self._save_message(ticket, reply, current_subject, data.type)
 
         return map_comment_to_response(reply)
 

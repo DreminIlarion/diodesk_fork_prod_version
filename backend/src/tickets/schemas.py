@@ -223,7 +223,7 @@ class TicketCreate(TicketBase):
 class TicketAssign(BaseModel):
     """Назначение тикета на пользователя"""
 
-    assignee_id: UUID = Field(..., description="ID пользователя, на которого назначается тикет")
+    assignee_id: UUID | None = Field(..., description="ID исполнителя или null для снятия")
 
 
 class TicketStatusChange(BaseModel):
@@ -264,6 +264,7 @@ class PredictionConfidence(BaseModel):
 class PredictionResponse(BaseModel):
     """API схема ответа с определённым приоритетом и сгенерированными тегами"""
 
+    source: str = "model"
     suggested_priority: Priority = Field(..., description="Предложенный приоритет")
     suggested_tags: list[Tag] = Field(
         default_factory=list, min_length=1, max_length=10, description="Предложенные теги"

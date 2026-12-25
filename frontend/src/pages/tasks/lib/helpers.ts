@@ -1,10 +1,7 @@
 import type { TaskStatus } from '@/entities/types';
-import { COL_ORDER, ST_LABEL } from '../model/config';
+import { ST_LABEL } from '../model/config';
 import { type TaskViewItem } from '../model/types';
 import { apiErr } from './taskUtils';
-
-const DRAG_TRANSITIONS = (from: TaskStatus): TaskStatus[] =>
-  COL_ORDER.filter((status) => status !== from);
 
 export function statusErr(err: any, task: TaskViewItem, to: TaskStatus) {
   const raw = apiErr(err);

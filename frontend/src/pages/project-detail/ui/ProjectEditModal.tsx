@@ -1,8 +1,10 @@
+import { displayText, singleLine } from '@/shared/lib/displayText';
+import { directories } from '@/entities/api/directories';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Loader2, X, Check, Pencil } from 'lucide-react';
-import { projectsApi, usersApi } from '@/entities/api/client';
+import { projectsApi } from '@/entities/api/client';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { useToast } from '@/shared/ui/use-toast';
 import type { Project, SimpleUser } from '@/entities/types';
@@ -70,7 +72,7 @@ export function ProjectEditModal({
 
       try {
         // API ограничивает размер страницы 100 пользователями.
-        const response = await usersApi.directory();
+        const response = await directories.users();
 
         if (alive) {
           setUsers((response.items ?? []).filter(isUserActive));
@@ -189,7 +191,7 @@ export function ProjectEditModal({
 
             <input
               value={name}
-              onChange={event => setName(event.target.value)}
+              onChange={event => setName(singleLine(event.target.value))}
               placeholder="Название проекта"
               className="w-full rounded-xl border border-[var(--border-color)] bg-[var(--hover-2)] px-4 py-3 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
               autoFocus
@@ -203,7 +205,7 @@ export function ProjectEditModal({
 
             <textarea
               value={description}
-              onChange={event => setDescription(event.target.value)}
+              onChange={event => setDescription(displayText(event.target.value))}
               rows={4}
               placeholder="Описание проекта"
               className="w-full resize-y rounded-xl border border-[var(--border-color)] bg-[var(--hover-2)] px-4 py-3 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"

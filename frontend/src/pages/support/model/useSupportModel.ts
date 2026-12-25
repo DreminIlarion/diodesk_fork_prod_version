@@ -1,21 +1,16 @@
-import { collectPages } from '@/shared/lib/pagination';
-import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useRef, useState } from 'react';
 import { useAuthStore } from '@/entities/session/model/authStore';
-import { ticketsApi, counterpartiesApi } from '@/entities/api/client';
+import { ticketsApi } from '@/entities/api/client';
 import { attachmentsApi } from '@/entities/api/attachments';
-import type { Counterparty, TicketType, TicketPriority } from '@/entities/types';
-import { STAFF_ROLES, MAX_FILE_SIZE, MAX_FILES, CATEGORIES } from './config';
+import type { TicketType, TicketPriority } from '@/entities/types';
+import { MAX_FILE_SIZE, MAX_FILES, CATEGORIES } from './config';
 import { type SupportCategory } from './types';
-import { getCounterpartyName } from '../lib/helpers';
 
 export function useSupportModel() {
-  const navigate = useNavigate();
 
   const { user } = useAuthStore();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const companyDropdownRef = useRef<HTMLDivElement>(null);
 
   // ===========================================================================
   // Permissions
@@ -24,29 +19,17 @@ export function useSupportModel() {
   const currentUserId = user?.id ?? user?.user_id;
 
   const isCustomer =
-    user?.roles?.some(
+    (user?.roles ?? [user?.role]).some(
       (role) =>
         role === 'customer' ||
         role === 'customer_admin',
-    ) ?? false;
-
-  const canSelectCompany =
-    !isCustomer &&
-    (
-      user?.roles?.some((role) =>
-        STAFF_ROLES.includes(role),
-      ) ?? false
     );
-
-  // ===========================================================================
-  // Form
-  // ===========================================================================
 
   const [category, setCategory] =
     useState<SupportCategory>('question');
 
-  const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const title = Array.from(description.trim().split(/\r?\n/)[0]).slice(0,85).join('');
 
   const [files, setFiles] = useState<File[]>([]);
 
@@ -60,153 +43,6 @@ export function useSupportModel() {
   } | null>(null);
 
   const [uploadWarning, setUploadWarning] = useState('');
-
-  // ===========================================================================
-  // Company
-  // ===========================================================================
-
-  const [companies, setCompanies] = useState<Counterparty[]>([]);
-
-  const [selectedCompany, setSelectedCompany] =
-    useState<Counterparty | null>(null);
-
-  const [customerCompany, setCustomerCompany] =
-    useState<Counterparty | null>(null);
-
-  const [companySearch, setCompanySearch] = useState('');
-
-  const [showCompanyDropdown, setShowCompanyDropdown] =
-    useState(false);
-
-  const [loadingCompanies, setLoadingCompanies] =
-    useState(false);
-
-  const [loadingCustomerCompany, setLoadingCustomerCompany] =
-    useState(false);
-
-  // ===========================================================================
-  // Load customer's company
-  // ===========================================================================
-
-  useEffect(() => {
-    if (!isCustomer || !user?.counterparty_id) {
-      setCustomerCompany(null);
-      return;
-    }
-
-    let cancelled = false;
-
-    const load = async () => {
-      setLoadingCustomerCompany(true);
-
-      try {
-        const cp = await counterpartiesApi.getById(
-          user.counterparty_id!,
-        );
-
-        if (!cancelled) {
-          setCustomerCompany(cp);
-        }
-      } catch (err) {
-        console.error(
-          'Failed to load customer company:',
-          err,
-        );
-      } finally {
-        if (!cancelled) {
-          setLoadingCustomerCompany(false);
-        }
-      }
-    };
-
-    void load();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [isCustomer, user?.counterparty_id]);
-
-  // ===========================================================================
-  // Load companies for staff
-  // ===========================================================================
-
-  useEffect(() => {
-    if (!canSelectCompany) {
-      setCompanies([]);
-      return;
-    }
-
-    let cancelled = false;
-
-    const load = async () => {
-      setLoadingCompanies(true);
-
-      try {
-        const response = await collectPages((page, size) => counterpartiesApi.getAll(page, size));
-
-        if (!cancelled) {
-          setCompanies(response.items);
-        }
-      } catch (err) {
-        console.error(
-          'Failed to load companies:',
-          err,
-        );
-      } finally {
-        if (!cancelled) {
-          setLoadingCompanies(false);
-        }
-      }
-    };
-
-    void load();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [canSelectCompany]);
-
-  // ===========================================================================
-  // Outside click
-  // ===========================================================================
-
-  useEffect(() => {
-    const handleOutside = (event: MouseEvent) => {
-      if (
-        companyDropdownRef.current &&
-        !companyDropdownRef.current.contains(
-          event.target as Node,
-        )
-      ) {
-        setShowCompanyDropdown(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleOutside);
-
-    return () => {
-      document.removeEventListener('mousedown', handleOutside);
-    };
-  }, []);
-
-  // ===========================================================================
-  // Filter companies
-  // ===========================================================================
-
-  const filteredCompanies = companies.filter((cp) => {
-    if (!companySearch.trim()) return true;
-
-    const query = companySearch.toLowerCase();
-
-    return (
-      getCounterpartyName(cp).toLowerCase().includes(query) ||
-      cp.inn?.includes(companySearch)
-    );
-  });
-
-  const selectedCounterpartyId = isCustomer
-    ? user?.counterparty_id
-    : selectedCompany?.id;
 
   // ===========================================================================
   // Files
@@ -268,25 +104,15 @@ export function useSupportModel() {
       return;
     }
 
-    if (!title.trim()) {
-      setError('Укажите тему обращения.');
-      return;
-    }
-
     if (!description.trim()) {
       setError('Добавьте описание обращения.');
       return;
     }
 
-    if (!selectedCounterpartyId) {
-      setError(
-        isCustomer
-          ? 'Не удалось определить контрагента.'
-          : 'Выберите контрагента, от имени которого создаётся обращение.',
-      );
+    if (isCustomer && !user?.counterparty_id) {
+      setError('К профилю не привязана организация. Напишите в поддержку по почте.');
       return;
     }
-
     setSubmitting(true);
 
     try {
@@ -323,14 +149,14 @@ export function useSupportModel() {
 
         type: ticketType,
 
-        counterparty_id: selectedCounterpartyId,
+        counterparty_id: isCustomer ? user?.counterparty_id : undefined,
 
         reporter_id: currentUserId,
 
         tags: [
           {
             name: 'Поддержка DIO Desk',
-            color: '#60a5fa',
+            color: '#b55447',
           },
           {
             name: categoryLabel,
@@ -403,24 +229,18 @@ export function useSupportModel() {
     setUploadWarning('');
 
     setCategory('question');
-    setTitle('');
+
     setDescription('');
     setFiles([]);
 
     setError('');
 
-    if (canSelectCompany) {
-      setSelectedCompany(null);
-      setCompanySearch('');
-    }
   };
 
   return {
-    navigate, createdTicket, uploadWarning, resetForm, handleSubmit, category,
-    setCategory, isCustomer, loadingCustomerCompany, customerCompany, canSelectCompany,
-    companyDropdownRef, companySearch, setCompanySearch, setSelectedCompany,
-    setShowCompanyDropdown, loadingCompanies, showCompanyDropdown, filteredCompanies,
-    title, setTitle, description, setDescription, fileInputRef, addFiles, files,
-    removeFile, error, submitting, selectedCounterpartyId,
+    createdTicket, uploadWarning, resetForm, handleSubmit, category,
+    setCategory, isCustomer, sender:user?.full_name || user?.username || user?.email,
+    description, setDescription, fileInputRef, addFiles, files,
+    removeFile, error, submitting,
   };
 }

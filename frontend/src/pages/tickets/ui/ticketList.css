@@ -1,0 +1,101 @@
+.ticket-table,.tl-card { container:ticketList / inline-size; }
+.tl-grid {
+  display:grid; grid-template-columns:minmax(0,2.4fr) minmax(0,1.3fr) minmax(0,1.55fr) 150px 105px;
+  padding:14px 54px 14px 18px; align-items:center; gap:16px; font-size:14px; color:var(--text-primary);
+}
+.tl-grid[data-people=false] { grid-template-columns:minmax(0,2.4fr) minmax(0,1.3fr) 150px 105px; }
+.tl-head { background:var(--hover-1); color:var(--text-secondary); font-size:13px; font-weight:600; padding-block:12px; }
+.tl-item { position:relative; transition:background .16s; border-top:1px solid var(--border-color); }
+.tl-item:hover,.tl-item:focus-within { background:var(--hover-1); }
+.tl-item[data-highlight=true] { box-shadow:inset 0 0 0 2px var(--accent); }
+.tl-item[data-priority=critical] { box-shadow:inset 3px 0 var(--priority-critical-text); }
+.tl-menu { position:absolute; right:8px; top:50%; transform:translateY(-50%); }
+.tl-topic strong {
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
+  font-size:16px; line-height:1.4; font-weight:600; overflow-wrap:anywhere;
+}
+.tl-grid:hover .tl-topic strong { text-decoration:underline; text-underline-offset:3px; }
+.tl-meta,.tl-grid small,.tl-grid time { color:var(--text-secondary); font-size:13px; }
+.tl-meta,.tl-grid small { display:flex; align-items:center; gap:6px; }
+.tl-meta { flex-wrap:wrap; margin-top:6px; overflow-wrap:anywhere; }
+.tl-meta span:first-child { font-variant-numeric:tabular-nums; background:var(--hover-2); padding:2px 6px; border-radius:5px; }
+.tl-account,.tl-people,.tl-state { display:grid; gap:5px; min-width:0; grid-template-columns:minmax(0,1fr); }
+.tl-account span,.tl-people span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tl-account svg { flex:none; }
+.tl-people em { display:inline-block; font-size:12px; color:var(--text-secondary); font-style:normal; margin-right:6px; }
+.tl-card { border:1px solid var(--border-color); background:var(--bg-card); border-radius:13px; }
+@container ticketList (max-width:1080px) {
+  .tl-head { display:none; }
+  .tl-item .tl-grid { grid-template-columns:minmax(0,1fr) minmax(175px,25%) 148px; gap:9px 16px; }
+  .tl-topic { grid-area:1/1; }
+  .tl-account { grid-area:2/1; display:flex; align-items:center; gap:12px; color:var(--text-secondary); font-size:13px; }
+  .tl-account small { min-width:0; }
+  .tl-people { grid-area:1/2/3/3; }
+  .tl-state { grid-area:1/3; }
+  .tl-grid time { grid-area:2/3; }
+  .tl-grid[data-people=false] .tl-topic,.tl-grid[data-people=false] .tl-account { grid-column:1/3; }
+}
+@container ticketList (max-width:710px) {
+  .tl-item .tl-grid { display:flex; flex-direction:column; align-items:stretch; padding:15px; gap:10px; }
+  .tl-menu { top:7px; right:6px; transform:none; }
+  .tl-topic { padding-right:29px; }
+  .tl-topic strong { font-size:16px; -webkit-line-clamp:3; }
+  .tl-state { order:1; display:flex; flex-wrap:wrap; gap:9px; }
+  .tl-grid time { order:2; }
+  .tl-people { border-top:1px solid var(--border-color); padding-top:9px; }
+  .tl-people em { min-width:85px; }
+  .tl-account { flex-wrap:wrap; gap:4px 10px; }
+}
+
+@media (max-width:760px) {
+  .tl-page { --section-gap:12px; }
+  .tl-page .section-subtitle { display:none; }
+  .tl-page .tl-quick { overflow-x:auto; flex-wrap:nowrap; padding-bottom:5px; }
+  .tl-page .tl-quick button { white-space:nowrap; padding:8px 10px; }
+  .tl-page .section-heading { gap:8px; }
+}
+@container ticketList (max-width:710px) {
+  .tl-item .tl-grid { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+  .tl-item .tl-grid > :is(.tl-topic,.tl-account,.tl-people) { grid-area:auto / 1 / auto / -1; }
+  .tl-item .tl-state { grid-area:auto / 1 / auto / -1; }
+  .tl-item time { grid-area:auto / 1 / auto / -1; }
+  .tl-item time { font-size:12px; }
+}
+
+.tl-page { --section-gap:16px; }
+.tl-state .ticket-badge { white-space:nowrap; }
+.tl-topic .ticket-badge { font-weight:500; }
+.tl-controls { display:grid; min-width:0; grid-template-columns:minmax(0,1fr); gap:13px; padding:16px; border:1px solid var(--border-color); border-radius:16px; background:var(--bg-card); }
+.tl-quick .work-choice { border-radius:20px; font-size:14px; padding:7px 12px; }
+.tl-quick .work-choice[aria-pressed=true] { background:var(--accent-soft); box-shadow:none; }
+.tl-summary { display:flex; align-items:center; gap:6px 16px; flex-wrap:wrap; font-size:14px; color:var(--text-secondary); }
+.tl-summary strong { color:var(--text-primary); font-size:18px; }
+.tl-summary>span+span { margin-left:auto; }
+.tl-page .ticket-table { background:var(--bg-card);border-radius:16px; }
+.tl-head {border-radius:16px 16px 0 0;letter-spacing:.01em}
+.tl-item:last-child {border-radius:0 0 16px 16px}
+.tl-page .tl-quick {gap:6px;align-items:center}
+.tl-quick .work-choice {font-size:14px;border-radius:10px;padding:7px 11px}
+.tl-grid .tl-company { display:flex; align-items:center; gap:6px; min-width:0; }
+.tl-company svg { color:var(--text-secondary); }
+.tl-people { grid-template-columns:auto minmax(0,1fr); gap:3px 9px; align-items:center; }
+.tl-people>i { display:grid; place-items:center; border-radius:50%; font-size:14px; font-style:normal; font-weight:650; width:32px; height:32px; grid-row:1/3; background:var(--hover-2); color:var(--text-primary); }
+.tl-people>span { grid-column:2; font-size:13px; color:var(--text-secondary); }
+.tl-people .tl-owner { font-weight:600; color:var(--text-primary); font-size:14px; }
+.tl-people .tl-owner em { display:block; font-weight:400; margin:0; }
+.tl-card .tl-topic strong { font-size:16px; }
+@container ticketList (max-width:710px) {
+  .tl-people em { min-width:0; }
+  .tl-people .tl-owner em { display:inline; margin-right:6px; }
+  .tl-item .tl-grid { padding:14px; }
+  .tl-item .tl-account { display:grid; grid-template-columns:minmax(0,1fr); }
+  .tl-state { align-items:center; }
+  .tl-grid time { text-align:left; }
+}
+@media (max-width:760px) {
+  .tl-page { --section-gap:12px; }
+  .tl-controls { padding:10px; gap:10px; }
+  .tl-summary strong { font-size:16px; }
+  .tl-summary { font-size:13px; gap:5px 10px; }
+  .tl-controls .section-search { padding-right:8px; }
+}
