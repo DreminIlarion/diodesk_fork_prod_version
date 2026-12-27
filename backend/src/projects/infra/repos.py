@@ -213,7 +213,9 @@ class SqlProjectMemberRepository(SqlAlchemyRepository[ProjectMember, ProjectMemb
             stmt = stmt.where(self.model.project_id == project_id)
 
         if include_project_roles is not None:
-            stmt = stmt.where(self.model.roles.in_(include_project_roles))
+            stmt = stmt.where(or_(False, *(
+                self.model.roles.contains([role.value]) for role in include_project_roles
+            )), self.model.deleted_at.is_(None))
 
         return await self._paginate(stmt, pagination)
 

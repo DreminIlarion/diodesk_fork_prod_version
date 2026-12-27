@@ -6,6 +6,7 @@ from ..iam.dependencies import CurrentUserDep, require_role
 from ..iam.domain.constants import SUPPORT_TEAM
 from ..shared.dependencies import PaginationDep
 from ..shared.schemas import Page
+from ..shared.domain.exceptions import NotFoundError
 from .dependencies import ProductFiltersDep, ProductRepoDep, ProductServiceDep
 from .domain.vo import ProductCategory
 from .mappers import map_product_to_response
@@ -80,3 +81,11 @@ async def get_products(
         pagination, category=filters.category, status=filters.status, search=filters.query
     )
     return page.to_response(map_product_to_response)
+
+
+@router.get("/{product_id}", dependencies=[Depends(require_role(SUPPORT_TEAM))])
+async def get_product(product_id: UUID, repository: ProductRepoDep) -> ProductResponse:
+    product = await repository.read(product_id)
+    if product is None:
+        raise NotFoundError("Product not found")
+    return map_product_to_response(product)

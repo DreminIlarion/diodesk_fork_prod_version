@@ -3,6 +3,7 @@ from uuid import UUID
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..shared.utils.time import current_datetime
 from ..iam.domain.exceptions import PermissionDeniedError
 from ..iam.domain.vo import UserRole
 from ..shared.domain.exceptions import AlreadyExistsError, NotFoundError
@@ -85,7 +86,27 @@ class ProductService:
                     f"Product with registration number {data.registration_number} already exists"
                 )
 
-        product.change_registration_number(data.registration_number, changed_by=updated_by)
+        changes = data.model_dump(exclude_unset=True)
+        for key in ("name", "vendor", "category", "status", "attributes"):
+            if key in changes and changes[key] is None:
+                raise ValueError(f"Поле {key} не может быть пустым")
+        if data.category and data.category != product.category and "attributes" not in changes:
+            raise ValueError("Укажите характеристики новой категории")
+        if "category" in changes or "attributes" in changes:
+            validate_product_attributes(data.category or product.category,
+                                        changes.get("attributes", product.attributes))
+        if "status" in changes:
+            if data.status == ProductStatus.ARCHIVED or product.status == ProductStatus.ARCHIVED:
+                raise ValueError("Архивация недоступна при редактировании")
+            product.change_status(data.status, changed_by=updated_by)
+        if "registration_number" in changes:
+            product.change_registration_number(data.registration_number, changed_by=updated_by)
+        for key in ("name", "vendor", "description", "version", "category", "attributes"):
+            if key in changes:
+                setattr(product, key, changes[key])
+        if changes:
+            product.updated_at = current_datetime()
+            product.updated_by = updated_by
         await self.repository.update(product)
         try:
             await self.session.commit()

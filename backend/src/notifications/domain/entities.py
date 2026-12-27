@@ -44,15 +44,11 @@ class UserPreference(Entity):
     notification_type: NotificationType
 
     # По каким каналам получать уведомления
-    enabled_channels: set[ChannelType] = field(default_factory=set)
+    counterparty_id: UUID | None = None
+    enabled_channels: set[ChannelType] = field(default_factory=lambda: {ChannelType.IN_APP})
 
     # Дополнительные настройки
     muted_until: datetime | None = None
-
-    def __post_init__(self) -> None:
-        # 1. Добавление каналов по умолчанию
-        if not self.enabled_channels:
-            self.enabled_channels = {ChannelType.EMAIL, ChannelType.IN_APP}
 
     @property
     def is_muted(self) -> bool:

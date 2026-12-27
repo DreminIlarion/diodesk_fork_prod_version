@@ -3,7 +3,7 @@ import { useTicketStatus } from '@/entities/ticket/queries';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ticketsApi } from '@/entities/api/client';
-import { useIsMutating } from '@tanstack/react-query';
+import { useIsMutating, useQueryClient } from '@tanstack/react-query';
 import type { TicketListItem, SimpleUser } from '@/entities/types';
 import { useToast } from '@/shared/ui/use-toast';
 import { STATUS_MAP } from './config';
@@ -16,6 +16,7 @@ export function useTicketActionsModel({
 
   const pending = useIsMutating({ mutationKey: ['tickets', 'change-status', ticket.id] }) > 0;
   const navigate = useNavigate();
+  const client = useQueryClient();
   const { toast } = useToast();
 
   const [open, setOpen] = useState(false);
@@ -54,12 +55,12 @@ export function useTicketActionsModel({
 
     const btnRect = btn.getBoundingClientRect();
 
-    const MENU_W = 270;
+    const MENU_W = Math.min(308, window.innerWidth - 16);
     const GAP = 8;
     const PAD = 8;
 
     // если меню уже в DOM — берём реальную высоту, иначе fallback
-    const menuH = menu?.offsetHeight ?? 320;
+    const menuH = Math.min(menu?.scrollHeight ?? 320, window.innerHeight - PAD * 2);
 
     const spaceBelow = window.innerHeight - btnRect.bottom - GAP;
     const spaceAbove = btnRect.top - GAP;
@@ -81,6 +82,7 @@ export function useTicketActionsModel({
       top,
       left,
       width: MENU_W,
+      maxHeight: window.innerHeight - PAD * 2,
       zIndex: 2500,
     });
   }, []);
@@ -88,6 +90,9 @@ export function useTicketActionsModel({
   useEffect(() => {
     if (!open) return;
 
+    if (!showAssigneeMenu && document.activeElement === buttonRef.current) {
+      menuRef.current?.querySelector<HTMLButtonElement>('button:enabled')?.focus({preventScroll:true});
+    }
     // 1) первичный расчёт
     recalcMenu();
 
@@ -95,7 +100,7 @@ export function useTicketActionsModel({
     const raf = requestAnimationFrame(() => recalcMenu());
 
     return () => cancelAnimationFrame(raf);
-  }, [open, showAssigneeMenu, recalcMenu]);
+  }, [open, showAssigneeMenu, loadingUsers, recalcMenu]);
 
   useEffect(() => {
     if (!open) return;
@@ -151,6 +156,7 @@ export function useTicketActionsModel({
     const handler = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       closeMenu();
+      buttonRef.current?.focus({preventScroll:true});
     };
 
     document.addEventListener('keydown', handler);
@@ -257,6 +263,7 @@ export function useTicketActionsModel({
 
     try {
       await ticketsApi.assignTicket(ticket.id, userId);
+      void client.invalidateQueries({queryKey:['tickets','rows']});
 
       toast({
         variant: 'success',

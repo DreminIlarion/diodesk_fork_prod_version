@@ -70,6 +70,8 @@ def map_ticket_to_view_response(
 
     return TicketViewResponse(
         id=ticket.id,
+        approved_at=ticket.approved_at,
+        resolved_at=ticket.resolved_at,
         created_at=ticket.created_at,
         updated_at=ticket.updated_at,
         reporter=UserReference(

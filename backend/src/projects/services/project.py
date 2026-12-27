@@ -22,7 +22,7 @@ from src.iam.domain.repos import UserRepository
 
 from ..domain.repos import ProjectMemberRepository, ProjectRepository
 from ..domain.services import generate_key_suggestions
-from ..domain.vo import MemberRole, ProjectKey, ProjectStatus
+from ..domain.vo import MemberRole, ProjectKey, ProjectStageStatus, ProjectStatus
 from ..mappers import (
     map_project_stage_to_response,
     map_project_to_detailed_response,
@@ -254,6 +254,20 @@ class ProjectService:
         await self.project_repo.update(project)
         await self.uow.commit()
 
+        return map_project_to_response(project)
+
+    async def set_stage_status(
+            self, project_id: UUID, stage_id: UUID, status: ProjectStageStatus, current_subject: Subject
+    ) -> ProjectResponse:
+        project = await get_or_raise_404(self.project_repo.read, project_id, Project)
+        permission = await self.authz_service.can_manage_project(
+            subject=current_subject, project_id=project.id
+        )
+        if not permission.allowed:
+            raise PermissionDeniedError(permission.reason)
+        project.set_stage_status(stage_id, status)
+        await self.project_repo.update(project)
+        await self.uow.commit()
         return map_project_to_response(project)
 
     async def start_stage(

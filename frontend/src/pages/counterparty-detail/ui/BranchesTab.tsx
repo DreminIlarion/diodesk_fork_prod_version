@@ -178,18 +178,14 @@ export function BranchesTab({
       </div>
 
       {showForm && (
-        <div className="border-b border-[var(--border-color)] bg-[var(--hover-1)] p-6 space-y-4">
-          <h3 className="text-base font-semibold text-[var(--text-primary)] flex items-center gap-2">
-            <GitBranch
-              size={16}
-              className="text-[var(--accent)]"
-            />
+        <div className="cp-editor m-4 space-y-4">
+          <div className="cp-editor-head"><span className="cp-monogram"><GitBranch size={21}/></span><div><h3 className="text-base font-semibold text-[var(--text-primary)] flex items-center gap-2">
             Новое подразделение
           </h3>
 
-          <p className="text-sm text-[var(--text-primary)]/40 -mt-2">
-            К: {counterpartyName}
-          </p>
+          <p className="text-sm text-[var(--text-secondary)]">
+            {counterpartyName}
+          </p></div></div>
 
           {formError && (
             <div className="p-3 bg-[var(--accent)]/10 border border-[var(--accent)]/30 rounded-xl text-sm text-[var(--accent)] flex items-center gap-2">
@@ -201,7 +197,7 @@ export function BranchesTab({
             </div>
           )}
 
-          <div>
+          <div className="grid cp-pair gap-4"><div>
             <label className="block text-sm text-[var(--text-primary)]/50 mb-1.5">
               Название{' '}
               <span className="text-[var(--accent)]">*</span>
@@ -232,7 +228,8 @@ export function BranchesTab({
             />
           </div>
 
-          <div className="grid md:grid-cols-2 gap-4">
+          </div>
+          <div className="grid cp-pair gap-4">
             <div>
               <label className="block text-sm text-[var(--text-primary)]/50 mb-1.5">
                 КПП *
@@ -272,7 +269,8 @@ export function BranchesTab({
             </div>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-4">
+          <strong className="cp-divider">Связь и адрес</strong>
+          <div className="grid cp-pair gap-4">
             <div>
               <label className="block text-sm text-[var(--text-primary)]/50 mb-1.5">
                 Телефон

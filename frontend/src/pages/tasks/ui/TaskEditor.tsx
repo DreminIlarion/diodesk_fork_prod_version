@@ -1,3 +1,4 @@
+import { TaskSchedule } from './TaskSchedule';
 import { singleLine } from '@/shared/lib/displayText';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { Plus, Loader2, X, Check, File as FileIcon, Trash2 } from 'lucide-react';
@@ -29,7 +30,7 @@ export function TaskEditor(props: Parameters<typeof useTaskEditorModel>[0] & {
 
   return (
     <div>
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-5">
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-[1_1_26rem]">
           <h1 className="text-2xl font-extrabold leading-tight tracking-tight md:text-3xl">{heading}</h1>
           {props.parentTask && (
@@ -61,6 +62,7 @@ export function TaskEditor(props: Parameters<typeof useTaskEditorModel>[0] & {
               <input id="task-title" required value={title} onChange={(e) => setTitle(singleLine(e.target.value))} placeholder="Что нужно сделать?" autoFocus className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--hover-1)] px-3 py-3 text-base font-semibold outline-none focus:border-[var(--accent)]" />
             </div>
 
+            <TaskSchedule model={model}/>
             {/* Описание */}
             <div>
               <label className="block text-sm font-bold mb-2">

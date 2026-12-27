@@ -79,7 +79,7 @@
   .shell-side,.shell-desktop { display:none; }
   .shell-mobile { display:flex; }
 }
-@container shell (max-width:800px) {
+@container shell (max-width:960px) {
   .shell-account span,.shell-account svg,.shell-group { display:none; }
   .shell-bar { height:61px; padding:0 12px; gap:4px; }
   .shell-account { padding:0; margin-left:12px; }

@@ -7,9 +7,9 @@ import { compareTicketsByPriority } from '../lib/helpers';
 import { TicketKanbanCard } from './TicketKanbanCard';
 
 export function TicketsKanbanColumns({
-  tickets, showAssignee, showReporter,
+  tickets, onNavigate,
 }: {
-  tickets: TicketListItem[]; showAssignee:boolean; showReporter:boolean;
+  tickets: TicketListItem[]; onNavigate:(id:string)=>void;
 }) {
   const byStatus = useMemo(() => {
     const m = new Map<string, TicketListItem[]>();
@@ -38,7 +38,7 @@ export function TicketsKanbanColumns({
           <div
             key={st}
             className="
-              bg-[var(--hover-1)] rounded-xl flex flex-col w-[320px] shrink-0 border h-full
+              bg-[var(--hover-1)] rounded-xl flex flex-col tb-column shrink-0 border h-full
               border-[var(--border-color)]
             "
           >
@@ -63,7 +63,7 @@ export function TicketsKanbanColumns({
                 items.map((t) => (
                   <TicketKanbanCard
                     key={t.id}
-                    ticket={t} showAssignee={showAssignee} showReporter={showReporter}
+                    ticket={t} onNavigate={onNavigate}
                   />
                 ))
               )}

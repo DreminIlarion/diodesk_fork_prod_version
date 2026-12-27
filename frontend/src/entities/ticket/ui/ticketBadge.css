@@ -7,3 +7,27 @@
 .ticket-badge svg,.ticket-badge i { flex:none; }
 .ticket-badge i { width:6px; height:6px; border-radius:50%; background:currentColor; }
 .ticket-badge.priority-critical svg { fill:currentColor; }
+
+/* Shared across ticket details, boards, menus and company profiles. */
+.ticket-badge[data-kind=status] {
+  --signal:#aab3c0;
+  color:var(--signal);
+  border-color:transparent;
+  background:color-mix(in srgb,var(--signal) 12%,transparent);
+  border-radius:9px;
+}
+.ticket-badge[data-status=new] { --signal:#86baff; }
+.ticket-badge[data-status=open] { --signal:#68d1e4; }
+.ticket-badge[data-status=in_progress] { --signal:#83a6ff; }
+.ticket-badge:is([data-status=pending_approval],[data-status=waiting]) { --signal:#f4c368; }
+.ticket-badge[data-status=resolved] { --signal:#67d7a7; }
+.ticket-badge[data-status=reopened] { --signal:#ffa56c; }
+.ticket-badge[data-status=rejected] { --signal:#ff9198; }
+[data-theme=light] .ticket-badge[data-kind=status] { --signal:#525d69; }
+[data-theme=light] .ticket-badge[data-status=new] { --signal:#205eaf; }
+[data-theme=light] .ticket-badge[data-status=open] { --signal:#036778; }
+[data-theme=light] .ticket-badge[data-status=in_progress] { --signal:#2c4cb7; }
+[data-theme=light] .ticket-badge:is([data-status=pending_approval],[data-status=waiting]) { --signal:#855000; }
+[data-theme=light] .ticket-badge[data-status=resolved] { --signal:#076c47; }
+[data-theme=light] .ticket-badge[data-status=reopened] { --signal:#9e4107; }
+[data-theme=light] .ticket-badge[data-status=rejected] { --signal:#ac2939; }

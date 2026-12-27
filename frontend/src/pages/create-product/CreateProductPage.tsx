@@ -1,8 +1,8 @@
 import { displayText, singleLine } from '@/shared/lib/displayText';
-import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Loader2, Plus } from 'lucide-react';
+import { useParams, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Loader2, Plus, Save } from 'lucide-react';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { productsApi } from '@/entities/api/client';
 import { DynamicAttributesFields } from '@/features/product-attributes/DynamicAttributesFields';
@@ -11,7 +11,7 @@ import { ActionButton } from '@/shared/ui/ActionButton';
 import { type ProductForm, type ProductCategory } from './model/types';
 import { EMPTY_FORM, INPUT_CLASS, PRODUCT_CATEGORIES, PRODUCT_STATUSES, ATTRIBUTE_LABELS } from './model/config';
 import { getInitialAttributes, isAttributeFilled, cleanAttributes } from './lib/helpers';
-import { ProductCard } from '@/entities/product/ProductCard';
+import { ProductCard, type Product } from '@/entities/product/ProductCard';
 import { catMeta, statusMeta } from '@/entities/product/presentation';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/shared/ui/select';
 import './create-product.css';
@@ -20,6 +20,23 @@ import './create-product.css';
    MAIN PAGE
    ═══════════════════════════════════════════════════════════════════ */
 export default function CreateProductPage() {
+  const {productId}=useParams();
+  const product=useQuery({
+    queryKey:['products','detail',productId],enabled:!!productId,staleTime:0,
+    queryFn:({signal})=>productsApi.getProduct(productId!,signal),
+  });
+  const category=product.data?.category;
+  const schema=useQuery({
+    queryKey:['products','schema',category],enabled:!!category,
+    queryFn:()=>productsApi.getCategorySchema(category!),staleTime:180000,
+  });
+  if(!productId)return <ProductEditor key="new"/>;
+  if(product.isError||schema.isError)return <button onClick={()=>void (product.isError?product:schema).refetch()}>Не удалось загрузить продукт. Повторить</button>;
+  if(!product.data||(product.isFetching&&!product.isFetchedAfterMount)||!schema.data)return <p role="status">Загружаем продукт…</p>;
+  return <ProductEditor key={productId} product={product.data} initialSchema={schema.data}/>;
+}
+
+function ProductEditor({product,initialSchema}:{product?:Product;initialSchema?:unknown}) {
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -33,12 +50,36 @@ export default function CreateProductPage() {
   };
   const draft = location.state?.restoreProduct
     ? client.getQueryData<{ form: ProductForm; schema: unknown }>(draftKey) : undefined;
-  const [form, setForm] = useState<ProductForm>(() => draft?.form ?? { ...EMPTY_FORM });
+  const [form, setForm] = useState<ProductForm>(() => product?{
+    name:product.name,vendor:product.vendor,version:product.version??'',description:product.description??'',
+    status:product.status as ProductForm['status'],category:product.category as ProductCategory,
+    attributes:{...product.attributes},
+  }:draft?.form ?? { ...EMPTY_FORM });
+  const [registration,setRegistration]=useState(product?.registration_number??'');
+  function back(){
+    if(product&&location.state?.fromCatalog)navigate(-1);
+    else navigate('/products',{replace:!!product});
+  }
+  const edit=useMutation({
+    mutationFn:(payload:Parameters<typeof productsApi.updateProduct>[1])=>productsApi.updateProduct(product!.id,payload),
+    onSuccess:async updated=>{
+      if(!sameAccount())return;
+      client.setQueryData(['products','detail',updated.id],updated);
+      client.setQueriesData<{items:Product[]}>({queryKey:['products','list']},prev=>
+        prev?.items?{...prev,items:prev.items.map(item=>item.id===updated.id?updated:item)}:prev);
+      await Promise.all([client.invalidateQueries({queryKey:['products','list']}),
+        client.invalidateQueries({queryKey:['counterparties','detail'],predicate:q=>q.queryKey[3]==='products'})]);
+      toast({variant:'success',title:'Изменения сохранены'});
+      back();
+    },
+    onError:(err:any)=>toast({title:'Изменения не сохранены',variant:'destructive',
+      description:err?.response?.status===409?'Регистрационный номер уже занят.':'Проверьте название и характеристики продукта.'}),
+  });
 
-  const [schema, setSchema] = useState<any | null>(draft?.schema ?? null);
+  const [schema, setSchema] = useState<any | null>(initialSchema ?? draft?.schema ?? null);
   const [schemaLoading, setSchemaLoading] = useState(false);
   const [schemaError, setSchemaError] = useState(false);
-  const creating = useIsMutating({ mutationKey: ['products', 'create'] }) > 0;
+  const creating = useIsMutating({ mutationKey: ['products', 'create'] }) > 0 || edit.isPending;
   const create = useMutation({
     mutationKey: ['products', 'create'],
     mutationFn: productsApi.createProduct,
@@ -192,7 +233,7 @@ export default function CreateProductPage() {
 
   const handleCreate = () => {
     if (!canCreate) return;
-    create.mutate({
+    const payload={
       name: form.name.trim(),
       vendor: form.vendor.trim(),
       category: form.category,
@@ -200,7 +241,13 @@ export default function CreateProductPage() {
       version: form.version.trim() || undefined,
       status: form.status,
       attributes: cleanAttributes(form.attributes, requiredAttributes),
-    });
+    };
+    if(product){
+      edit.mutate({...payload,registration_number:registration.trim()||null,
+        description:payload.description??null,version:payload.version??null});
+      return;
+    }
+    create.mutate(payload);
     navigate('/products', { replace: true });
   };
 
@@ -220,10 +267,10 @@ export default function CreateProductPage() {
     <div className="desk-section product-editor">
       <header className="section-heading">
         <div className="section-heading-title">
-          <button data-control aria-label="К продуктам" onClick={() => navigate('/products')} disabled={creating}>
+          <button data-control aria-label="К продуктам" onClick={back} disabled={creating}>
             <ArrowLeft size={19}/>
           </button>
-          <h1>Новый продукт</h1>
+          <h1>{product?'Редактирование продукта':'Новый продукт'}</h1>
         </div>
       </header>
       <div className="product-layout">
@@ -232,7 +279,7 @@ export default function CreateProductPage() {
             <h2>Основная информация</h2>
             <div className="product-basics">
               <label>Название <em>*</em>
-                <input required className={INPUT_CLASS} value={form.name} placeholder="Например, Бухгалтерия"
+                <textarea rows={2} required className={INPUT_CLASS} value={form.name} placeholder="Например, Бухгалтерия"
                   onChange={e => updateForm('name', singleLine(e.target.value))}/>
               </label>
               <label>Вендор <em>*</em>
@@ -263,10 +310,14 @@ export default function CreateProductPage() {
                   onChange={e => updateForm('version', singleLine(e.target.value))}/>
               </label>
             </div>
+              {product&&<label>Регистрационный номер
+                <input className={INPUT_CLASS} value={registration} onChange={e=>setRegistration(e.target.value)}/>
+              </label>}
+              {product&&form.category!==product.category&&<p role="status">При сохранении характеристики прежней категории будут заменены.</p>}
               <fieldset>
                 <legend>Статус</legend>
                 <div className="product-choices">
-                  {PRODUCT_STATUSES.map(({ value, label }) => (
+                  {PRODUCT_STATUSES.filter(s=>product||s.value!=='deprecated').map(({ value, label }) => (
                     <button type="button" key={value} aria-pressed={form.status === value}
                       onClick={() => updateForm('status', value)}>
                       <span className={statusMeta(value)?.color}>●</span>{label}
@@ -305,10 +356,10 @@ export default function CreateProductPage() {
           <p aria-live="polite">{schemaLoading ? 'Загружаем характеристики…' : schemaError ?
             'Повторите загрузку характеристик' : invalidUsers ? 'Лимит пользователей должен быть целым числом от 0' : missing.length ? 'Заполните поля «' + missing.join('», «') + '»' : 'Обязательные поля заполнены'}</p>
           <div className="section-actions">
-            <button disabled={creating} onClick={() => navigate('/products')}>Отмена</button>
+            <button disabled={creating} onClick={back}>Отмена</button>
             <ActionButton disabled={!canCreate} onClick={handleCreate}>
-              {creating ? <Loader2 className="animate-spin" size={18}/> : <Plus size={18}/>}
-              {creating ? 'Создаём…' : 'Создать продукт'}
+              {creating ? <Loader2 className="animate-spin" size={18}/> : product?<Save size={18}/>:<Plus size={18}/>}
+              {product?(creating?'Сохраняем…':'Сохранить изменения'):creating ? 'Создаём…' : 'Создать продукт'}
             </ActionButton>
           </div>
         </div>

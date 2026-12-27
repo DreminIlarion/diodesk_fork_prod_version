@@ -66,7 +66,7 @@ export function taskTree(items: TaskViewItem[], folded: Set<string>) {
     const children = branches.get(task.id) ?? [];
     if (!hidden) rows.push({task, depth, count: children.length, guides});
     children.forEach((child,i)=>visit(child, depth + 1, hidden || folded.has(task.id),
-      [...guides.slice(-4),i<children.length-1]));
+      [...guides.slice(-9),i<children.length-1]));
   }
   roots.sort((a,b) => Number(branches.has(b.id)) - Number(branches.has(a.id)));
   for (const root of roots) visit(root, 0, false);

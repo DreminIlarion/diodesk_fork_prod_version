@@ -32,3 +32,16 @@ export const CAN_SELECT_COUNTERPARTY_ROLES = [
 ];
 
 export const DIO_COMPANY_ID = import.meta.env.VITE_DIO_COMPANY_ID.trim().toLowerCase();
+
+const stageStatuses: Record<string, string> = {
+  planned: 'Запланирован',
+  active: 'В работе',
+  on_hold: 'На паузе',
+  completed: 'Завершён',
+  skipped: 'Пропущен',
+  overdue: 'Просрочен',
+};
+
+export function stageStatusLabel(status: string) {
+  return stageStatuses[status] ?? 'Статус не указан';
+}

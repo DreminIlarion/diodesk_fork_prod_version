@@ -65,6 +65,7 @@ class Task(AggregateRoot):
     actual_hours: Annotated[Decimal, Doc("Факт потраченных часов")] = Decimal(0)
 
     due_date: Annotated[date | None, Doc("Дедлайн")] = None
+    planned_start: Annotated[date | None, Doc("Плановое начало")] = None
 
     started_at: Annotated[datetime | None, Doc("Время начала выполнения")] = None
     completed_at: Annotated[datetime | None, Doc("Время завершения")] = None
@@ -79,6 +80,8 @@ class Task(AggregateRoot):
     attachments: list[Attachment] = field(default_factory=list)
 
     def __post_init__(self) -> None:
+        if self.planned_start and self.due_date and self.planned_start > self.due_date:
+            raise InvalidStateError("Плановое начало не может быть позже срока выполнения")
         if not self.title.strip():
             raise ValueError("Task title cannot be empty")
 
@@ -110,6 +113,7 @@ class Task(AggregateRoot):
             project_id: UUID | None = None,
             stage_id: UUID | None = None,
             due_date: date | None = None,
+            planned_start: date | None = None,
             estimated_hours: Decimal | None = None,
             story_points: int | None = None, #добавил
             tags: list[Tag] | None = None,
@@ -131,6 +135,7 @@ class Task(AggregateRoot):
             status=TaskStatus.BACKLOG,
             priority=priority,
             due_date=due_date,
+            planned_start=planned_start,
             estimated_hours=estimated_hours,
             story_points=StoryPoints(story_points) if story_points else None,  # ← добавить
             created_by=created_by,
@@ -194,6 +199,7 @@ class Task(AggregateRoot):
                 task_id=self.id,
                 ticket_id=self.ticket_id,
                 old_status=old_status,
+                assignee_id=self.assignee_id,
                 new_status=new_status,
                 changed_by=changed_by,
                 reason=reason,

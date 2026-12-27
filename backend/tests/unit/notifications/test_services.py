@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.notifications.channels import NotificationChannel
-from src.notifications.domain.entities import Notification
+from src.notifications.domain.entities import Notification, UserPreference
 from src.notifications.domain.exceptions import NotificationSendingFailedError
 from src.notifications.domain.vo import ChannelType, NotificationType
 from src.notifications.resolvers import ChannelResolver
@@ -68,6 +68,9 @@ class TestNotificationServiceNotify:
             email_channel,
             in_app_channel,
     ):
+        await notification_service.channel_resolver.preference_repo.create(
+            UserPreference(user_id=notification.user_id, notification_type=notification.type,
+                           enabled_channels=set(ChannelType)))
         await notification_service.notify(notification)
 
         mock_session.commit.assert_awaited_once()
@@ -86,6 +89,9 @@ class TestNotificationServiceNotify:
     ):
         email_channel.send.side_effect = NotificationSendingFailedError("Fail 1")
 
+        await notification_service.channel_resolver.preference_repo.create(
+            UserPreference(user_id=notification.user_id, notification_type=notification.type,
+                           enabled_channels=set(ChannelType)))
         await notification_service.notify(notification)
 
         email_channel.send.assert_awaited_once_with(notification)
@@ -161,3 +167,53 @@ class TestNotificationServiceMarkAsRead:
         assert await fake_notification_repo.get_unread_count(owner) == 0
         assert await fake_notification_repo.get_unread_count(other) == 1
         mock_session.commit.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("channels", [set(), {ChannelType.EMAIL}, {ChannelType.IN_APP}, set(ChannelType)])
+async def test_channel_isolation(notification_service, notification, fake_notification_repo,
+                                 fake_preference_repo, email_channel, in_app_channel, channels):
+    company = uuid4()
+    for scope, enabled in [(None, set(ChannelType)), (company, channels)]:
+        await fake_preference_repo.create(UserPreference(
+            user_id=notification.user_id, notification_type=notification.type,
+            counterparty_id=scope, enabled_channels=enabled))
+    await notification_service.notify(notification, company)
+    saved = await fake_notification_repo.read(notification.id)
+    assert (saved is not None) == (ChannelType.IN_APP in channels)
+    assert in_app_channel.send.await_count == int(ChannelType.IN_APP in channels)
+    assert email_channel.send.await_count == int(ChannelType.EMAIL in channels)
+    resolver = notification_service.channel_resolver
+    assert len(await resolver.resolve(notification.user_id, notification.type, uuid4())) == 2
+    assert await resolver.resolve(uuid4(), notification.type, company) == [in_app_channel]
+
+
+@pytest.mark.asyncio
+async def test_public_chat_and_status_exclude_actor_and_private_notes():
+    from types import SimpleNamespace
+    from src.notifications.infra.handlers import on_comment_added, on_ticket_status_changed
+    from src.tickets.domain.vo import CommentType, TicketStatus
+
+    ticket = SimpleNamespace(id=uuid4(), counterparty_id=uuid4(), number="QA-26-00000001",
+                             title="Test", deleted_at=None, reporter_id=uuid4(), assignee_id=uuid4())
+    service = AsyncMock()
+    service.session.get.return_value = ticket
+    event = SimpleNamespace(ticket_id=ticket.id, author_id=ticket.reporter_id, comment_id=uuid4(),
+                            is_public=False, comment_type=CommentType.INTERNAL)
+    await on_comment_added(event, service)
+    service.notify.assert_not_awaited()
+    event.is_public = True
+    event.comment_type = CommentType.PUBLIC
+    await on_comment_added(event, service)
+    msg, company = service.notify.await_args.args
+    assert company == ticket.counterparty_id and msg.user_id == ticket.assignee_id
+    assert msg.type == NotificationType.COMMENT_ADDED
+    service.notify.reset_mock()
+    await on_ticket_status_changed(SimpleNamespace(
+        ticket_id=ticket.id, number=ticket.number, changed_by=ticket.assignee_id,
+        old_status=TicketStatus.NEW, new_status=TicketStatus.OPEN,
+    ), service)
+    service.notify.assert_awaited_once()
+    msg, company = service.notify.await_args.args
+    assert company == ticket.counterparty_id and msg.user_id == ticket.reporter_id
+    assert msg.type == NotificationType.TICKET_STATUS_CHANGED

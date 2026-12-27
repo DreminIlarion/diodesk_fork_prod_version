@@ -22,11 +22,19 @@ import { getDraftKey, loadDraft } from '../lib/draft';
 import { type GeneralFile, type SelectionType, type TicketViewType, type SimpleUser } from './types';
 import { DIO_COMPANY_ID, CAN_SELECT_COUNTERPARTY_ROLES } from './config';
 
+// Keep local File objects only during a visit to a linked record in this tab.
+let detailReturn: {
+  key: string;
+  draftKey: string;
+  descriptionBlocks: DescriptionBlock[];
+  generalFiles: GeneralFile[];
+} | undefined;
+
 export function useTicketForm() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  const { state } = useLocation();
+  const { state, key } = useLocation();
   const account = useAuthStore((s) => s.user);
   const user = account as (typeof account & { id?: string; roles?: string[] }) | null;
 
@@ -50,6 +58,8 @@ export function useTicketForm() {
         ? 'copy:' + copyFromId
         : '';
   const draftKey = getDraftKey(currentUserId) + (scope ? ':' + scope : '');
+  const [resume] = useState(() => detailReturn?.key === key && detailReturn.draftKey === draftKey ? detailReturn : undefined);
+  useEffect(() => { detailReturn = undefined; }, []);
   const [draft] = useState(() => loadDraft(draftKey));
   function returnToOrigin() {
     if (state?.ticketOrigin === true) {
@@ -74,7 +84,7 @@ export function useTicketForm() {
   const [title, setTitle] = useState(singleLine(draft?.title || ''));
 
   const [descriptionBlocks, setDescriptionBlocks] = useState<DescriptionBlock[]>(
-    draft?.descriptionBlocks?.length
+    resume ? resume.descriptionBlocks : draft?.descriptionBlocks?.length
       ? draft.descriptionBlocks
       : [
           {
@@ -101,7 +111,11 @@ export function useTicketForm() {
   // Files
   // =============================================================================
 
-  const [generalFiles, setGeneralFiles] = useState<GeneralFile[]>([]);
+  const [generalFiles, setGeneralFiles] = useState<GeneralFile[]>(resume?.generalFiles ?? []);
+  function visitDetail(path: string) {
+    detailReturn = { key, draftKey, descriptionBlocks, generalFiles };
+    navigate(path, { state: { fromTicketForm: true } });
+  }
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
 
   // =============================================================================
@@ -124,7 +138,7 @@ export function useTicketForm() {
   const [loadingCounterparties, setLoadingCounterparties] = useState(false);
 
   const filteredCounterparties = useMemo(() => {
-    const query = counterpartySearch.trim().toLowerCase();
+    const query = selectedCounterparty ? '' : counterpartySearch.trim().toLowerCase();
 
     return counterparties
       .filter((cp) => {
@@ -135,7 +149,7 @@ export function useTicketForm() {
         );
       })
       .sort((a, b) => a.name.localeCompare(b.name, 'ru'));
-  }, [counterparties, counterpartySearch]);
+  }, [counterparties, counterpartySearch, selectedCounterparty]);
 
   const [projects, setProjects] = useState<Project[]>([]);
 
@@ -342,6 +356,8 @@ export function useTicketForm() {
     selectedReporter,
     draft,
     returnToOrigin,
+    visitDetail,
+    returningFromDetail: !!resume,
     setStep,
     setTitle,
     setDescriptionBlocks,

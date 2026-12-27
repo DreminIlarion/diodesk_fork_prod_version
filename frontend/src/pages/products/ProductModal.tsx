@@ -11,6 +11,7 @@ import type { Product } from '@/entities/product/ProductCard';
 import { catMeta, statusLabel, statusMeta } from '@/entities/product/presentation';
 import './product-detail.css';
 
+import {useNavigate} from 'react-router-dom';
 import { ATTRIBUTE_LABELS } from '@/entities/product/attributeLabels';
 
 const getAttrLabel = (k: string) => ATTRIBUTE_LABELS[k] || k.replace(/_/g, ' ');
@@ -25,6 +26,7 @@ const formatAttrValue = (key: string, v: unknown): string => {
 export function ProductModal({ product, onClose, onUpdated }: {
   product: Product; onClose: () => void; onUpdated: (product: Product) => void;
 }) {
+  const navigate=useNavigate();
   const client = useQueryClient();
   const canEdit = useAuthStore(s => s.user?.roles?.some(role =>
     ['admin', 'support_manager', 'support_agent'].includes(role)));
@@ -35,6 +37,7 @@ export function ProductModal({ product, onClose, onUpdated }: {
     mutationFn: (next: string) => productsApi.updateRegistrationNumber(product.id, next),
     onSuccess: updated => {
       onUpdated(updated);
+      client.setQueryData(['products','detail',updated.id],updated);
       setEditing(false);
       void client.invalidateQueries({ queryKey: ['products', 'list'] });
       void client.invalidateQueries({ queryKey: ['counterparties', 'detail'],
@@ -79,6 +82,9 @@ export function ProductModal({ product, onClose, onUpdated }: {
         <button type="button" aria-label="Закрыть" disabled={update.isPending} onClick={cancel}><X size={20}/></button>
       </header>
       <div className="product-body">
+        {canEdit && !editing && product.status!=='archived' && <ActionButton variant="edit" onClick={()=>navigate('/products/'+product.id+'/edit',{state:{fromCatalog:true}})}>
+          <Pencil size={16}/>Редактировать продукт
+        </ActionButton>}
         <dl className="product-facts">
           <div><dt>Вендор</dt><dd>{product.vendor || 'Не указан'}</dd></div>
           <div><dt>Версия</dt><dd>{product.version || 'Не указана'}</dd></div>

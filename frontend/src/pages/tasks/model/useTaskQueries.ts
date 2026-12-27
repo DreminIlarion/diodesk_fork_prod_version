@@ -32,7 +32,7 @@ export function useTaskQueries({
     users.data?.items.map(user => [user.id, user]),
   ), [users.data]);
 
-  const board = useTaskPages(context, filters, enabled, viewMode === 'analytics', !!moving);
+  const board = useTaskPages(context, filters, enabled, viewMode === 'analytics' || viewMode === 'list', !!moving);
   const cols = useMemo(() => {
     const columns = enabled ? columnsOf(board.data) : [];
     return moving ? moveCard(columns, moving.task, moving.to) : columns;

@@ -84,6 +84,7 @@ class TaskBase(BaseModel):
         None, description="Предварительная оценка трудозатрат в часах"
     )
     due_date: date | None = Field(None, description="Срок выполнения (deadline)")
+    planned_start: date | None = Field(None, description="Плановое начало")
     tags: list[Tag] = Field(default_factory=list, description="Теги для маркировки и поиска")
 
 
@@ -158,6 +159,7 @@ class TaskUpdate(BaseModel):
     )
     actual_hours: NonNegativeFloat | None = Field(None, description="Фактические трудозатраты (часы)")
     due_date: date | None = Field(None, description="Срок выполнения (deadline)")
+    planned_start: date | None = Field(None, description="Плановое начало")
     stage_id: UUID | None = Field(None, description="Этап проекта")
 
 
@@ -196,6 +198,7 @@ class TaskViewResponse(TaskRelationFields):
     )
     status: TaskStatus = Field(..., description="Текущий cтатус задачи")
     due_date: date | None = Field(None, description="Срок выполнения (deadline)")
+    planned_start: date | None = Field(None, description="Плановое начало")
 
     ticket_id: UUID | None = Field(None, description="Тикет на основе которого создана задача")
     attachments: list[AttachmentResponse] = Field(default_factory=list, description="Вложения")

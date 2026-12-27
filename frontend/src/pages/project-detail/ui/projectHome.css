@@ -1,0 +1,22 @@
+.project-home{min-width:0}
+.project-home .pd-header{margin-bottom:20px}
+.project-home .pd-content:not([data-tab=info]){display:block}
+.project-home .pd-actions{flex-wrap:wrap}
+.project-home .pd-head{flex-wrap:wrap;gap:12px}
+.ph-summary{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
+.ph-summary>*{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:5px 8px;padding:16px;border:1px solid var(--border-color);border-radius:16px;background:var(--bg-card);text-align:left;font-size:15px;font-weight:600;transition:background .18s}
+.ph-summary svg{color:var(--text-secondary)}
+.ph-summary strong,.ph-summary small{grid-column:1/-1}
+.ph-summary strong{font-size:23px}
+.ph-summary small{color:var(--text-secondary);font-weight:400;font-size:13px}
+.ph-summary>*:hover{background:var(--hover-1)}
+.ph-relations,.ph-unassigned{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:13px;margin-top:7px}
+.ph-relations a,.ph-unassigned a{color:var(--text-primary);background:var(--hover-1);padding:4px 9px;border-radius:7px}
+.ph-relations a:hover,.ph-unassigned a:hover{text-decoration:underline}
+.ph-unassigned{border-top:1px dashed var(--border-color);padding-top:12px;color:var(--text-secondary)}
+.project-home .pd-panel .pd-between{flex-wrap:wrap;gap:10px}
+.project-home .pd-panel .pd-between h2{margin-right:auto}
+.project-home .pd-phases li{align-items:start;padding-block:16px}
+.project-home .pd-panel h2{font-size:18px}
+@media(min-width:1050px){.project-home .pd-content[data-tab=info]{grid-template-columns:minmax(0,1fr) clamp(315px,29%,390px);gap:22px}}
+@media(max-width:650px){.project-home .pd-head{flex-wrap:wrap!important}.ph-summary>*{display:block;padding:10px 6px;font-size:13px}.ph-summary strong,.ph-summary small{display:block}.ph-summary strong{font-size:16px}.ph-summary small{font-size:11px}.ph-summary svg{display:none}.ph-summary{gap:5px}.project-home .pd-actions{gap:8px}.project-home .pd-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto}.project-home .pd-tabs>*{flex:none;padding:10px}}

@@ -23,6 +23,14 @@ from .rules import (
 )
 
 
+def customer_can_view(subject, ticket) -> bool:
+    return bool(
+        subject.counterparty_id
+        and subject.counterparty_id == ticket.counterparty_id
+        and (UserRole.CUSTOMER_ADMIN in subject.roles or subject.id == ticket.reporter_id)
+    )
+
+
 class TicketAuthZService:
     def __init__(self, member_repo: ProjectMemberRepository) -> None:
         self.member_repo = member_repo
@@ -48,6 +56,8 @@ class TicketAuthZService:
         *,
         active_membership_only: bool = False,
     ) -> PermissionResult:
+        if subject.has_any_role(UserRole.customer_roles()):
+            return PermissionResult(customer_can_view(subject, ticket), "Ticket outside customer scope")
         rules = [
             IsStaffRule(subject),
             IsTicketReporterRule(subject, ticket),
@@ -107,6 +117,8 @@ class TicketAuthZService:
 
     @staticmethod
     def can_edit_ticket(subject: Subject, ticket: Ticket) -> PermissionResult:
+        if subject.has_any_role(UserRole.customer_roles()):
+            return PermissionResult(customer_can_view(subject, ticket), "Ticket outside customer scope")
         rules = [
             IsAdminRule(subject),
             IsTicketReporterRule(subject, ticket),

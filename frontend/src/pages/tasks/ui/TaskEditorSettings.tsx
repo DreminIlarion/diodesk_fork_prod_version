@@ -1,8 +1,8 @@
 import './taskPriority.css';
-import { DateField } from '@/shared/ui/DateField';
+
 import { ArrowRight, FolderOpen, Milestone, Ticket, UserCheck } from 'lucide-react';
 import type { useTaskEditorModel } from '../model/useTaskEditorModel';
-import { INP, STAGE_STATUS_LABEL, PRI_LIST, SP_SERIES, ST_LABEL } from '../model/config';
+import { STAGE_STATUS_LABEL, PRI_LIST, SP_SERIES, ST_LABEL } from '../model/config';
 import { AsyncDD } from './AsyncDD';
 import { SelectDD } from './SelectDD';
 
@@ -11,13 +11,13 @@ export function TaskEditorSettings({ model }: { model: ReturnType<typeof useTask
     mode, projectId, setProjectId, loadProjects, navigate, stageId, setStageId,
     projectStages, loadingStages, lockTicket, ticketId, setTicketId, loadTickets,
     baseTicket, requesterLabel, ticketStageName, ticketStageOrder, ticketLabel, setPri,
-    pri, setSp, sp, estimatedHours, setEstimatedHours, dueDate, setDueDate, assigneeId,
+    pri, setSp, sp, assigneeId,
     setAssigneeId, loadUsers, setTodo, todo
   } = model;
 
   return (
     <aside className="min-w-0 space-y-5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5">
-      <h2 className="text-base font-bold">Детали</h2>
+      <h2 className="text-base font-bold">Назначение и связи</h2>
       {/* Исполнитель */}
       <div>
         <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Исполнитель</label>
@@ -191,7 +191,7 @@ export function TaskEditorSettings({ model }: { model: ReturnType<typeof useTask
           </div>
         )}
 
-        {/* Приоритет */}
+        <h2 className="border-t border-[var(--border-color)] pt-4 text-base font-bold">Приоритет и сложность</h2>
         <div>
           <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Приоритет</label>
           <div className="grid grid-cols-2 gap-2">
@@ -234,19 +234,6 @@ export function TaskEditorSettings({ model }: { model: ReturnType<typeof useTask
           </div>
         </div>
 
-        {/* Трудозатраты и срок */}
-        <div className="grid grid-cols-2 gap-2">
-          <div>
-            <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5" title="Плановые трудозатраты">План, ч</label>
-            <input inputMode="decimal" aria-label="План, ч" value={estimatedHours.replace('.', ',')}
-              onChange={e => setEstimatedHours(e.target.value.replace('.', ','))} placeholder="Например 1,5" className={INP + " min-w-0"} />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-[var(--text-secondary)] mb-1.5">Срок</label>
-            <DateField label="Срок выполнения" value={dueDate}
-                  onChange={date => setDueDate(date)} />
-          </div>
-        </div>
       </div>
     </aside>
   );

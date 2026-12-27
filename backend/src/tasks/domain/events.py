@@ -39,6 +39,7 @@ class TaskStatusChanged(Event):
     old_status: TaskStatus
     new_status: TaskStatus
     changed_by: UUID
+    assignee_id: UUID | None = None
 
     reason: str | None = None
     caused_by_task_id: UUID | None = None

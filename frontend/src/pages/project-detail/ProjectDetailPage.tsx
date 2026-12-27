@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
   ArrowLeft,
-  Building2,
   CalendarDays,
   FolderOpen,
   Users,
@@ -12,14 +11,12 @@ import {
   Plus,
   Ticket,
   ChevronDown,
-  Milestone,
   Pencil,
-  Layers,
   FileText,
-  ArrowUpRight,
 } from 'lucide-react';
 import { ProjectSidebar } from './ui/ProjectSidebar';
 import '@/shared/ui/detailPage.css';
+import './ui/projectHome.css';
 import type { Project } from '@/entities/types';
 import { useProjectDetailModel } from './model/useProjectDetailModel';
 import { PROJECT_STATUS_LABELS, NEXT_STATUSES } from './model/config';
@@ -36,8 +33,8 @@ import { AddMembersModal } from './ui/AddMembersModal';
 export default function ProjectDetailPage() {
   const model = useProjectDetailModel();
   const navigate = useNavigate();
-  const { fromSearch, fromDashboard, fromTicket, fromTask, fromTaskBoard, fromStages } = useLocation().state ?? {};
-  const backLabel = fromSearch ? "Назад · "+fromSearch : fromDashboard ? 'На главную' : fromTaskBoard ? 'Назад к задачам' : fromTask ? 'Назад к задаче' :
+  const { fromCounterparty, fromTicketForm, fromPortfolio, fromSearch, fromDashboard, fromTicket, fromTask, fromTaskBoard, fromStages } = useLocation().state ?? {};
+  const backLabel = fromCounterparty ? "К контрагенту" : fromTicketForm ? 'Назад к созданию заявки' : fromPortfolio ? 'К аналитике проектов' : fromSearch ? "Назад · "+fromSearch : fromDashboard ? 'На главную' : fromTaskBoard ? 'Назад к задачам' : fromTask ? 'Назад к задаче' :
     fromTicket ? 'Назад к заявке' : fromStages ? (fromStages === 'detail' ? 'К этапу' : 'Все этапы') : '';
   const {
     loading,
@@ -56,7 +53,6 @@ export default function ProjectDetailPage() {
     contractsCount,
     setActiveTab,
     activeTab,
-    stages,
     counterparty,
     loadMembers,
     showEditProjectModal,
@@ -101,9 +97,8 @@ export default function ProjectDetailPage() {
   ═══════════════════════════════════════════════════════════ */
 
   return (
-    <div className="pd-page">
-      <div className="pd-content" data-tab={activeTab}>
-        <div className="pd-main">
+    <div className="pd-page project-home">
+      <div className="pd-main">
           <header className="pd-header">
             {backLabel ? (
               <button className="pd-back" onClick={() => navigate(-1)} aria-label={backLabel} title={backLabel}>
@@ -163,6 +158,9 @@ export default function ProjectDetailPage() {
               </div>
               {canEdit && isActive && (
                 <div className="pd-actions">
+                  <ActionLink className="pd-create" state={{ticketOrigin:true}} to={`/tickets/new?project_id=${project.id}`}>
+                    <Plus size={16}/>Создать заявку
+                  </ActionLink>
                   <ActionButton variant="edit"
                     type="button"
                     onClick={() => setShowEditProjectModal(true)}
@@ -184,41 +182,10 @@ export default function ProjectDetailPage() {
             </div>
             <h1>{project.name}</h1>
             <div className="pd-created"><CalendarDays size={18} />Создан {fmtDateTime(project.created_at)}</div>
-            {counterparty && (
-              <Link className="pd-mobile-company" to={`/counterparties/${counterparty.id}`}>
-                <Building2 size={16} />
-                {counterparty.name}
-                <ArrowUpRight size={14} />
-              </Link>
-            )}
           </header>
-          <nav className="pd-shortcuts" aria-label="Действия проекта">
-            <Link state={{ fromProject: true }} to={`/projects/${project.id}/stages`}>
-              <Milestone size={16} />
-              Этапы{stages.length > 0 && <span>{stages.length}</span>}
-              <ArrowUpRight size={14} />
-            </Link>
-            {stages.length > 0 && <Link state={{ fromProject: true }} to={`/projects/${project.id}/stages?view=timeline`}>
-              Диаграмма Ганта <ArrowUpRight size={14}/>
-            </Link>}
-            {model.showTasks && <Link state={{ fromProject: true }} to={`/tasks?project_id=${project.id}`}>
-              <Layers size={16} />
-              Задачи
-              {model.taskCounts && <span title="Активные задачи / всего задач">
-                {model.taskCounts.active} из {model.taskCounts.total}
-              </span>}
-              <ArrowUpRight size={14} />
-            </Link>}
-            {canEdit && isActive && (
-              <ActionLink className="pd-create" state={{ ticketOrigin: true }} to={`/tickets/new?project_id=${project.id}`}>
-                <Plus size={17} />
-                Создать заявку
-              </ActionLink>
-            )}
-          </nav>
           <div className="pd-tabs">
             {[
-              { id: 'info', label: 'Информация', icon: FolderOpen, count: 0 },
+              { id: 'info', label: 'Обзор', icon: FolderOpen, count: 0 },
               { id: 'analytics', label: 'Аналитика', icon: BarChart3, count: 0 },
               { id: 'members', label: 'Участники', icon: Users, count: members.length },
               { id: 'tickets', label: 'Заявки', icon: Ticket, count: projectTickets.length },
@@ -236,16 +203,17 @@ export default function ProjectDetailPage() {
               </button>
             ))}
           </div>
-          <ProjectTabs model={{ ...model, project }} />
-        </div>
-        <ProjectSidebar
+      </div>
+      <div className="pd-content" data-tab={activeTab}>
+        <div className="pd-main"><ProjectTabs model={{ ...model, project }} /></div>
+        {activeTab==='info' && <ProjectSidebar
           project={project}
           company={counterparty}
           owner={model.ownerDisplay}
           creator={model.creatorDisplay}
-          contributors={members.filter(member => member.roles.includes('contributor'))
+          contributors={members.filter(member => member.user_id!==project.owner_id && member.user_id!==project.created_by)
             .map(member => ({ id: member.user_id, ...model.resolveDisplay(member) }))}
-        />
+        />}
       </div>
       {/* MODALS */}
       {showEditProjectModal && (

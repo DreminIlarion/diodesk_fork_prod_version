@@ -1,4 +1,6 @@
-import { TaskGantt } from '@/widgets/task-gantt/TaskGantt';
+import { GripVertical } from 'lucide-react';
+import { useStageBranches } from '@/widgets/task-gantt/useStageBranches';
+import { BoardGantt } from './BoardGantt';
 import { useState } from 'react';
 import { useEntryState } from '@/shared/hooks/useEntryState';
 import { ChevronDown, ChevronRight, Layers } from 'lucide-react';
@@ -19,8 +21,8 @@ type RowProps = {
   onView: (task: TaskViewItem) => void;
 };
 
-function TaskRow({ task, umap, onView, depth = 0, guides = [], summary, count, toggle, folded, now }: RowProps & {
-  task: TaskViewItem; now: number; depth?: number; guides?: boolean[]; summary?: {count:number;done:number}; count?: number; folded?: boolean; toggle?: () => void;
+function TaskRow({ movers,task, umap, onView, depth = 0, guides = [], summary, count, toggle, folded, now }: RowProps & {
+  movers?:ReturnType<typeof useStageBranches>;task: TaskViewItem; now: number; depth?: number; guides?: boolean[]; summary?: {count:number;done:number}; count?: number; folded?: boolean; toggle?: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const assignee = task.assignee_id ? umap.get(task.assignee_id) : null;
@@ -41,9 +43,11 @@ function TaskRow({ task, umap, onView, depth = 0, guides = [], summary, count, t
 
   return (
     <>
-      <tr className="task-line" style={{"--indent": guides.length*18+"px"} as React.CSSProperties} data-branch={!!count} data-child={depth > 0} onClick={() => onView(task)}>
+      <tr {...movers?.target(task.stage_id||'',task)} className="task-line"  style={{"--indent": guides.length*18+"px"} as React.CSSProperties} data-branch={!!count} data-child={depth > 0} onClick={() => onView(task)}>
         <td className="task-name">
           <div className="task-indent">
+            {movers&&<button className="bm-handle" aria-label={'Перенести '+task.number} onClick={e=>e.stopPropagation()} {...movers.dragProps(task)}><GripVertical size={17}/></button>}{movers?.lift(task)}
+            {depth>10 && <small>Ур. {depth+1}</small>}
             {guides.map((continues,i)=><i key={i} aria-hidden className="tree-guide"
               data-next={continues} data-end={i===guides.length-1}/>)}
             {count ? <button type="button" className="tree-toggle" aria-expanded={!folded}
@@ -65,6 +69,7 @@ function TaskRow({ task, umap, onView, depth = 0, guides = [], summary, count, t
                 {task.stage_name && <span title={task.stage_name}>/ {task.stage_name}</span>}</>}
               </div>}
             </div>
+            {movers?.plus(task.stage_id||'',task)}
           </div>
         </td>
         <td className="task-state"><span className="tree-status"><i className={CM[task.status].dot}/>{ST_LABEL[task.status]}</span></td>
@@ -122,7 +127,9 @@ export function ListView({ columns, more, moreCol, ...rowProps }: RowProps & {
   const tasks = columns.flatMap(column => column.tasks.items);
   const [mode, setMode] = useEntryState<'tree'|'status'|'gantt'>('tasks-list-mode', 'tree');
   const tree = mode !== 'status';
-  const [folded, setFolded] = useState(new Set<string>());
+  const movers=useStageBranches(tasks,'','task-list');
+  const folded=movers.fold;
+  const setFolded=(next:Set<string>)=>movers.save([...next]);
   const timers = tasks.filter(task=>task.status==='in_progress' && task.working_since).length;
   const now = useWorkClock(timers>0);
   const { rows, branches } = taskTree(tasks, folded);
@@ -157,6 +164,7 @@ export function ListView({ columns, more, moreCol, ...rowProps }: RowProps & {
 
   return (
     <div data-scroll-area="list" className="task-list rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] text-sm text-[var(--text-primary)]">
+      {mode!=='gantt'&&movers.bar}
       <div className="tree-tools">
         <button aria-pressed={mode==='tree'} onClick={()=>setMode('tree')}>Иерархия</button>
         <button aria-pressed={mode==='status'} onClick={()=>setMode('status')}>По статусам</button>
@@ -168,8 +176,7 @@ export function ListView({ columns, more, moreCol, ...rowProps }: RowProps & {
         </button>}
         <span>{remaining.length ? 'Загружено' : 'Задач'} · {tasks.length}　Факт · {duration(tasks.reduce((sum,t)=>sum+workMinutes(t),0))}</span>
       </div>
-      {mode==='gantt' && !!remaining.length && <p className="p-3">Прогресс пока по загруженным задачам. Загрузите остальные внизу списка.</p>}
-      {mode==='gantt' && <TaskGantt rows={allRows} onView={rowProps.onView}/>}
+      {mode==='gantt' && <BoardGantt tasks={tasks} {...rowProps} pending={!!remaining.length}/>}
       <table className="w-full table-fixed text-left">
         {mode!=='gantt' && <thead className="bg-[var(--bg-card)] text-xs text-[var(--text-secondary)]">
           <tr>
@@ -178,12 +185,8 @@ export function ListView({ columns, more, moreCol, ...rowProps }: RowProps & {
           </tr>
         </thead>}
         {mode==='tree' && families.map(family => <tbody key={family[0].task.id} className="tree-body" data-family={!!family[0].count}>{family.map(({task,depth,count,guides}) =>
-          <TaskRow key={task.id} task={task} depth={depth} guides={guides} summary={totals.get(task.id)} count={count} now={now}
-            folded={folded.has(task.id)} toggle={()=>setFolded(old=>{
-              const next = new Set(old);
-              if (!next.delete(task.id)) next.add(task.id);
-              return next;
-            })} {...rowProps}/>
+          <TaskRow movers={movers} key={task.id} task={task} depth={depth} guides={guides} summary={totals.get(task.id)} count={count} now={now}
+            folded={folded.has(task.id)} toggle={()=>movers.toggle(task.id)} {...rowProps}/>
         )}</tbody>)}
         {columns.map(({status,tasks:group}) => {
           if (tree && !group.has_next) return null;
@@ -198,7 +201,7 @@ export function ListView({ columns, more, moreCol, ...rowProps }: RowProps & {
                 {ST_LABEL[status]} <b>{group.items.length}{group.has_next && ' из ' + group.total_items}</b>
               </button>
             </td></tr>}
-            {!tree && open && group.items.map(task => <TaskRow now={now} key={task.id} task={task} {...rowProps} />)}
+            {!tree && open && group.items.map(task => <TaskRow movers={movers} now={now} key={task.id} task={task} {...rowProps} />)}
             {(tree || open) && group.has_next && <tr className="task-more"><td colSpan={6}>
               <button type="button" disabled={!!moreCol} onClick={() => more(status)}>
                 {moreCol === status ? 'Загрузка…' : `Показать ещё · ${ST_LABEL[status]}`}

@@ -1,8 +1,8 @@
-import { ArrowRight, Building2, Check, CheckCircle2, ChevronDown, FolderOpen, User, X,
+import { ArrowRight, Building2, Check, ChevronDown, FolderOpen, User, X,
   Milestone } from 'lucide-react';
 import type { useNewTicketModel } from '../model/useNewTicketModel';
 import { SelectSearch, Dropdown, DropdownEmpty } from './SelectSearch';
-import { DIO_COMPANY_ID } from '../model/config';
+import { DIO_COMPANY_ID, stageStatusLabel } from '../model/config';
 
 export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicketModel> }) {
   const {
@@ -11,7 +11,7 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
     ticketViewType, counterpartyDropdownRef, counterpartySearch, loadingCounterparties,
     selectedCounterparty, setShowCounterpartyDropdown, counterparties,
     loadCounterparties, showCounterpartyDropdown, filteredCounterparties,
-    selectCounterparty, cpName, navigate, selectionType, projectDropdownRef,
+    selectCounterparty, cpName, selectionType, projectDropdownRef,
     projectSearch, loadingProjects, selectedProject, setShowProjectDropdown, projects,
     loadProjects, loadProjectsForAll, showProjectDropdown, filteredProjects,
     selectProject, stageDropdownRef, setShowStageDropdown, selectedStage, loadingStages,
@@ -21,101 +21,35 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
     currentUserAsReporter, uName, filteredUsers
   } = model;
 
+  function resetProject() {
+    setSelectedProject(null);
+    setProjectSearch('');
+    setSelectedStage(null);
+    setProjectStages([]);
+    setShowStageDropdown(false);
+    setShowProjectDropdown(false);
+  }
+
+  function changeSource(source: 'counterparty' | 'company') {
+    if (source === ticketViewType) return;
+    setTicketViewType(source);
+    setSelectionType(null);
+    setSelectedCounterparty(null);
+    setCounterpartySearch('');
+    setSelectedReporter(null);
+    setReporterSearch('');
+    resetProject();
+  }
+
   return (
     <>
-      {/* ═══ Вид заявки ═══ */}
       <section data-field="kind">
-        <div className="mb-4">
-          <h2 className="text-xl font-semibold text-[var(--text-primary)]">
-            От кого заявка?
-          </h2>
-          <p className="mt-1 text-base text-[var(--text-primary)]/50">
-            Выберите источник обращения
-          </p>
-        </div>
-
-        <div className="grid gap-3 ">
-          {/* Заявка контрагента */}
-          <button
-            type="button" aria-pressed={ticketViewType === 'counterparty'}
-            onClick={() => {
-              if(ticketViewType==='counterparty')return;
-              setTicketViewType('counterparty');
-              setSelectionType(null);
-              setSelectedCounterparty(null);
-              setSelectedProject(null);
-              setCounterpartySearch('');
-              setProjectSearch('');
-              setSelectedStage(null);
-              setProjectStages([]);
-            }}
-            className={`
-            flex min-h-[84px] items-center gap-4
-            rounded-xl border px-5 text-left transition
-            ${ticketViewType === 'counterparty'
-                ? 'border-blue-500/50 bg-blue-500/10'
-                : 'border-[var(--border-color)] bg-[var(--hover-1)]/50 hover:bg-[var(--hover-1)]'}
-          `}
-          >
-            <Building2
-              className={`h-7 w-7 shrink-0 ${ticketViewType === 'counterparty'
-                ? 'text-blue-400'
-                : 'text-[var(--text-primary)]/45'
-                }`}
-            />
-            <div className="min-w-0 flex-1">
-              <div className="text-base font-semibold text-[var(--text-primary)]">
-                Заявка контрагента
-              </div>
-              <div className="text-sm text-[var(--text-primary)]/45">
-                Обращение от клиента
-              </div>
-            </div>
-            {ticketViewType === 'counterparty' && (
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-blue-400" />
-            )}
-          </button>
-
-          {/* Внутренняя заявка */}
-          <button
-            type="button" aria-pressed={ticketViewType === 'company'}
-            onClick={() => {
-              if(ticketViewType==='company')return;
-              setTicketViewType('company');
-              setSelectionType(null);
-              setSelectedCounterparty(null);
-              setSelectedProject(null);
-              setCounterpartySearch('');
-              setProjectSearch('');
-              setSelectedStage(null);
-              setProjectStages([]);
-            }}
-            className={`
-            flex min-h-[84px] items-center gap-4
-            rounded-xl border px-5 text-left transition
-            ${ticketViewType === 'company'
-                ? 'border-emerald-500/50 bg-emerald-500/10'
-                : 'border-[var(--border-color)] bg-[var(--hover-1)]/50 hover:bg-[var(--hover-1)]'}
-          `}
-          >
-            <FolderOpen
-              className={`h-7 w-7 shrink-0 ${ticketViewType === 'company'
-                ? 'text-emerald-400'
-                : 'text-[var(--text-primary)]/45'
-                }`}
-            />
-            <div className="min-w-0 flex-1">
-              <div className="text-base font-semibold text-[var(--text-primary)]">
-                Внутренняя заявка
-              </div>
-              <div className="text-sm text-[var(--text-primary)]/45">
-                Для сотрудников «Дио-Консалт»
-              </div>
-            </div>
-            {ticketViewType === 'company' && (
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
-            )}
-          </button>
+        <h2>Вид заявки</h2>
+        <div className="nt-switch" role="group" aria-label="Вид заявки">
+          <button type="button" aria-pressed={ticketViewType==='counterparty'}
+            onClick={()=>changeSource('counterparty')}><Building2 size={17}/>От контрагента</button>
+          <button type="button" aria-pressed={ticketViewType==='company'}
+            onClick={()=>changeSource('company')}><User size={17}/>Внутренняя</button>
         </div>
       </section>
 
@@ -127,8 +61,9 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
           </label>
 
           <div className="flex items-center gap-2">
-            <div ref={counterpartyDropdownRef} className="relative flex-1">
+            <div ref={counterpartyDropdownRef} className="relative min-w-0 flex-1">
               <SelectSearch
+                clearLabel="Очистить контрагента"
                 value={counterpartySearch}
                 loading={loadingCounterparties}
                 placeholder="Название или ИНН"
@@ -136,10 +71,9 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
                   setCounterpartySearch(value);
                   if (selectedCounterparty) {
                     setSelectedCounterparty(null);
-                    setSelectedProject(null);
-                    setProjectSearch('');
-                    setSelectedStage(null);
-                    setProjectStages([]);
+                    resetProject();
+                    setSelectedReporter(null);
+                    setReporterSearch('');
                   }
                   setShowCounterpartyDropdown(true);
                 }}
@@ -164,7 +98,14 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
                       <button
                         key={cp.id}
                         type="button"
-                        onClick={() => selectCounterparty(cp)}
+                        onClick={() => {
+                          if (selectedCounterparty?.id !== cp.id) {
+                            resetProject();
+                            setSelectedReporter(null);
+                            setReporterSearch('');
+                          }
+                          selectCounterparty(cp);
+                        }}
                         className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-colors hover:bg-[var(--hover-2)]"
                       >
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center">
@@ -193,9 +134,9 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
             {selectedCounterparty && (
               <button
                 type="button"
-                onClick={() => navigate(`/counterparties/${selectedCounterparty.id}`)}
+                onClick={() => model.visitDetail(`/counterparties/${selectedCounterparty.id}`)}
                 title="Перейти к контрагенту"
-                className="flex h-[52px] w-[52px] shrink-0 items-center justify-center
+                className="nt-detail-link flex h-[52px] w-[52px] shrink-0 items-center justify-center
              rounded-xl border border-[var(--border-color)]
              bg-[var(--hover-1)] text-[var(--text-primary)]/60
              transition-colors hover:bg-[var(--hover-2)] hover:text-[var(--accent)]"
@@ -210,138 +151,56 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
       {/* ═══ Компания (с кнопкой «Перейти») ═══ */}
       {ticketViewType === 'company' && (
         <section data-field="internal">
-          <div className="flex items-center gap-2">
-            <div className="flex flex-1 items-center gap-3 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] px-5 py-4">
-              <Building2 className="h-5 w-5 shrink-0 text-emerald-400" />
-              <div>
-                <p className="text-base font-medium text-[var(--text-primary)]">
-                  Дио-Консалт
-                </p>
-                <p className="text-sm text-[var(--text-primary)]/50">
-                  Внутренняя заявка
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => navigate(`/counterparties/${DIO_COMPANY_ID}`)}
-              title="Перейти к контрагенту"
-              className="flex h-[68px] w-[52px] shrink-0 items-center justify-center
-       rounded-xl border border-[var(--border-color)]
-       bg-[var(--hover-1)] text-[var(--text-primary)]/60
-       transition-colors hover:bg-[var(--hover-2)] hover:text-[var(--accent)]"
-            >
-              <ArrowRight className="h-5 w-5" />
-            </button>
-          </div>
+          <button type="button" onClick={()=>model.visitDetail('/counterparties/'+DIO_COMPANY_ID)}
+            title="Перейти к контрагенту"><Building2 size={16}/>Дио-Консалт<ArrowRight size={16}/></button>
         </section>
       )}
 
       {/* ═══ Привязка заявки ═══ */}
       {ticketViewType !== null && (
         <section data-field="binding">
-          <div className="mb-4">
-            <h2 className="text-xl font-semibold text-[var(--text-primary)]">
-              Заявка относится к проекту?
-            </h2>
-          </div>
-
-          <div className="grid gap-3 ">
-            <button
-              type="button"
-              onClick={() => {
-                if(selectionType==='project')return;
+          <div className="nt-project-switch">
+            <h3>Заявка относится к проекту?</h3>
+            <div className="nt-switch" role="group" aria-label="Заявка относится к проекту?">
+              <button type="button" aria-pressed={selectionType==='project'} onClick={()=>{
+                if (selectionType==='project') return;
                 setSelectionType('project');
-                setSelectedProject(null);
-                setSelectedStage(null);
-                setProjectStages([]);
-              }}
-              className={`
-              flex min-h-[64px] items-center gap-3
-              rounded-xl border px-4 text-left transition
-              ${selectionType === 'project'
-                  ? 'border-amber-500/50 bg-amber-500/10'
-                  : 'border-[var(--border-color)] bg-[var(--hover-1)]/50 hover:bg-[var(--hover-1)]'}
-            `}
-            >
-              <FolderOpen
-                className={`h-6 w-6 shrink-0 ${selectionType === 'project'
-                  ? 'text-amber-400'
-                  : 'text-[var(--text-primary)]/45'
-                  }`}
-              />
-              <div className="min-w-0 flex-1">
-                <div className="text-base font-semibold text-[var(--text-primary)]">
-                  Да, выбрать проект
-                </div>
-                <div className="text-sm text-[var(--text-primary)]/45">
-                  Привязать к проекту
-                </div>
-              </div>
-              {selectionType === 'project' && (
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-amber-400" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
+                resetProject();
+              }}>Да</button>
+              <button type="button" aria-pressed={selectionType==='counterparty'} onClick={()=>{
+                if (selectionType==='counterparty') return;
                 setSelectionType('counterparty');
-                setSelectedProject(null);
-              }}
-              className={`
-              flex min-h-[64px] items-center gap-3
-              rounded-xl border px-4 text-left transition
-              ${selectionType === 'counterparty'
-                  ? 'border-blue-500/50 bg-blue-500/10'
-                  : 'border-[var(--border-color)] bg-[var(--hover-1)]/50 hover:bg-[var(--hover-1)]'}
-            `}
-            >
-              <Building2
-                className={`h-6 w-6 shrink-0 ${selectionType === 'counterparty'
-                  ? 'text-blue-400'
-                  : 'text-[var(--text-primary)]/45'
-                  }`}
-              />
-              <div className="min-w-0 flex-1">
-                <div className="text-base font-semibold text-[var(--text-primary)]">
-                  Нет, без проекта
-                </div>
-                <div className="text-sm text-[var(--text-primary)]/45">
-                  {ticketViewType === 'company'
-                    ? 'Привязать к «Дио-Консалт»'
-                    : 'Привязать к контрагенту'}
-                </div>
-              </div>
-              {selectionType === 'counterparty' && (
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-blue-400" />
-              )}
-            </button>
+                resetProject();
+              }}>Нет</button>
+            </div>
           </div>
-
           {/* Проект — если выбрали «по проекту» */}
           {selectionType === 'project' && (
-            <div data-field="project" className="mt-5">
+            <div data-field="project" className="nt-binding-field">
               <label className="mb-2 block text-base font-medium text-[var(--text-primary)]">
-                Проект контрагента
+                {ticketViewType === 'company' ? 'Проект Дио-Консалт' : 'Проект контрагента'}
                 <span className="ml-1 text-red-400">*</span>
               </label>
 
               <div className="flex items-center gap-2">
-                <div ref={projectDropdownRef} className="relative flex-1">
+                <div ref={projectDropdownRef} className="relative min-w-0 flex-1">
                   <SelectSearch
+                    clearLabel="Очистить проект"
                     value={projectSearch}
                     loading={loadingProjects}
                     placeholder="Название или код проекта"
                     onChange={(value) => {
                       setProjectSearch(value);
-                      if (selectedProject) setSelectedProject(null);
+                      if (selectedProject) {
+                        setSelectedProject(null);
+                        setSelectedStage(null);
+                        setProjectStages([]);
+                      }
                       setShowProjectDropdown(true);
                     }}
                     onFocus={() => {
                       setShowProjectDropdown(true);
-                      if (!projects.length) {
+                      if (!projects.length && !loadingProjects) {
                         if (ticketViewType === 'company') {
                           loadProjects(DIO_COMPANY_ID);
                         } else if (selectedCounterparty) {
@@ -391,9 +250,9 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
                 {selectedProject && (
                   <button
                     type="button"
-                    onClick={() => navigate(`/projects/${selectedProject.id}`)}
+                    onClick={() => model.visitDetail(`/projects/${selectedProject.id}`)}
                     title="Перейти к проекту"
-                    className="flex h-[52px] w-[52px] shrink-0 items-center justify-center
+                    className="nt-detail-link flex h-[52px] w-[52px] shrink-0 items-center justify-center
                  rounded-xl border border-[var(--border-color)]
                  bg-[var(--hover-1)] text-[var(--text-primary)]/60
                  transition-colors hover:bg-[var(--hover-2)] hover:text-[var(--accent)]"
@@ -406,7 +265,7 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
 )}
                     {/* Этап — если выбран проект */}
           {selectionType === 'project' && selectedProject && (
-            <div className="mt-5">
+            <div className="nt-binding-field">
               <label className="mb-2 block text-base font-medium text-[var(--text-primary)]">
                 Этап проекта
                 <span className="ml-2 text-sm font-normal text-[var(--text-primary)]/45">
@@ -415,7 +274,7 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
               </label>
 
               <div ref={stageDropdownRef} className="relative">
-                <button data-control aria-expanded={showStageDropdown}
+                <button data-control disabled={loadingStages || !projectStages.length} aria-expanded={showStageDropdown}
                   type="button"
                   onClick={() => setShowStageDropdown((v) => !v)}
                   className="
@@ -435,7 +294,7 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
                           ? 'Загружаем этапы...'
                           : projectStages.length === 0
                             ? 'В проекте нет этапов'
-                            : 'Выберите этап'}
+                            : 'Без этапа'}
                     </span>
                   </div>
 
@@ -483,7 +342,7 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
                             {stage.name}
                           </div>
                           <div className="text-sm text-[var(--text-primary)]/45">
-                            Этап {stage.execution_order} · {stage.status}
+                            Этап {stage.execution_order} · {stageStatusLabel(stage.status)}
                           </div>
                         </div>
 
@@ -499,24 +358,6 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
           )}
 
 
-          {/* Если «Прочая» и вид = контрагент — показываем выбранного контрагента */}
-          {selectionType === 'counterparty' &&
-            ticketViewType === 'counterparty' &&
-            selectedCounterparty && (
-              <div className="mt-5 rounded-xl border border-blue-500/25 bg-blue-500/[0.06] px-5 py-4">
-                <div className="flex items-center gap-3">
-                  <Building2 className="h-5 w-5 text-blue-400" />
-                  <div>
-                    <p className="text-base font-medium text-[var(--text-primary)]">
-                      {cpName(selectedCounterparty)}
-                    </p>
-                    <p className="text-sm text-[var(--text-primary)]/50">
-                      Заявка будет привязана к этому контрагенту
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
         </section>
       )}
 

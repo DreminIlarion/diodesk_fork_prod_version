@@ -5,6 +5,7 @@ import { clearDraft, saveDraft } from '../lib/draft';
 
 export function useTicketDraft({
   currentUserId,
+  generalFiles,
   user,
   selectedReporter,
   step,
@@ -47,7 +48,7 @@ export function useTicketDraft({
 
   const discarded = useRef(false);
   const hasContent = Boolean(
-    title.trim() ||
+    generalFiles.length > 0 || title.trim() ||
       descriptionBlocks.some((block) =>
         block.type === 'text' ? block.value.trim() : block.localFile || block.attachmentId,
       ),
@@ -58,7 +59,7 @@ export function useTicketDraft({
   }
   function persistDraft() {
     if (discarded.current || !currentUserId || bindingPending || bindingError) return;
-    if (!hasContent) {
+    if (!hasContent && !selectedCounterparty && !selectedProject && !ticketViewType) {
       clearDraft(draftKey);
       return;
     }
@@ -111,6 +112,7 @@ export function useTicketDraft({
     step,
     title,
     descriptionBlocks,
+    generalFiles,
     priority,
     type,
     tags,

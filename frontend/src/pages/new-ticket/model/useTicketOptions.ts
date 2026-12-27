@@ -9,6 +9,7 @@ import { type SimpleUser } from './types';
 
 export function useTicketOptions({
   isCustomer,
+  returningFromDetail,
   user,
   preselectedCounterpartyId,
   selectedCounterparty,
@@ -64,13 +65,16 @@ export function useTicketOptions({
   }, [isCustomer, user?.counterparty_id]);
 
   // Read the source and its own draft together. No competing restoration effects.
-  const projectId =
+  const resumeBinding = returningFromDetail && !!draft;
+  const projectId = resumeBinding ? draft.selectedProjectId :
     preselectedProjectId || (draft?.selectionType === 'project' ? draft.selectedProjectId : null);
-  const companyId = preselectedCounterpartyId || draft?.selectedCounterpartyId;
-  const stageId = preselectedStageId || draft?.selectedStageId;
+  const companyId = resumeBinding ? draft.selectedCounterpartyId : preselectedCounterpartyId || draft?.selectedCounterpartyId;
+  const stageId = resumeBinding ? draft.selectedStageId : preselectedStageId || draft?.selectedStageId;
   const [bindingPending, setBindingPending] = useState(Boolean(projectId || companyId));
   const [bindingError, setBindingError] = useState('');
   const [attempt, retry] = useState(0);
+  const projectRequest = useRef(0);
+  const userRequest = useRef(0);
   const pendingReporter = useRef(draft?.selectedReporterId);
   const pendingWorkType = useRef(draft?.workType);
   useEffect(() => {
@@ -85,13 +89,13 @@ export function useTicketOptions({
           : null;
         if (stale) return;
         const cpId = project ? project.counterparty_id : companyId;
-        if (project && preselectedCounterpartyId && cpId !== preselectedCounterpartyId) throw Error();
+        if (!resumeBinding && project && preselectedCounterpartyId && cpId !== preselectedCounterpartyId) throw Error();
         const stage = project?.stages?.find((item) => item.id === stageId);
-        if (preselectedStageId && !stage) throw Error();
+        if (!resumeBinding && preselectedStageId && !stage) throw Error();
         const company = !cpId || cpId === DIO_COMPANY_ID ? null : await directories.company(cpId);
         if (stale) return;
         setTicketViewType(company ? 'counterparty' : 'company');
-        setSelectionType(project ? 'project' : 'counterparty');
+        setSelectionType(resumeBinding ? draft.selectionType : project ? 'project' : 'counterparty');
         setSelectedCounterparty(company);
         setCounterpartySearch(company ? cpName(company) : '');
         setSelectedProject(project);
@@ -132,6 +136,8 @@ export function useTicketOptions({
       return;
     }
 
+    projectRequest.current++;
+    setLoadingProjects(false);
     setProjects([]);
   }, [isCustomer, ticketViewType, selectedCounterparty?.id, selectionType]);
 
@@ -183,6 +189,8 @@ export function useTicketOptions({
       return;
     }
 
+    userRequest.current++;
+    setLoadingUsers(false);
     setUsers([]);
     setSelectedReporter(null);
     setReporterSearch('');
@@ -343,36 +351,42 @@ export function useTicketOptions({
   }
 
   async function loadProjects(cpId: string) {
+    const request = ++projectRequest.current;
+    setProjects([]);
     setLoadingProjects(true);
 
     try {
       const response = await collectPages((page, size) => projectsApi.getByCounterparty(cpId, page, size));
 
-      setProjects(response.items);
+      if (request === projectRequest.current) setProjects(response.items);
     } catch {
       // noop
     } finally {
-      setLoadingProjects(false);
+      if (request === projectRequest.current) setLoadingProjects(false);
     }
   }
 
   async function loadProjectsForAll(): Promise<Project[]> {
+    const request = ++projectRequest.current;
+    setProjects([]);
     setLoadingProjects(true);
 
     try {
       const response = await directories.projects();
 
-      setProjects(response.items);
+      if (request === projectRequest.current) setProjects(response.items);
 
       return response.items;
     } catch {
       return [];
     } finally {
-      setLoadingProjects(false);
+      if (request === projectRequest.current) setLoadingProjects(false);
     }
   }
 
   async function loadUsers(cpId: string) {
+    const request = ++userRequest.current;
+    setUsers([]);
     setLoadingUsers(true);
 
     try {
@@ -393,6 +407,7 @@ export function useTicketOptions({
           return customer.email.toLowerCase() !== user.email.toLowerCase();
         });
 
+      if (request !== userRequest.current) return;
       setUsers(items);
       if (pendingReporter.current) {
         const restored = items.find((item) => item.id === pendingReporter.current);
@@ -416,7 +431,7 @@ export function useTicketOptions({
     } catch {
       // noop
     } finally {
-      setLoadingUsers(false);
+      if (request === userRequest.current) setLoadingUsers(false);
     }
   }
 

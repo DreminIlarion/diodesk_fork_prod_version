@@ -11,16 +11,16 @@ export function ContactsList({ model }: { model: ReturnType<typeof useContactsTa
       <input className="work-input" value={form[key]} type={key==='email'?'email':'text'}
         placeholder={example} onChange={e=>set(key)(key==='extension'?e.target.value.replace(/\D/g,''):key==='email'?e.target.value:singleLine(e.target.value))}/>
     </label>;
-  return <form className="work-panel work-stack mb-6" onSubmit={e=>{e.preventDefault();void handleSave()}}>
-    <div className="work-row">
+  return <form className="cp-editor work-panel work-stack mb-6" onSubmit={e=>{e.preventDefault();void handleSave()}}>
+    <div className="cp-editor-head"><span className="cp-monogram">{[form.first_name,form.last_name].map(v=>v?.[0]).join("").toUpperCase() || "+"}</span><div>
       <h2>{editingPerson?'Изменить контакт':'Новый контакт'}</h2>
-      <span className="work-muted">{name || form.email || form.phone || 'Заполните хотя бы одно поле'}</span>
+      <span className="work-muted">{name || form.email || form.phone || 'Заполните хотя бы одно поле'}</span></div>
     </div>
     <fieldset disabled={saving} className="work-stack min-w-0">
-      <div className="work-grid">{field('last_name','Фамилия')}{field('first_name','Имя')}{field('middle_name','Отчество')}</div>
+      <div className="work-grid cp-names">{field('last_name','Фамилия')}{field('first_name','Имя')}{field('middle_name','Отчество')}</div>
       {field('position','Должность','Например, главный бухгалтер')}
-      <strong>Как связаться</strong>
-      <div className="work-grid">
+      <strong className="cp-divider">Связь</strong>
+      <div className="work-grid cp-reach">
         <label className="work-label">Телефон<PhoneInput className="work-input" value={form.phone} onChange={set('phone')}/></label>
         {field('extension','Добавочный')}{field('email','Электронная почта','name@company.ru')}
       </div>

@@ -21,7 +21,7 @@ export function useProjectStagesModel() {
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const stageId = params.get('stage_id');
-  const view: ViewType = VIEWS.find(item => item.id === params.get('view'))?.id ?? 'plan';
+  const view: ViewType = VIEWS.find(item => item.id === params.get('view'))?.id ?? 'records';
   const screen: Screen = stageId ? {type:'detail', stageId} :
     params.has('create') ? {type:'create'} : {type:'list'};
 
@@ -36,7 +36,7 @@ export function useProjectStagesModel() {
       : { ...location.state, fromTask: undefined, fromTicket: undefined, stagesOrigin: undefined };
     setParams(next, {replace, state});
   }
-  const setView = (value: ViewType) => updateParams({view:value === 'plan' ? '' : value});
+  const setView = (value: ViewType) => updateParams({view:value});
   const [pendingDetails, setPendingDetails] = useState<ProjectStageResponse | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const editing = !!stageId && editingId === stageId;
@@ -81,21 +81,18 @@ export function useProjectStagesModel() {
       ...old, stages: old.stages?.map(item => item.id === saved.id ? saved : item),
     }));
   }
-  const transitions = {
-    start: projectsApi.startStage, pause: projectsApi.pauseStage, resume: projectsApi.resumeStage,
-    complete: projectsApi.completeStage, skip: projectsApi.skipStage,
-  };
   const nextStatus = {
-    start: 'active', pause: 'on_hold', resume: 'active', complete: 'completed', skip: 'skipped',
+    plan: 'planned', start: 'active', pause: 'on_hold', resume: 'active', complete: 'completed', skip: 'skipped',
   } as const;
   const transition = useMutation({
     mutationKey: ['projects', 'stage-status', projectId],
-    mutationFn: ({ id, action }: { id: string; action: keyof typeof transitions }) =>
-      transitions[action](projectId!, id),
+    mutationFn: ({ id, action }: { id: string; action: keyof typeof nextStatus }) =>
+      projectsApi.setStageStatus(projectId!,id,nextStatus[action]),
     onMutate: () => client.cancelQueries({ queryKey: key }),
     onSuccess: async updated => {
       if (updated?.id === projectId && Array.isArray(updated.stages)) client.setQueryData(key, updated);
       else await client.invalidateQueries({ queryKey: key });
+      void client.invalidateQueries({queryKey:['projects'],predicate:q=>q.queryKey[1]!==key[1]});
     },
   });
   const assignment = useMutation({
@@ -270,31 +267,21 @@ export function useProjectStagesModel() {
   /* STATUS ACTIONS */
   const changeStatus = async (
     stageId: string,
-    action: 'start' | 'pause' | 'resume' | 'complete' | 'skip',
+    action: 'plan' | 'start' | 'pause' | 'resume' | 'complete' | 'skip',
   ) => {
     if (!projectId || busy) return;
 
     const stage = stages.find(s => s.id === stageId);
     if (!stage) return;
 
-    const allowed =
-      (action === 'start' && stage.status === 'planned') ||
-      (action === 'pause' && stage.status === 'active') ||
-      (action === 'resume' && stage.status === 'on_hold') ||
-      (action === 'complete' && stage.status === 'active') ||
-      (action === 'skip' && (stage.status === 'planned' || stage.status === 'on_hold'));
-
-    if (!allowed) {
-      push('Этот переход статуса недоступен', 'error');
-      return;
-    }
-
+    if (stage.status === nextStatus[action]) return;
     setBusy(true);
 
     try {
       await transition.mutateAsync({ id: stageId, action });
 
       const messages = {
+        plan: 'Этап возвращён в план',
         start: 'Этап запущен',
         pause: 'Этап приостановлен',
         resume: 'Этап возобновлён',
@@ -317,7 +304,9 @@ export function useProjectStagesModel() {
     const stage = stages.find(s => s.id === stageId);
     if (!stage || stage.status === status) return;
 
-    if (status === 'active') {
+    if (status === 'planned') {
+      await changeStatus(stageId, 'plan');
+    } else if (status === 'active') {
       await changeStatus(stageId, stage.status === 'on_hold' ? 'resume' : 'start');
     } else if (status === 'on_hold') {
       await changeStatus(stageId, 'pause');

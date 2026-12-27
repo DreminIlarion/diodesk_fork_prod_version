@@ -15,7 +15,7 @@ import { OverviewView } from './ui/OverviewView';
 import { RoadmapView } from './ui/RoadmapView';
 import { TimelineView } from './ui/TimelineView';
 import { BoardView } from './ui/BoardView';
-import { AnalyticsView } from './ui/AnalyticsView';
+
 import { StageFormView } from './ui/StageFormView';
 import { StageDetail } from './ui/StageDetail';
 import { DeleteStageModal } from './ui/DeleteStageModal';
@@ -141,7 +141,7 @@ export default function ProjectStagesPage() {
             {view === 'analytics' && (
               <>
                 <ProjectReport projectId={projectId} stages={stages}/>
-                <AnalyticsView stages={stages} users={users} onOpen={goDetail} />
+
               </>
             )}
           </motion.div>

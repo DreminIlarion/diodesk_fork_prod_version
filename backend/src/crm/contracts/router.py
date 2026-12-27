@@ -6,7 +6,7 @@ from src.iam.dependencies import require_role
 from src.iam.domain.vo import UserRole
 from src.shared.schemas import Page
 
-from .dependencies import ContractRepoDep, ContractServiceDep, paginate_contracts
+from .dependencies import ContractServiceDep, paginate_contracts
 from .schemas import ContractCreate, ContractResponse, ContractUpdate
 
 REQUIRED_ROLES = UserRole.staff_roles() | {UserRole.CUSTOMER_ADMIN}
@@ -50,7 +50,7 @@ async def list_contracts(
     return contracts
 
 
-@router.post("/{contract_id}/projects/{project_id}", status_code=204)
+@router.post("/{contract_id}/projects/{project_id}", status_code=204, dependencies=[Depends(require_role(REQUIRED_ROLES))])
 async def link_project(
     contract_id: UUID,
     project_id: UUID,
@@ -59,7 +59,7 @@ async def link_project(
     await service.link_project(contract_id, project_id)
 
 
-@router.delete("/{contract_id}/projects/{project_id}", status_code=204)
+@router.delete("/{contract_id}/projects/{project_id}", status_code=204, dependencies=[Depends(require_role(REQUIRED_ROLES))])
 async def unlink_project(
     contract_id: UUID,
     project_id: UUID,

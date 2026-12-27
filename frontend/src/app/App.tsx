@@ -23,6 +23,7 @@ const LazyRoute = ({ children }: { children: React.ReactNode }) => (
 const LoginPage = lazy(() => import('@/pages/login/LoginPage'));
 const RecoveryPage = lazy(() => import('@/pages/reset-password/RecoveryPage'));
 const RegisterPage = lazy(() => import('@/pages/register/RegisterPage'));
+const AnalyticsPage = lazy(() => import('@/pages/analytics/AnalyticsPage'));
 const DashboardPage = lazy(() => import('@/pages/dashboard/DashboardPage'));
 const TicketsPage = lazy(() => import('@/pages/tickets/TicketsPage'));
 const NewTicketPage = lazy(() => import('@/pages/new-ticket/NewTicketPage'));
@@ -97,6 +98,7 @@ export default function App() {
               }
             />
             <Route element={<Layout />}>
+              <Route path="/analytics" element={<LazyRoute><AnalyticsPage /></LazyRoute>} />
               <Route path="/dashboard" element={<LazyRoute><DashboardPage /></LazyRoute>} />
 
               <Route path="/lurvs" element={<LazyRoute><LurvDetailPage /></LazyRoute>} />
@@ -132,6 +134,7 @@ export default function App() {
               <Route path="/my-company" element={<LazyRoute><ProtectedRoute><MyCompanyPage /></ProtectedRoute></LazyRoute>} />
               <Route path="/invitations" element={<LazyRoute><ProtectedRoute><InvitationsPage /></ProtectedRoute></LazyRoute>} />
               <Route path="/products" element={<LazyRoute><ProtectedRoute><ProductsTab /></ProtectedRoute></LazyRoute>} />
+              <Route path="/products/:productId/edit" element={<LazyRoute><ProtectedRoute><CreateProductPage /></ProtectedRoute></LazyRoute>} />
               <Route path="/products/new" element={<LazyRoute><ProtectedRoute><CreateProductPage /></ProtectedRoute></LazyRoute>} />
               <Route path="/notifications" element={<LazyRoute><NotificationsPage /></LazyRoute>} />
               <Route path="/profile" element={<LazyRoute><ProfilePage /></LazyRoute>} />

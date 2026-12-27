@@ -1,5 +1,7 @@
 from uuid import UUID
 
+from ..domain.vo import ProjectStageStatus
+
 from fastapi import APIRouter, status
 
 from src.iam.dependencies import CurrentSubjectDep
@@ -226,3 +228,13 @@ async def resume_project_stage(
     return await service.resume_stage(
         project_id=project_id, stage_id=stage_id, current_subject=current_subject
     )
+
+@router.patch("/{project_id}/stages/{stage_id}/status", response_model=ProjectResponse)
+async def change_stage_status(
+    project_id: UUID,
+    stage_id: UUID,
+    new_status: ProjectStageStatus,
+    current_subject: CurrentSubjectDep,
+    service: ProjectServiceDep,
+) -> ProjectResponse:
+    return await service.set_stage_status(project_id, stage_id, new_status, current_subject)

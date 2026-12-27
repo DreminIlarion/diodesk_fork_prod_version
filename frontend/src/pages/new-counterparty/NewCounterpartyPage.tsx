@@ -1,3 +1,4 @@
+import './newAccount.css';
 import { singleLine } from '@/shared/lib/displayText';
 import { ArrowLeft, UserCircle, Package, AlertCircle, ChevronDown } from 'lucide-react';
 import { useNewCounterpartyModel } from './model/useNewCounterpartyModel';
@@ -49,7 +50,7 @@ export default function NewCounterpartyPage() {
           </h1>
 
           <p className="mt-1 text-sm text-[var(--text-primary)]/40">
-            Укажите тип, оба наименования и ИНН. Для юридического лица также нужен КПП.
+            Начните с реквизитов. Контакты и продукты можно добавить позже.
           </p>
         </div>
       </div>
@@ -98,7 +99,7 @@ export default function NewCounterpartyPage() {
               COMPANY CONTACTS
           =================================================== */}
           <section id="account-part-1" className="work-panel work-stack">
-            <div className="work-row"><h2>Как связаться с компанией</h2><span className="work-muted">Необязательно</span></div>
+            <div className="work-row"><h2>Связь и адрес</h2><span className="work-muted">Необязательно</span></div>
             <div className="work-grid">
               <label className="work-label">Телефон
                 <input

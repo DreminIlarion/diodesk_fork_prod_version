@@ -1,0 +1,27 @@
+.new-account nav {gap:6px;align-items:center}
+.new-account nav .work-choice {font-size:14px;background:transparent;border:0;padding:5px 10px 5px 0}
+.new-account nav .work-choice span {display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);font-weight:650}
+.new-account nav .work-choice:hover {color:var(--accent)}
+.new-account #account-part-0 {container-type:inline-size}
+.new-account #account-part-0 section,.new-account aside>div,.new-account section[id] {
+  background:var(--bg-card);border-radius:20px;box-shadow:0 4px 18px #00000006
+}
+.new-account aside>div:first-child,.new-account #account-part-0 section>div:first-child {
+  background:linear-gradient(112deg,var(--accent-soft),transparent 80%),var(--bg-card)
+}
+.new-account .account-types {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.account-types button {border-radius:16px;transition:background .18s,border-color .18s,box-shadow .18s}
+.account-types button>div {width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:var(--hover-2);color:var(--text-secondary)}
+.account-types button[aria-pressed=true] {border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.account-types button[aria-pressed=true]>div {background:var(--accent);color:white}
+.account-types button:hover {border-color:var(--accent)}
+.account-types button p:first-of-type {font-size:15px}
+.new-account :is(input:not([type=checkbox]),textarea) {border-radius:12px;background:var(--hover-1)}
+.new-account label {color:var(--text-primary)}
+@container (max-width:640px) {
+  .new-account .account-types {grid-template-columns:1fr;gap:8px}
+  .account-types button {display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;padding:12px 40px 12px 12px}
+  .account-types button>div {grid-row:span 2}
+  .account-types button p {margin:0}
+  .new-account #account-part-0 section>div {padding:16px}
+}

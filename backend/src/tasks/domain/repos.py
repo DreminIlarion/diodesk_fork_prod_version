@@ -35,6 +35,7 @@ class TaskView:
     assignee_id: UUID | None = None
     reviewer_id: UUID | None = None
     due_date: datetime | None = None
+    planned_start: datetime | None = None
     story_points: Decimal | None = None
     estimated_hours: Decimal | None = None
     actual_hours: Decimal | None = None

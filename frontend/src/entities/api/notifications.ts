@@ -65,16 +65,16 @@ function parseNotificationStreamData(raw: string): NotificationStreamPayload | n
 }
 const NOTIFICATIONS_BASE = '/api/v1';
 export const notificationsApi = {
-  getAll: async (page = 1, size = 20, unreadOnly = false, signal?: AbortSignal) => {
+  getAll: async (page = 1, size = 20, unreadOnly = false, signal?: AbortSignal, company?: string) => {
     const response = await api.get<PaginatedResponse<Notification>>(`${NOTIFICATIONS_BASE}/notifications`, {
       signal,
-      params: { page, size, unread_only: unreadOnly },
+      params: { page, size, unread_only: unreadOnly, counterparty_id:company || undefined },
     });
     return response.data;
   },
 
-  getUnreadCount: async (signal?: AbortSignal): Promise<number> => {
-    const response = await api.get(`${NOTIFICATIONS_BASE}/notifications/unread-count`, { signal });
+  getUnreadCount: async (signal?: AbortSignal, company?:string): Promise<number> => {
+    const response = await api.get(`${NOTIFICATIONS_BASE}/notifications/unread-count`, { signal, params:params(company ?? "") });
     return response.data.unread_count;
   },
 
@@ -83,8 +83,8 @@ export const notificationsApi = {
     return response.data;
   },
 
-  markAllAsRead: async () => {
-    await api.patch(`${NOTIFICATIONS_BASE}/notifications/read-all`);
+  markAllAsRead: async (company?:string) => {
+    await api.patch(`${NOTIFICATIONS_BASE}/notifications/read-all`, null, {params:params(company ?? "")});
   },
 
   // SSE stream
@@ -141,4 +141,20 @@ export const notificationsApi = {
       },
     });
   },
+};
+
+export type Delivery = 'email' | 'in_app';
+export type EventKind = 'ticket_created' | 'ticket_assigned' | 'ticket_status_changed' | 'comment_added' | 'task_assigned' | 'task_review_requested' | 'task_approved' | 'task_returned' | 'task_testing';
+export type DeliveryRules = Record<EventKind,Delivery[]>;
+export type Preferences = {channels:DeliveryRules; inherited:boolean};
+
+const preferencesUrl = NOTIFICATIONS_BASE+'/notifications/preferences';
+const params = (company:string) => ({counterparty_id:company || undefined});
+export const preferenceApi = {
+  read: async (company:string,signal:AbortSignal) =>
+    (await api.get<Preferences>(preferencesUrl,{params:params(company),signal})).data,
+  save: async (company:string, channels:DeliveryRules) =>
+    (await api.put<Preferences>(preferencesUrl,{channels},{params:params(company)})).data,
+  reset: async (company:string) =>
+    (await api.delete<Preferences>(preferencesUrl,{params:params(company)})).data,
 };

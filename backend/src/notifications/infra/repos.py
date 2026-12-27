@@ -45,26 +45,50 @@ class SqlNotificationRepository(SqlAlchemyRepository[Notification, NotificationO
     model = NotificationOrm
     model_mapper = NotificationMapper
 
-    async def mark_all_as_read(self, user_id: UUID) -> None:
+    def _scope(self, user_id: UUID, counterparty_id: UUID | None):
+        from sqlalchemy import String, cast, exists, or_
+        from src.iam.infra.models import UserOrm
+        from src.tickets.infra.models import TicketOrm
+
+        condition = self.model.user_id == user_id
+        ticket_id = self.model.data["ticket_id"].astext
+        admin = UserOrm.roles.contains(["customer_admin"])
+        allowed = exists().where(
+            cast(TicketOrm.id, String) == ticket_id,
+            TicketOrm.deleted_at.is_(None),
+            TicketOrm.counterparty_id == UserOrm.counterparty_id,
+            or_(admin, TicketOrm.reporter_id == user_id),
+        ).correlate(UserOrm, self.model)
+        condition &= or_(ticket_id.is_(None), ~exists().where(
+            UserOrm.id == user_id,
+            or_(admin, UserOrm.roles.contains(["customer"])),
+            ~allowed,
+        ))
+        if counterparty_id is not None:
+            condition &= self.model.data["counterparty_id"].astext == str(counterparty_id)
+        return condition
+
+    async def mark_all_as_read(self, user_id: UUID, counterparty_id: UUID | None = None) -> None:
         await self.session.execute(
             update(self.model)
-            .where(self.model.user_id == user_id, self.model.read.is_(False))
+            .where(self._scope(user_id, counterparty_id), self.model.read.is_(False))
             .values(read=True, updated_at=func.now())
         )
 
-    async def get_unread_count(self, user_id: UUID) -> int:
+    async def get_unread_count(self, user_id: UUID, counterparty_id: UUID | None = None) -> int:
         # Формирование запроса
         stmt = select(self.model).where(
-            (self.model.user_id == user_id) & (self.model.read.is_(False))
+            self._scope(user_id, counterparty_id) & self.model.read.is_(False)
         )
         count_stmt = select(func.count()).select_from(stmt.subquery())
 
         return await self.session.scalar(count_stmt)
 
     async def get_by_user(
-            self, user_id: UUID, pagination: Pagination, unread_only: bool = False
+            self, user_id: UUID, pagination: Pagination, unread_only: bool = False,
+            counterparty_id: UUID | None = None,
     ) -> Page[Notification]:
-        stmt = select(self.model).where(self.model.user_id == user_id)
+        stmt = select(self.model).where(self._scope(user_id, counterparty_id))
 
         if unread_only:
             stmt = stmt.where(self.model.read.is_(False))
@@ -82,6 +106,7 @@ class UserPreferenceMapper(ModelMapper[UserPreference, UserPreferenceOrm]):
             deleted_at=model.deleted_at,
             user_id=model.user_id,
             notification_type=model.notification_type,
+            counterparty_id=model.counterparty_id,
             enabled_channels=set(model.enabled_channels),
             muted_until=model.muted_until,
         )
@@ -95,6 +120,7 @@ class UserPreferenceMapper(ModelMapper[UserPreference, UserPreferenceOrm]):
             deleted_at=entity.deleted_at,
             user_id=entity.user_id,
             notification_type=entity.notification_type,
+            counterparty_id=entity.counterparty_id,
             enabled_channels=list(entity.enabled_channels),
             muted_until=entity.muted_until,
         )
@@ -105,11 +131,12 @@ class SqlUserPreferenceRepository(SqlAlchemyRepository[UserPreference, UserPrefe
     model_mapper = UserPreferenceMapper
 
     async def get_for_notification(
-            self, user_id: UUID, notification_type: NotificationType
+            self, user_id: UUID, notification_type: NotificationType, counterparty_id: UUID | None = None
     ) -> UserPreference | None:
         stmt = select(self.model).where(
             (self.model.user_id == user_id) & (self.model.notification_type == notification_type)
-        )
+            & ((self.model.counterparty_id == counterparty_id) | self.model.counterparty_id.is_(None))
+        ).order_by(self.model.counterparty_id.is_(None)).limit(1)
         result = await self.session.execute(stmt)
         model = result.scalar_one_or_none()
         return None if model is None else self.model_mapper.to_entity(model)

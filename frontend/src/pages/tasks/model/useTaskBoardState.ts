@@ -21,8 +21,10 @@ export function useTaskBoardState() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const setFilter = useCallback((patch: Record<string, string | null>) => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
+    // BrowserRouter updates the URL before a deferred board render completes.
+    // Merge rapid changes with the latest URL, not a stale render snapshot.
+    setSearchParams(() => {
+      const next = new URLSearchParams(window.location.search);
       Object.entries(patch).forEach(([k, v]) => {
         if (v === null || v === '') next.delete(k);
         else next.set(k, v);
@@ -170,11 +172,13 @@ export function useTaskBoardState() {
   const fo = searchParams.get('overdue') === '1';
   const setQ = (v: string) => setFilter({ q: v });
   const setFp = (v: TaskPriority[] | ((prev: TaskPriority[]) => TaskPriority[])) => {
-    const next = typeof v === 'function' ? v(fp) : v;
+    const current=(new URLSearchParams(window.location.search).get('priorities')?.split(',').filter(Boolean)??[]) as TaskPriority[];
+    const next = typeof v === 'function' ? v(current) : v;
     setFilter({ priorities: next.join(',') || null });
   };
   const setFo = (v: boolean | ((prev: boolean) => boolean)) => {
-    const next = typeof v === 'function' ? v(fo) : v;
+    const current=new URLSearchParams(window.location.search).get('overdue')==='1';
+    const next = typeof v === 'function' ? v(current) : v;
     setFilter({ overdue: next ? '1' : null });
   };
   const [sf, setSf] = useState(false);

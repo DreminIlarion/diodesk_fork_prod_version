@@ -48,7 +48,16 @@ class ProductCreate(ProductBase):
 
 
 class ProductUpdate(BaseModel):
-    """API схема для обновления регистрационного номера продукта."""
+    """Частичное обновление карточки продукта."""
+
+    model_config = ConfigDict(extra="forbid")
+    name: NonEmptyIdentifier | None = None
+    vendor: NonEmptyIdentifier | None = None
+    category: ProductCategory | None = None
+    description: str | None = None
+    version: str | None = None
+    status: ProductStatus | None = None
+    attributes: dict[str, Any] | None = None
 
     registration_number: NonEmptyIdentifier | None = Field(
         None, description="Новый регистрационный номер продукта (необязательно)"

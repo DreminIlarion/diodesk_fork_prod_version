@@ -206,6 +206,9 @@ export const projectsApi = {
   },
 
   // Начать этап (возвращает проект)
+  setStageStatus: async (projectId:string, stageId:string, status:string):Promise<Project> =>
+    (await api.patch<Project>(`/api/v1/projects/${projectId}/stages/${stageId}/status`, null, {params:{new_status:status}})).data,
+
   startStage: async (projectId: string, stageId: string): Promise<Project> => {
     const response = await api.post<Project>(`/api/v1/projects/${projectId}/stages/${stageId}/start`);
     return response.data;

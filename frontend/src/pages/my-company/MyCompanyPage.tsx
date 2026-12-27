@@ -1,3 +1,4 @@
+import { TicketBadge } from '@/entities/ticket/ui/TicketBadge';
 import { singleLine } from '@/shared/lib/displayText';
 import { TicketInsights } from '@/entities/ticket/ui/TicketInsights';
 import { Pagination } from '@/shared/ui/Pagination';
@@ -41,20 +42,6 @@ function useRoles() {
    СТАТУСЫ / ПРИОРИТЕТЫ (перевод с английского)
    ═══════════════════════════════════════════════════════════════════ */
 
-const STATUS_MAP: Record<string, { label: string; color: string }> = {
-  new: { label: 'Новый', color: 'status-new' },
-  pending_approval: { label: 'На согласовании', color: 'status-agreement' },
-  open: { label: 'Открыт', color: 'status-open' },
-  in_progress: { label: 'В работе', color: 'status-progress' },
-  waiting: { label: 'Ожидает ответа', color: 'status-waiting' },
-  resolved: { label: 'Решён', color: 'status-resolved' },
-  closed: { label: 'Закрыт', color: 'status-closed' },
-  reopened: { label: 'Переоткрыт', color: 'status-reopened' },
-  rejected: { label: 'Отклонён', color: 'status-rejected' },
-  canceled: { label: 'Отменён', color: 'status-closed' },
-  cancelled: { label: 'Отменён', color: 'status-closed' },
-};
-
 const PRIORITY_MAP: Record<string, { label: string; color: string }> = {
   low: { label: 'Низкий', color: 'priority-low' },
   medium: { label: 'Средний', color: 'priority-medium' },
@@ -62,8 +49,6 @@ const PRIORITY_MAP: Record<string, { label: string; color: string }> = {
   critical: { label: 'Критический', color: 'priority-critical' },
 };
 
-const getStatusLabel = (s: string) => STATUS_MAP[s]?.label ?? s;
-const getStatusColor = (s: string) => STATUS_MAP[s]?.color ?? 'status-closed';
 const getPriorityLabel = (p: string) => PRIORITY_MAP[p]?.label ?? p;
 const getPriorityColor = (p: string) => PRIORITY_MAP[p]?.color ?? 'priority-medium';
 
@@ -708,9 +693,7 @@ export default function MyCompanyPage() {
                               #{ticket.number}
                             </span>
                             {/* Статус — переводим с английского */}
-                            <span className={`px-2.5 py-0.5 rounded-lg text-sm font-medium border ${getStatusColor(ticket.status)}`}>
-                              {getStatusLabel(ticket.status)}
-                            </span>
+                            <TicketBadge kind="status" value={ticket.status} compact/>
                             {/* Приоритет — переводим с английского */}
                             <span className={`px-2.5 py-0.5 rounded-lg text-sm font-medium border ${getPriorityColor(ticket.priority)}`}>
                               {getPriorityLabel(ticket.priority)}
@@ -747,7 +730,7 @@ export default function MyCompanyPage() {
               <h2><Ticket size={20}/>Последние заявки</h2>
               {tickets.slice(0,3).map(item =>
                 <Link key={item.id} to={`/tickets/${item.number}`} className="mc-ticket">
-                  <small>#{item.number} · {getStatusLabel(item.status)}</small>
+                  <small>#{item.number} <TicketBadge kind="status" value={item.status} compact/></small>
                   {item.title}
                 </Link>)}
               <button onClick={() => setActiveTab('tickets')}>Все заявки <ChevronRight size={16}/></button>

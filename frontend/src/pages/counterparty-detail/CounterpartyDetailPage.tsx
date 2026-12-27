@@ -13,8 +13,13 @@ import './ui/counterpartyDetail.css';
 
 // ─── Основная страница ────────────────────────────────────────────────────────
 export default function CounterpartyDetailPage() {
-  const {fromTicket, fromSearch} = useLocation().state ?? {};
-  const backLabel = fromSearch ? 'Назад · '+fromSearch : 'Назад к заявке';
+  const { pathname } = useLocation();
+  return <CounterpartyDetail key={pathname} />;
+}
+
+function CounterpartyDetail() {
+  const {fromTicketForm, fromTicket, fromSearch} = useLocation().state ?? {};
+  const backLabel = fromTicketForm ? 'Назад к созданию заявки' : fromSearch ? 'Назад · '+fromSearch : 'Назад к заявке';
   const model = useCounterpartyDetailModel();
   const {
     loading, counterparty, navigate, setShowEditModal, setShowDeleteModal, tabs,
@@ -56,7 +61,7 @@ export default function CounterpartyDetailPage() {
       <div className="pd-content">
         <div className="pd-main">
           <header className="pd-header">
-            {fromTicket || fromSearch ? <button className="pd-back" onClick={() => navigate(-1)} aria-label={backLabel} title={backLabel}>
+            {fromTicketForm || fromTicket || fromSearch ? <button className="pd-back" onClick={() => navigate(-1)} aria-label={backLabel} title={backLabel}>
               <ArrowLeft size={22}/>
             </button> : <Link className="pd-back" to="/counterparties" aria-label="К контрагентам" title="К контрагентам">
               <ArrowLeft size={22} />

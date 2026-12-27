@@ -21,7 +21,7 @@ export function TaskGantt({rows, onView, singleStage = false}: {
   const lines = rows.map(({task,depth}) => {
     const start = day(task.started_at);
     const end = day(task.completed_at) ?? (start != null && !['done','cancelled'].includes(task.status) ? today : null);
-    return {task,depth,created:day(task.created_at),start,end,due:day(task.due_date)};
+    return {task,depth,created:day(task.planned_start),start,end,due:day(task.due_date)};
   });
   const [focus,setFocus] = useState<number|null>(null);
   const [grouped,setGrouped] = useState(false);
@@ -60,7 +60,7 @@ export function TaskGantt({rows, onView, singleStage = false}: {
       </div>
     </div>
     <div className="gt-key">
-      <span><i/>От создания до срока</span><span><i/>В работе с учётом пауз</span>
+      <span><i/>План</span><span><i/>В работе с учётом пауз</span>
       <span>◆ Срок</span><span>✓ Выполнено</span><span>● Просрочено</span>
     </div>
     {grouped && <div className="gt-summary">
@@ -107,7 +107,7 @@ export function TaskGantt({rows, onView, singleStage = false}: {
         const left=Math.max(first,a);
         return <i className={kind} style={{left:pos(left),width:(Math.min(last,b)+1-left)/days*100+'%'}}/>;
       }
-      const hint = [task.title,created!=null&&'Создана '+label(created),start!=null&&'Начата '+label(start),
+      const hint = [task.title,created!=null&&'Плановое начало '+label(created),start!=null&&'Начата '+label(start),
         due!=null&&'Срок '+label(due),done&&end!=null&&'Выполнена '+label(end)].filter(Boolean).join(' · ');
       return <button key={task.id} className="gt-row" title={hint} onClick={()=>onView(task)} type="button">
         <span className="gt-name" style={{paddingLeft:12+Math.min(depth,4)*12}}>
@@ -117,11 +117,11 @@ export function TaskGantt({rows, onView, singleStage = false}: {
         <span className="gt-line">
           {ticks.map(n=><u key={n} style={{left:pos(n)}}/>)}
           {visible(today)&&<u className="gt-now" style={{left:pos(today+.5)}}/>}
-          {due!=null && range(Math.min(created??due,due),due,'gt-base')}
+          {created!=null && range(created,due??created,'gt-base')}
           {start!=null && end!=null && range(start,end,done?'gt-done':late?'gt-alert':'gt-work')}
           {due!=null && visible(due) && <b className={late?'gt-red':''} style={{left:pos(due+.5)}}>◆</b>}
           {done && end!=null && visible(end) && <b className="gt-check" style={{left:pos(end+.5)}}>✓</b>}
-          {due==null && start==null ? <small>Без дат</small> :
+          {due==null && created==null && start==null ? <small>Без дат</small> :
             until<first ? <small>← Ранее</small> : from!=null && from>last ? <small>Позже →</small> :
             cancelled && due==null ? <small>Отменена</small> : null}
         </span>

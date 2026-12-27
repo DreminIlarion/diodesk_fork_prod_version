@@ -475,6 +475,30 @@ class Project(AggregateRoot):
     def find_stage(self, stage_id: UUID) -> ProjectStage | None:
         return next((stage for stage in self.stages if stage.id == stage_id), None)
 
+    def set_stage_status(self, stage_id: UUID, status: ProjectStageStatus) -> None:
+        stage = self.find_stage(stage_id)
+        if not stage:
+            raise NotFoundError(f"Stage with ID {stage_id} does not exist")
+        if stage.status == status:
+            return
+        if self.status in {ProjectStatus.ARCHIVED, ProjectStatus.CANCELLED}:
+            raise InvalidStateError("Reopen the project before changing stages")
+
+        now = current_datetime()
+        if status == ProjectStageStatus.PLANNED:
+            stage.started_at = None
+        elif status != ProjectStageStatus.SKIPPED and not stage.started_at:
+            stage.started_at = now
+        stage.completed_at = now if status == ProjectStageStatus.COMPLETED else None
+        stage.status = status
+        self.updated_at = stage.updated_at = now
+
+        if all(s.status in {ProjectStageStatus.COMPLETED, ProjectStageStatus.SKIPPED}
+               for s in self.stages):
+            self.status = ProjectStatus.COMPLETED
+        elif self.status == ProjectStatus.COMPLETED:
+            self.status = ProjectStatus.ACTIVE
+
     def start_stage(self, stage_id: UUID) -> None:
         stage = self.find_stage(stage_id)
         if not stage:

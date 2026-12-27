@@ -43,7 +43,10 @@ def _normalize_dates(node: Any) -> Any:
         return None
     if isinstance(node, Condition):
         if node.field in _DATE_FIELDS:
-            return node.model_copy(update={"value": _parse_dt(node.value)})
+            parsed = _parse_dt(node.value)
+            if node.field == "dueDate" and isinstance(parsed, datetime):
+                parsed = parsed.date()
+            return node.model_copy(update={"value": parsed})
         return node
     if isinstance(node, Group):
         return node.model_copy(
@@ -119,11 +122,11 @@ def get_kanban_query(
         Query(..., description="По этапам проекта"),
     ] = None,
 ) -> Expression | None:
-    return legacy_kanban_filters_to_expression(
+    return _normalize_dates(legacy_kanban_filters_to_expression(
         priorities=priorities,
         overdue_only=overdue_only,
         stage_ids=stage_ids,
-    )
+    ))
 
 
 KanbanQueryDep = Annotated[

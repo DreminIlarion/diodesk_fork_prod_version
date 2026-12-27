@@ -72,7 +72,13 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
   const [estimatedHours, setEstimatedHours] = useState(
     task?.estimated_hours != null ? String(toNumberOrNull(task.estimated_hours) ?? '') : '',
   );
+  const [chosenStart,setPlannedStart] = useState<string | undefined>(mode==='edit' ? task?.planned_start ?? '' : undefined);
   const [dueDate, setDueDate] = useState(task?.due_date ?? parentTask?.due_date ?? '');
+  const today=new Date().toLocaleDateString('sv-SE');
+  const stageStart=projectStages.find(s=>s.id===stageId)?.planned_start || '';
+  const proposed=stageStart>today?stageStart:today;
+  const plannedStart=chosenStart ?? (dueDate && dueDate<proposed?'':proposed);
+
   const [assigneeId, setAssigneeId] = useState(task?.assignee_id ?? parentTask?.assignee_id ?? '');
   const [ticketId, setTicketId] = useState(
     task?.ticket_id ?? parentTask?.ticket_id ?? (context.type === 'ticket' ? context.ticket_id : ''),
@@ -415,6 +421,10 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
       return;
     }
 
+    if(plannedStart && dueDate && plannedStart>dueDate){
+      toast({title:'Плановое начало позже срока выполнения',variant:'destructive'});
+      return;
+    }
     setSaving(true);
 
     try {
@@ -461,6 +471,7 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
         }
 
         if (assigneeId) payload.assignee_id = assigneeId;
+        if(plannedStart) payload.planned_start=plannedStart;
         if (dueDate) payload.due_date = dueDate;
 
         if (parentTask) {
@@ -580,6 +591,7 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
               : null;
         }
 
+        if(plannedStart !== (task.planned_start ?? '')) payload.planned_start=plannedStart || null;
         if (dueDate !== (task.due_date ?? '')) {
           payload.due_date = dueDate || null;
         }
@@ -673,7 +685,7 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
     removeFile, projectId, setProjectId: changeProject, loadProjects, navigate, stageId, setStageId,
     projectStages, loadingStages, lockTicket, ticketId, setTicketId, loadTickets,
     baseTicket, requesterLabel, ticketStageName, ticketStageOrder, ticketLabel, setPri,
-    pri, setSp, sp, estimatedHours, setEstimatedHours, dueDate, setDueDate, assigneeId,
+    pri, setSp, sp, estimatedHours, setEstimatedHours, plannedStart, setPlannedStart, dueDate, setDueDate, assigneeId,
     setAssigneeId, loadUsers, setTodo, todo, submit, previewItem,
     deleteAttachmentIntent, setDeleteAttachmentIntent, deleteExistingAttachment,
   };
