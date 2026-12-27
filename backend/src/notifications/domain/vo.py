@@ -8,6 +8,11 @@ class NotificationType(StrEnum):
     TICKET_ASSIGNED = "ticket_assigned"
     TICKET_STATUS_CHANGED = "ticket_status_changed"
     COMMENT_ADDED = "comment_added"
+    TASK_ASSIGNED = "task_assigned"
+    TASK_REVIEW_REQUESTED = "task_review_requested"
+    TASK_APPROVED = "task_approved"
+    TASK_RETURNED = "task_returned"
+    TASK_TESTING = "task_testing"
     SYSTEM = "system"
 
 

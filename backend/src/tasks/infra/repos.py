@@ -112,6 +112,7 @@ class TaskMapper(ModelMapper[Task, TaskOrm]):
             ),
             actual_hours=None if model.actual_hours is None else Decimal(model.actual_hours),
             due_date=model.due_date,
+            planned_start=model.planned_start,
             started_at=model.started_at,
             completed_at=model.completed_at,
             working_since=model.working_since,
@@ -146,6 +147,7 @@ class TaskMapper(ModelMapper[Task, TaskOrm]):
             ),
             actual_hours=float(entity.actual_hours),
             due_date=entity.due_date,
+            planned_start=entity.planned_start,
             started_at=entity.started_at,
             completed_at=entity.completed_at,
             working_since=entity.working_since,
@@ -176,6 +178,7 @@ class TaskMapper(ModelMapper[Task, TaskOrm]):
             assignee_id=model.assignee_id,
             reviewer_id=model.reviewer_id,
             due_date=model.due_date,
+            planned_start=model.planned_start,
             story_points=None if model.story_points is None else Decimal(model.story_points),
             estimated_hours=(
                 None if model.estimated_hours is None else Decimal(model.estimated_hours)
@@ -505,6 +508,7 @@ class SqlTaskRepository(SqlAlchemyRepository[Task, TaskOrm]):
             .order_by(
                 self.model.priority.desc(),
                 self.model.due_date.asc().nulls_last(),
+                self.model.id.asc(),
             )
         )
         count_stmt = select(func.count()).select_from(stmt.subquery())
@@ -551,7 +555,7 @@ class SqlTaskRepository(SqlAlchemyRepository[Task, TaskOrm]):
             # Запрос для пагинации
             stmt = (
                 stmt
-                .order_by(self.model.priority.desc(), self.model.created_at.desc())
+                .order_by(self.model.priority.desc(), self.model.created_at.desc(), self.model.id.asc())
                 .offset(pagination.offset)
                 .limit(pagination.size)
             )

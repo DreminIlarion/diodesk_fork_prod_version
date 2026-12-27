@@ -33,6 +33,7 @@ from src.products.router import router as product_router
 from src.projects.routers import router as project_router
 from src.shared.domain.exceptions import AppError
 from src.shared.infra.middlewares import LoggingMiddleware
+from src.shared.infra.text_guard import JsonTextGuard
 from src.shared.router import router as shared_router
 from src.shared.utils.cli import run_cli_command
 from src.tasks.infra.handlers import router as task_broker_router
@@ -111,6 +112,7 @@ app.include_router(api_v2_router)
 app.include_router(broker_router)
 app.mount("/mcp", mcp_app)
 
+app.add_middleware(JsonTextGuard)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.frontend_url.rstrip("/")],

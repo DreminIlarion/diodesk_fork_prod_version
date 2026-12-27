@@ -1,3 +1,4 @@
+import {useEntryState} from '@/shared/hooks/useEntryState';
 import { useMutationState, useQuery } from '@tanstack/react-query';
 import { Pagination } from '@/shared/ui/Pagination';
 import { FilterTag } from '@/shared/ui/FilterTag';
@@ -5,7 +6,7 @@ import { FilterDropdown, type DropdownOption as FilterOption } from '@/shared/ui
 import { SectionHeader } from '@/shared/ui/SectionHeader';
 import { useEffect, useState } from 'react';
 import {
-  LayoutGrid, List, Loader2, Plus, RefreshCcw, Search, Package,
+  LayoutGrid, List, Pencil, Loader2, Plus, RefreshCcw, Search, Package,
   X,
   Filter,
 } from 'lucide-react';
@@ -15,7 +16,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ActionButton } from '@/shared/ui/ActionButton';
 
 import { ProductCard, type Product } from '@/entities/product/ProductCard';
-import { CATEGORIES, STATUSES, catMeta, statusMeta } from '@/entities/product/presentation';
+import { CATEGORIES, STATUSES, catMeta, statusLabel, statusMeta } from '@/entities/product/presentation';
 import { ProductModal } from './ProductModal';
 
 // ─── Active Filters ────
@@ -69,13 +70,14 @@ export default function ProductsPage() {
 function ProductCatalog() {
   const navigate = useNavigate();
 
-  const [view, setView] = useState(() => localStorage.getItem('desk.products.view') === 'list' ? 'list' : 'grid');
-  const [page, setPage] = useState(1);
+  const [view, setView] = useState(() => localStorage.getItem('desk.products.view') === 'grid' ? 'grid' : 'list');
+  const canEdit=useAuthStore(s=>s.user?.roles?.some(r=>['admin','support_manager','support_agent'].includes(r)));
+  const [page, setPage] = useEntryState('catalog-page',1);
   const [url] = useSearchParams();
-  const [searchQuery, setSearchQuery] = useState(url.get('q') ?? '');
+  const [searchQuery, setSearchQuery] = useEntryState('catalog-search',url.get('q') ?? '');
   const [debouncedSearch, setDebouncedSearch] = useState(searchQuery);
-  const [filterCategory, setFilterCategory] = useState('');
-  const [filterStatus, setFilterStatus] = useState('');
+  const [filterCategory, setFilterCategory] = useEntryState('catalog-category','');
+  const [filterStatus, setFilterStatus] = useEntryState('catalog-status','');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   const params = {
@@ -213,7 +215,7 @@ function ProductCatalog() {
 
       {pending && <div role="status" className="space-y-2">
         <span className="flex items-center gap-2"><Loader2 className="animate-spin" size={16}/>Добавляем продукт…</span>
-        <div className="catalog-items" data-view={view}><ProductCard product={pending}/></div>
+        <div className="catalog-items products-gallery" data-view={view}><ProductCard product={pending}/></div>
       </div>}
       {draft && !pending && <div role="alert" className="flex items-center gap-3">
         Продукт не сохранён.
@@ -222,7 +224,7 @@ function ProductCatalog() {
         </button>
       </div>}
       {loading ? (
-        <div className="catalog-items" data-view={view} role="status" aria-label="Загрузка продуктов">
+        <div className="catalog-items products-gallery" data-view={view} role="status" aria-label="Загрузка продуктов">
           {Array.from({ length: 6 }, (_, index) => <div key={index} className="catalog-item catalog-loading" />)}
         </div>
       ) : error ? (
@@ -246,8 +248,25 @@ function ProductCatalog() {
           ) : 'В каталоге пока нет продуктов'}
         </div>
       ) : (
-        <div className="catalog-items" data-view={view}>
-          {products.map(product => (
+        <div className="catalog-items products-gallery" data-view={view}>
+          {products.map(product => view==='list'?(
+            <article key={product.id} className="product-row">
+              <button className="product-read" onClick={()=>setSelectedProduct(product)} aria-haspopup="dialog">
+                <strong>{product.name}</strong>
+                <span className="product-caption">
+                  <b>{catMeta(product.category)?.label||product.category}</b>
+                  <span>{product.vendor}</span>
+                  {product.version&&<span>Версия {product.version}</span>}
+                  {product.registration_number&&<span>№ {product.registration_number}</span>}
+                </span>
+              </button>
+              <span className={'catalog-status '+(statusMeta(product.status)?.color??'')}>{statusLabel(product.status)}</span>
+              {canEdit&&product.status!=='archived'&&<button className="product-change" aria-label={'Редактировать '+product.name}
+                title="Редактировать продукт" onClick={()=>navigate('/products/'+product.id+'/edit',{state:{fromCatalog:true}})}>
+                <Pencil size={17}/>
+              </button>}
+            </article>
+          ):(
             <ProductCard key={product.id} product={product} onClick={() => setSelectedProduct(product)} />
           ))}
         </div>

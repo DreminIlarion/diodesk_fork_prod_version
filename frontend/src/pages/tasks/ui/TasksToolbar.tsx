@@ -120,8 +120,11 @@ export function TasksToolbar({ model }: { model: ReturnType<typeof useTasksModel
               <div className="fixed inset-0 z-10" onClick={() => setSf(false)} />
               <div data-menu="filters" className="task-filter-menu absolute right-0 top-full mt-2 z-20 w-56 bg-[var(--bg-card)] border border-[var(--border-color)] rounded-lg shadow-xl p-3 space-y-3">
                 <div>
-                  <p className="text-xs text-[var(--text-secondary)] mb-2 font-medium">Приоритет</p>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex items-center justify-between mb-2 text-sm font-medium">
+                    <span>Приоритет · {fp.length || 'Все'}</span>
+                    {!!fp.length && <button className="text-xs underline" onClick={()=>setFp([])}>Сбросить</button>}
+                  </div>
+                  <div className="priority-options">
                     {PRI_LIST.map((p) => {
                       return (
                         <button

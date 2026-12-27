@@ -48,7 +48,7 @@ function EditorScreen({ taskId }: { taskId?: string }) {
 
   return (
     <TaskPageFrame {...boardState} number={task?.number} error={error} loading={!!sourceId && !task} onRetry={refresh}
-      backAction={state?.origin === 'ticket' ? { label: 'Заявки', onClick: cancel } : undefined}>
+      backAction={state?.origin==='task-list'?{label:'К списку задач',onClick:cancel}:state?.origin==='board-gantt'?{label:'К диаграмме',onClick:cancel}:state?.origin === 'stage' ? {label:'К этапам проекта',onClick:cancel} : state?.origin === 'ticket' ? { label: 'Заявки', onClick: cancel } : undefined}>
       {!taskId && task && !canCreateSubtask(task) ? (
         <section className="rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-6 space-y-4">
           <h1 className="text-xl font-semibold">Нельзя добавить подзадачу</h1>

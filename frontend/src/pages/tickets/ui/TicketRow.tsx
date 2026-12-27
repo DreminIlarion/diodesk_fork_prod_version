@@ -13,18 +13,22 @@ export interface RowProps {
   highlighted?: boolean;
 }
 
-export function TicketRow({ ticket:t, showAssignee, showReporter, onNavigate, highlighted, board }:RowProps & {board?:boolean}) {
+export function TicketRow({ ticket:t, showAssignee, showReporter, onNavigate, highlighted }:RowProps) {
   const support = t.title.startsWith('[Поддержка DIO Desk] ');
   const title = support ? t.title.slice('[Поддержка DIO Desk] '.length) || t.title : t.title;
   const assignee = t.assignee?.full_name || t.assignee?.username || t.assignee?.email;
   const author = t.reporter?.full_name || t.reporter?.username || t.reporter?.email;
   const project = t.project?.name || t.project?.key;
-  return <article className={board?'tl-item tl-card':'tl-item'} data-highlight={highlighted} data-priority={t.priority}>
+  return <article className="tl-item" data-highlight={highlighted} data-priority={t.priority}>
     <Link to={'/tickets/'+t.number} onClick={()=>onNavigate?.(t.id)} className="tl-grid" data-people={showAssignee || showReporter}>
       <div className="tl-topic">
+        <div className="tl-reference">
+          <TicketBadge kind="type" value={t.type} compact/>
+          <span>#{t.number}</span><time dateTime={t.created_at} title={new Date(t.created_at).toLocaleString('ru-RU')}>{formatDate(t.created_at)}</time>
+          {t.has_attachments && <Paperclip aria-label="Есть вложения" size={14}/>}
+        </div>
         <strong title={t.title}>{title}</strong>
-        <div className="tl-meta"><span>#{t.number}</span>{t.has_attachments && <Paperclip aria-label="Есть вложения" size={14}/>}
-          {support && <span>Поддержка DIO Desk</span>}<TicketBadge kind="type" value={t.type} compact/></div>
+        {support && <small>Поддержка DIO Desk</small>}
       </div>
       <div className="tl-account">
         <div className="tl-company"><Building2 size={15}/><span title={t.counterparty?.name}>{t.counterparty?.name || (project ? 'Проект' : 'Внутренняя заявка')}</span></div>
@@ -36,10 +40,9 @@ export function TicketRow({ ticket:t, showAssignee, showReporter, onNavigate, hi
         {showReporter && author && <span title={author}><em>Автор</em> {toShortName(author)}</span>}
       </div>}
       <div className="tl-state">
-        {!board && <TicketBadge kind="status" value={t.status} compact/>}
+        <TicketBadge kind="status" value={t.status} compact/>
         <TicketBadge kind="priority" value={t.priority} compact/>
       </div>
-      <time dateTime={t.created_at} title={new Date(t.created_at).toLocaleString('ru-RU')}>{formatDate(t.created_at)}</time>
     </Link>
     <div className="tl-menu"><TicketActions ticket={t}/></div>
   </article>;

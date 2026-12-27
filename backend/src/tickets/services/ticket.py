@@ -115,6 +115,12 @@ class TicketService:
 
         context = await self._determine_creation_context(data)
 
+        if current_subject.has_any_role(UserRole.customer_roles()):
+            if not current_subject.counterparty_id or context.counterparty_id != current_subject.counterparty_id:
+                raise PermissionDeniedError("Ticket outside customer scope")
+            if not current_subject.has_role(UserRole.CUSTOMER_ADMIN) and data.reporter_id != current_subject.id:
+                raise PermissionDeniedError("Customers can only submit their own tickets")
+
         permission = await self.ticket_authz_service.can_create_ticket(
             subject=current_subject,
             counterparty_id=context.counterparty_id,

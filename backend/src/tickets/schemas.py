@@ -149,6 +149,9 @@ class TicketViewResponse(BaseModel):
     Облегчённая модель данных для представления тикета
     """
 
+    approved_at: datetime | None = None
+    resolved_at: datetime | None = None
+
     id: UUID = Field(description="Уникальный ID тикета")
     created_at: datetime = Field(description="Дата создания")
     updated_at: datetime = Field(description="Дата последнего обновления")

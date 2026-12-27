@@ -2,11 +2,11 @@ import { Server, Globe, Smartphone, Code, Monitor, Cpu, HelpCircle } from 'lucid
 
 export const CATEGORIES = [
   { value: 'ERP', label: 'ERP', icon: Server, color: 'text-[var(--warning)]', bg: 'bg-orange-500/10' },
-  { value: 'WEB', label: 'Web', icon: Globe, color: 'text-[var(--info)]', bg: 'bg-blue-500/10' },
-  { value: 'MOBILE', label: 'Mobile', icon: Smartphone, color: 'text-[var(--success)]', bg: 'bg-[var(--success)]/8' },
+  { value: 'WEB', label: 'Веб', icon: Globe, color: 'text-[var(--info)]', bg: 'bg-blue-500/10' },
+  { value: 'MOBILE', label: 'Мобильное ПО', icon: Smartphone, color: 'text-[var(--success)]', bg: 'bg-[var(--success)]/8' },
   { value: 'API', label: 'API', icon: Code, color: 'text-violet-800 dark:text-violet-400', bg: 'bg-violet-500/10' },
-  { value: 'DESKTOP', label: 'Desktop', icon: Monitor, color: 'text-[var(--info)]', bg: 'bg-cyan-500/10' },
-  { value: 'HARDWARE', label: 'Hardware', icon: Cpu, color: 'text-amber-800 dark:text-amber-400', bg: 'bg-amber-500/10' },
+  { value: 'DESKTOP', label: 'Настольное ПО', icon: Monitor, color: 'text-[var(--info)]', bg: 'bg-cyan-500/10' },
+  { value: 'HARDWARE', label: 'Оборудование', icon: Cpu, color: 'text-amber-800 dark:text-amber-400', bg: 'bg-amber-500/10' },
   { value: 'OTHER', label: 'Прочее', icon: HelpCircle, color: 'text-[var(--text-primary)]/50', bg: 'bg-[var(--hover-2)]' },
 ] as const;
 

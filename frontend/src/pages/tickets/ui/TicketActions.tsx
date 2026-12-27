@@ -10,7 +10,12 @@ import { createPortal } from 'react-dom';
 import { useTicketActionsModel } from '../model/useTicketActionsModel';
 
 export function TicketActions(props: Parameters<typeof useTicketActionsModel>[0]) {
-  const admin = useAuthStore(state => state.user?.roles?.includes('admin'));
+  const user = useAuthStore(state => state.user);
+  const roles = user?.roles ?? [];
+  const admin = roles.includes('admin');
+  const staff = roles.some(role=>['admin','support_manager','support_agent'].includes(role));
+  const canAssign = staff && ['open','waiting','resolved','in_progress','reopened'].includes(props.ticket.status);
+  const canTransition = staff || (roles.includes('executor') && ['open','in_progress','waiting','resolved'].includes(props.ticket.status));
   const [deleting, setDeleting] = useState(false);
   const showTasks = useAuthStore(state => canViewTasks(state.user));
   const {
@@ -29,6 +34,7 @@ export function TicketActions(props: Parameters<typeof useTicketActionsModel>[0]
           type="button"
           aria-label="Действия с заявкой"
           aria-expanded={open}
+          title="Действия с заявкой"
           onClick={handleToggleMenu}
           className="
             rounded-lg p-2
@@ -57,191 +63,48 @@ export function TicketActions(props: Parameters<typeof useTicketActionsModel>[0]
                 zIndex: 2500,
               }
             }
-            className="overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] shadow-2xl"
-            onClick={(event) => {
+            className="tb-popup"
+            role="group" aria-label="Действия с заявкой"
+            onClick={event => event.stopPropagation()}
+            onKeyDown={event=>{
+              if (!['ArrowDown','ArrowUp'].includes(event.key)) return;
               event.preventDefault();
-              event.stopPropagation();
+              const choices = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:enabled'));
+              const index = choices.indexOf(document.activeElement as HTMLButtonElement);
+              choices[(index+(event.key==='ArrowDown'?1:-1)+choices.length)%choices.length]?.focus();
             }}
           >
-
-
-            {/* ============================================================ */}
-            {/* Скопировать ссылку */}
-            {/* ============================================================ */}
-
-            <div className="py-1.5">
-              <CopyValue value={window.location.origin+'/tickets/'+ticket.number} label="Скопировать ссылку" className="w-full px-4 py-3 text-sm">
-                <span className="flex-1 text-left">Скопировать ссылку</span>
-              </CopyValue>
+            <div className="tb-popup-head">
+              <CopyValue value={ticket.number} label="Скопировать номер заявки">#{ticket.number}</CopyValue>
+              <button type="button" aria-label="Закрыть меню" onClick={()=>{closeMenu();buttonRef.current?.focus({preventScroll:true});}}><X size={17}/></button>
             </div>
-
-                              <div className="py-1.5">
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  handleCopyTicket();
-                }}
-                className="
-                  flex w-full items-center gap-3
-                  px-4 py-3
-                  text-left text-sm
-                  text-[var(--text-primary)]/80
-                  transition-colors
-                  hover:bg-[var(--hover-1)]
-                "
-              >
-                <Copy size={16} className="shrink-0 text-[var(--text-primary)]/40" />
-                <span>Скопировать заявку</span>
+            <div className="tb-group">
+              <CopyValue value={window.location.origin+'/tickets/'+ticket.number} label="Скопировать ссылку">Скопировать ссылку</CopyValue>
+              <button type="button" onClick={handleCopyTicket}><Copy size={17}/>Создать копию заявки</button>
+              {!canTransition && ticket.status==='resolved' &&
+                <button type="button" onClick={()=>{closeMenu();navigate('/tickets/'+ticket.number);}}><Check size={17}/>Посмотреть решение</button>}
+            </div>
+            {showTasks && <div className="tb-group">
+              <button type="button" onClick={()=>{closeMenu();navigate('/tasks?ticket_id='+ticket.id);}}>
+                <FolderOpen size={17}/>Задачи по заявке
               </button>
-            </div>
-
-            <div className="mx-3 h-px bg-[var(--border-color)]" />
-            {/* ============================================================ */}
-            {showTasks && <>
-            {/* Задачи */}
-            {/* ============================================================ */}
-
-            <div className="py-1.5">
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  closeMenu();
-                  navigate(`/tasks?ticket_id=${ticket.id}`);
-                }}
-                className="
-                  flex w-full items-center gap-3
-                  px-4 py-3
-                  text-left text-sm
-                  text-[var(--text-primary)]/80
-                  transition-colors
-                  hover:bg-[var(--hover-1)]
-                "
-              >
-                <FolderOpen size={16} className="shrink-0 text-[var(--text-primary)]/40" />
-                <span>Посмотреть задачи по заявке</span>
+              <button type="button" onClick={()=>{closeMenu();navigate('/tasks/new?ticket_id='+ticket.id,{state:{origin:'ticket'}});}}>
+                <Plus size={17}/>Создать задачу
               </button>
-
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  closeMenu();
-                  navigate(`/tasks/new?ticket_id=${ticket.id}`, { state: { origin: 'ticket' } });
-                }}
-                className="
-                  flex w-full items-center gap-3
-                  px-4 py-3
-                  text-left text-sm
-                  text-[var(--text-primary)]/80
-                  transition-colors
-                  hover:bg-[var(--hover-1)]
-                "
-              >
-                <Plus size={16} className="shrink-0 text-[var(--accent)]" />
-                <span>Создать задачу на основании</span>
+            </div>}
+            {canTransition && availableStatuses.length>0 && <div className="tb-group">
+              <div className="tb-caption">Перевести в статус</div>
+              {availableStatuses.map(status=>
+                <button key={status} type="button" disabled={updatingStatus} onClick={()=>handleStatusChange(status)}>
+                  <TicketBadge kind="status" value={status} compact/>
+                  {updatingStatus ? <Loader2 size={15} className="ml-auto animate-spin"/> : <ChevronRight className="ml-auto" size={16}/>}
+                </button>)}
+            </div>}
+            {canAssign && <div className="tb-group">
+              <button type="button" aria-expanded={showAssigneeMenu} onClick={()=>setShowAssigneeMenu(v=>!v)}>
+                <UserCheck size={17}/>{ticket.assignee?'Изменить исполнителя':'Назначить исполнителя'}
+                <ChevronDown size={16} className={showAssigneeMenu?'ml-auto rotate-180':'ml-auto'}/>
               </button>
-            </div>
-
-            <div className="mx-3 h-px bg-[var(--border-color)]" />
-
-            </>}
-            {/* ============================================================ */}
-            {/* Статус */}
-            {/* ============================================================ */}
-
-            <div className="px-4 pb-1 pt-3 text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]/40">
-              Изменить статус
-            </div>
-
-            <div className="px-2 pb-2">
-              {availableStatuses.length === 0 ? (
-                <p className="px-2 py-2 text-sm text-[var(--text-primary)]/30">Нет доступных переходов</p>
-              ) : (
-                availableStatuses.map((status) => (
-                  <button
-                    key={status}
-                    type="button"
-                    disabled={updatingStatus}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      event.stopPropagation();
-                      handleStatusChange(status);
-                    }}
-                    className="
-                      group/status
-                      flex w-full items-center gap-3
-                      rounded-lg px-3 py-2.5
-                      border border-transparent
-                      text-left text-sm
-                      text-[var(--text-primary)]/75
-                      cursor-pointer
-                      transition-all duration-150
-                      hover:bg-[var(--hover-2)]
-                      hover:border-[var(--border-color)]
-                      hover:text-[var(--text-primary)]
-                      disabled:opacity-50
-                      disabled:cursor-not-allowed
-                    "
-                  >
-                    <TicketBadge kind="status" value={status} compact/>
-
-                    {updatingStatus ? (
-                      <Loader2 size={14} className="animate-spin shrink-0" />
-                    ) : (
-                      <ChevronRight
-                        size={14}
-                        className="shrink-0 opacity-20 transition-all duration-150 group-hover/status:opacity-70 group-hover/status:translate-x-0.5"
-                      />
-                    )}
-                  </button>
-                ))
-              )}
-            </div>
-
-            <div className="mx-3 h-px bg-[var(--border-color)]" />
-
-            {/* ============================================================ */}
-            {/* Исполнитель */}
-            {/* ============================================================ */}
-
-            <button
-              type="button"
-              onClick={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                setShowAssigneeMenu((v) => !v);
-              }}
-              className="
-                flex w-full items-center
-                justify-between gap-3
-                px-4 py-3
-                text-left text-sm
-                text-[var(--text-primary)]/80
-                transition-colors
-                hover:bg-[var(--hover-1)]
-              "
-            >
-              <span className="flex min-w-0 items-center gap-3">
-                <UserCheck size={16} className="shrink-0 text-[var(--text-primary)]/40" />
-                <span>Исполнитель</span>
-              </span>
-
-              <ChevronDown
-                size={16}
-                className={`
-                  shrink-0
-                  text-[var(--text-primary)]/40
-                  transition-transform
-                  ${showAssigneeMenu ? 'rotate-180' : ''}
-                `}
-              />
-            </button>
-
             {showAssigneeMenu && (
               <div className="max-h-[170px] overflow-y-auto overscroll-contain border-t border-[var(--border-color)] bg-[var(--hover-1)]/50 py-1">
                 {loadingUsers ? (
@@ -307,37 +170,15 @@ export function TicketActions(props: Parameters<typeof useTicketActionsModel>[0]
               </div>
             )}
 
-            <div className="mx-3 h-px bg-[var(--border-color)]" />
-
-            {/* ============================================================ */}
-            {/* Архив */}
-            {/* ============================================================ */}
-
-            <button
-              type="button"
-              onClick={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-
-                closeMenu();
-                setShowArchiveConfirm(true);
-              }}
-              className="
-                flex w-full items-center gap-3
-                px-4 py-3
-                text-left text-sm
-                text-[var(--text-primary)]/80
-                transition-colors
-                hover:bg-[var(--hover-1)]
-              "
-            >
-              <Archive size={16} className="shrink-0 text-[var(--text-primary)]/40" />
-              <span>В архив</span>
-            </button>
-            {admin && <button type="button" className="flex w-full items-center gap-3 px-4 py-3 text-sm text-[var(--accent)] hover:bg-[var(--hover-1)]"
-              onClick={() => { closeMenu(); setDeleting(true); }}>
-              <Trash2 size={16}/>Удалить навсегда
-            </button>}
+            </div>}
+            {staff && <div className="tb-group">
+              <button type="button" onClick={()=>{closeMenu();setShowArchiveConfirm(true);}}>
+                <Archive size={16}/>В архив
+              </button>
+              {admin && <button type="button" className="tb-delete" onClick={()=>{closeMenu();setDeleting(true);}}>
+                <Trash2 size={16}/>Удалить навсегда
+              </button>}
+            </div>}
           </div>,
           document.body,
         )}

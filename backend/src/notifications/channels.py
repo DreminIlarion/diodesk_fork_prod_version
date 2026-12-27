@@ -1,6 +1,9 @@
 from typing import ClassVar, Protocol
 
 import logging
+from urllib.parse import quote
+
+from src.core.settings import settings
 
 from faststream.rabbit import RabbitBroker
 
@@ -23,12 +26,23 @@ class NotificationChannel(Protocol):
         """Отправить уведомление через текущий канал"""
 
 
-# Маппинг типов уведомлений к email шаблону
-EMAIL_TEMPLATE_MAP: dict[NotificationType, str] = {
-    NotificationType.TICKET_CREATED: "email/ticket_created.html",
-    NotificationType.TICKET_ASSIGNED: "email/assigned.html",
-    NotificationType.TICKET_STATUS_CHANGED: "email/ticket_status_changed.html",
-}
+def notification_email(notification: Notification):
+    data = notification.data or {}
+    number = data.get("number", "")
+    title = data.get("task_title") or data.get("ticket_title") or notification.message
+    task = data.get("task_id")
+    chat = notification.type == NotificationType.COMMENT_ADDED
+    path = "tasks/" + str(task) if task else "tickets/" + quote(str(number), safe="")
+    url = settings.frontend_url.rstrip("/") + "/" + path + ("?tab=chat" if chat else "")
+    button = "Открыть задачу" if task else "Перейти в чат" if chat else "Открыть заявку"
+    change = ""
+    if notification.type == NotificationType.TICKET_STATUS_CHANGED:
+        change = f"{data.get('old_status', '')} → {data.get('new_status', '')}"
+    heading = notification.title
+    subject = f"{heading} · #{number} · {' '.join(title.split())[:90]}"
+    text = f"{heading}\n#{number} · {title}\n{change}\n\n{button}: {url}"
+    return subject, text, dict(heading=heading, number=number, name=title, change=change,
+                               url=url, button=button, settings_url=settings.frontend_url.rstrip("/") + "/notifications")
 
 
 class EmailChannel:
@@ -40,22 +54,18 @@ class EmailChannel:
 
     async def send(self, notification: Notification) -> None:
         user = await self.user_repo.read(notification.user_id)
-        if user is None:
+        if user is None or not user.is_active or user.deleted_at:
             return
-        template_name = EMAIL_TEMPLATE_MAP.get(notification.type)
-        if template_name is None:
-            logger.warning(
-                "No such template registered for this notification type - '%s'",
-                notification.type.value
-            )
+        subject, text, context = notification_email(notification)
         try:
             await self.mail_sender.send(
                 to=str(user.email),
-                subject=notification.title,
-                plain_text=notification.message,
-                template_name=template_name,
-                context=None if template_name is None else notification.data,
+                subject=subject,
+                plain_text=text,
+                template_name="email/notification.html",
+                context=context,
             )
+            logger.info("SMTP accepted notification %s (%s)", notification.id, notification.type.value)
         except EmailSendingFailedError as e:
             raise NotificationSendingFailedError(
                 "Error occurred while sending to email channel"

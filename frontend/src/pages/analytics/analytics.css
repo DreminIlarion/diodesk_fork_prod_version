@@ -1,0 +1,24 @@
+.insight{display:flex;flex-direction:column;gap:16px;min-width:0;font-size:15px;color:var(--text-primary);container-type:inline-size}
+.insight>h1{font-size:clamp(23px,2vw,29px);font-weight:700}
+.insight>nav,.ins-scope{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.insight>nav{padding:5px;border-radius:14px;border:1px solid var(--border-color);background:var(--bg-card)}
+.insight>nav a{display:flex;align-items:center;justify-content:center;gap:7px;flex:auto;padding:10px 9px;border-radius:10px;font-weight:550;font-size:14px;color:var(--text-secondary)}
+.insight>nav a[aria-current]{background:color-mix(in srgb,var(--accent) 10%,var(--bg-card));color:var(--text-primary);box-shadow:inset 0 -2px var(--accent)}
+.insight a{transition:background .16s,border-color .16s}
+.insight>nav a:hover,.insight a.ins-line:hover,.ins-metrics a:hover,.insight details summary:hover{background:var(--hover-2)}
+.insight .wp-box h2{font-size:18px;font-weight:650;margin-bottom:10px}
+.insight .wp-box p,.ins-line small{color:var(--text-secondary);font-size:14px}
+.insight .wp-box p{margin:5px 0 12px}
+.insight .wp-box{padding:19px;min-width:0}
+.ins-line,.insight details summary{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 4px;border-top:1px solid var(--border-color);overflow-wrap:anywhere}
+.ins-line>:first-child{flex:1 1 200px;min-width:0}
+.insight details summary{cursor:pointer;display:list-item}
+.ins-link,.ins-scope>a{font-weight:550;text-decoration:underline;text-underline-offset:4px;margin-right:12px}
+.ins-scope input{border:1px solid var(--border-color);padding:9px 12px;border-radius:9px;background:var(--bg-card);max-width:170px}
+.ins-metrics,.ins-pair{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.ins-metrics a{display:flex;flex-direction:column;justify-content:space-between;gap:12px;border:1px solid var(--border-color);background:var(--bg-card);border-radius:14px;padding:15px;color:var(--text-secondary);font-size:14px}
+.ins-metrics b{color:var(--text-primary);font-size:26px}
+.ins-pair{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.ins-pair .pf-chart>div>div{height:150px}
+@container(max-width:850px){.ins-pair{grid-template-columns:minmax(0,1fr)}.ins-metrics{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}}
+@container(max-width:520px){.insight>nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.insight>nav a{justify-content:start;padding:9px 7px;font-size:13px}.insight>nav svg{flex:none}.insight .wp-box{padding:12px}.ins-line{gap:6px}.ins-line>:first-child{flex-basis:100%}}

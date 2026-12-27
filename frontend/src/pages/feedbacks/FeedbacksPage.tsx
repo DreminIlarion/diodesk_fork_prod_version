@@ -65,9 +65,18 @@ export default function FeedbacksPage() {
   const refreshing = result.isRefetching;
   const authors = useQuery({ ...staffDirectory, enabled: !isClient && !!(reviews.length || filterAuthorId) });
   const related = useQuery({ ...ticketDirectory, enabled: !!(reviews.length || filterTicketId) });
-  const userMap = useMemo(() => new Map<string, UserOption>(
-    authors.data?.items.map(u => [u.id, { ...u, full_name: u.full_name ?? undefined }]),
-  ), [authors.data]);
+  const userMap = useMemo(() => {
+    const people=new Map<string,UserOption>();
+    for(const t of related.data?.items??[]){
+      const u=t.reporter;
+      if(u)people.set(u.id,{id:u.id,full_name:u.full_name||undefined,username:u.username||undefined,email:''});
+    }
+    for(const u of authors.data?.items??[])people.set(u.id,{...u,full_name:u.full_name??undefined});
+    const id=user?.id||user?.user_id;
+    if(id&&user)people.set(id,{...people.get(id),id,full_name:user.full_name?.trim()||people.get(id)?.full_name,
+      username:user.username||people.get(id)?.username,email:user.email||'',avatar_url:user.avatar_url});
+    return people;
+  },[authors.data,related.data,user]);
   const ticketMap = useMemo(() => new Map<string, { number: string; title: string }>(
     related.data?.items.map(t => [t.id, t]),
   ), [related.data]);

@@ -1,331 +1,109 @@
-import { CheckCircle2, Loader2, Plus, X } from 'lucide-react';
-import type { TicketPriority, TicketType } from '@/entities/types';
+import { Check, Plus, X, Sparkles, Loader2, CircleHelp, ListChecks, Bug, SlidersHorizontal,
+  MessageSquareWarning, Search, Lightbulb, KeyRound, Ellipsis } from 'lucide-react';
 import type { useNewTicketModel } from '../model/useNewTicketModel';
 import { TICKET_TYPES, PRIORITIES, PRESET_TAGS } from '../model/config';
 
-export function ClassificationStep({ model }: { model: ReturnType<typeof useNewTicketModel> }) {
-  const {
-    aiLoading, aiTimedOut, aiSuggestion, type, setType, priority, setPriority, tags,
-    removeTag, cleanAiTags, toggleTag, setShowCustomTagInput, showCustomTagInput,
-    newTagInput, setNewTagInput, addCustomTag
-  } = model;
+type Model = ReturnType<typeof useNewTicketModel>;
 
-  const suggestion = aiSuggestion?.source !== 'rules'
-    ? PRIORITIES.find(item => item.value === aiSuggestion?.suggested_priority)
-    : undefined;
+const reasons = {
+  'Инцидент': [Bug, 'Что-то перестало работать'],
+  'Запрос на услугу': [KeyRound, 'Нужен доступ или настройка'],
+  'Консультация': [CircleHelp, 'Как пользоваться системой?'],
+  'Жалоба': [MessageSquareWarning, 'Не устраивает качество работы'],
+  'Задача': [ListChecks, 'Нужно выполнить работу по плану'],
+  'Проблема': [Search, 'Найти причину повторных сбоев'],
+  'Запрос на изменение': [SlidersHorizontal, 'Изменить существующее правило'],
+  'Улучшение': [Lightbulb, 'Есть идея для новой функции'],
+  'Прочее': [Ellipsis, 'Ничего из списка не подходит'],
+} as const;
 
-  return (
-    <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <div>
-        {/* Tags */}
+const impact = {
+  low: 'Можно запланировать на потом',
+  medium: 'Работу можно продолжать',
+  high: 'Часть работы заблокирована',
+  critical: 'Работа остановлена, обхода нет',
+};
 
-        <section>
-          <div>
-            <h3 className="text-lg font-semibold text-[var(--text-primary)]">
-              Теги
-            </h3>
-
-            <p className="mt-1 text-base text-[var(--text-primary)]/50">
-              Выберите, чего касается заявка
-            </p>
-          </div>
-
-          {/* Selected tags */}
-
-          {tags.length > 0 && (
-            <div className="mt-5">
-              <p className="mb-2 text-sm font-medium text-[var(--text-primary)]/55">
-                Выбрано
-              </p>
-
-              <div className="flex flex-wrap gap-2">
-                {tags.map((tag) => (
-                  <button
-                    key={tag.name}
-                    type="button"
-                    onClick={() => removeTag(tag.name)}
-                    className="
-                      inline-flex items-center gap-2
-                      rounded-lg border
-                      px-3.5 py-2 text-base font-medium
-                      transition hover:brightness-110
-                    "
-                    style={{
-                      backgroundColor: `${tag.color || '#94a3b8'
-                        }18`,
-                      borderColor: `${tag.color || '#94a3b8'
-                        }55`,
-                      color: tag.color || '#cbd5e1',
-                    }}
-                  >
-                    {tag.name}
-
-                    <X className="h-4 w-4 opacity-70" />
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* AI tags */}
-
-          {cleanAiTags.length > 0 && (
-            <div className="mt-5">
-              <p className="mb-2 text-sm font-medium text-amber-400">
-                Предложено по описанию
-              </p>
-
-              <div className="flex flex-wrap gap-2">
-                {cleanAiTags.map((tag) => (
-                  <button
-                    key={tag.name}
-                    type="button"
-                    onClick={() => toggleTag(tag)}
-                    className="
-                      inline-flex items-center gap-2
-                      rounded-lg
-                      border border-amber-500/30
-                      bg-amber-500/[0.06]
-                      px-3.5 py-2 text-base
-                      text-amber-300
-                      transition
-                      hover:bg-amber-500/10
-                    "
-                  >
-                    <Plus className="h-4 w-4" />
-                    {tag.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Presets */}
-
-          <div className="mt-5">
-            <p className="mb-2 text-sm font-medium text-[var(--text-primary)]/55">
-              Доступные теги
-            </p>
-
-            <div className="flex flex-wrap gap-2">
-              {PRESET_TAGS.filter(
-                (tag) =>
-                  !tags.some(
-                    (current) =>
-                      current.name.toLowerCase() ===
-                      tag.name.toLowerCase(),
-                  ),
-              ).map((tag) => (
-                <button
-                  key={tag.name}
-                  type="button"
-                  onClick={() => toggleTag(tag)}
-                  className="
-                    inline-flex items-center gap-2
-                    rounded-lg
-                    border border-[var(--border-color)]
-                    bg-[var(--hover-1)]
-                    px-3.5 py-2 text-base
-                    text-[var(--text-primary)]/70
-                    transition
-                    hover:bg-[var(--hover-2)]
-                    hover:text-[var(--text-primary)]
-                  "
-                >
-                  <Plus className="h-4 w-4 text-[var(--text-primary)]/35" />
-                  {tag.name}
-                </button>
-              ))}
-
-              <button
-                type="button"
-                onClick={() => setShowCustomTagInput(true)}
-                className="
-                  inline-flex items-center gap-2
-                  rounded-lg border border-dashed
-                  border-[var(--text-primary)]/20
-                  px-3.5 py-2 text-base
-                  text-[var(--text-primary)]/55
-                  transition
-                  hover:border-[var(--text-primary)]/35
-                  hover:text-[var(--text-primary)]
-                "
-              >
-                <Plus className="h-4 w-4" />
-                Свой тег
-              </button>
-            </div>
-          </div>
-
-          {showCustomTagInput && (
-            <div className="mt-4 flex max-w-xl gap-2">
-              <input
-                autoFocus
-                value={newTagInput}
-                onChange={(event) =>
-                  setNewTagInput(event.target.value)
-                }
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault();
-                    addCustomTag();
-                  }
-
-                  if (event.key === 'Escape') {
-                    setNewTagInput('');
-                    setShowCustomTagInput(false);
-                  }
-                }}
-                placeholder="Название тега"
-                className="input-field min-w-0 flex-1 py-3 text-base"
-              />
-
-              <button
-                type="button"
-                disabled={!newTagInput.trim()}
-                onClick={addCustomTag}
-                className="
-                  rounded-xl bg-[var(--accent)]
-                  px-5 py-3 text-base font-medium text-white
-                  disabled:opacity-40
-                "
-              >
-                Добавить
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setNewTagInput('');
-                  setShowCustomTagInput(false);
-                }}
-                className="rounded-xl px-3 text-[var(--text-primary)]/45 hover:bg-[var(--hover-1)]"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-          )}
-        </section>
-        <div role="status" className="mt-3 text-sm text-[var(--text-secondary)]">
-          {aiLoading && !aiTimedOut && <span className="flex items-center gap-2"><Loader2 size={16} className="animate-spin"/>Ищем подсказки…</span>}
-          {aiTimedOut && !aiSuggestion && 'Подсказки недоступны. Выберите параметры вручную.'}
-        </div>
-      </div>
-      <div>
-        {/* Type */}
-
-        <section>
-          <label className="block text-lg font-semibold text-[var(--text-primary)]">
-            Тип заявки
-          </label>
-
-          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {TICKET_TYPES.map((item) => {
-              const selected = type === item.value;
-              const Icon = item.icon;
-
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() =>
-                    setType(item.value as TicketType)
-                  }
-                  className={`
-                    flex min-h-[76px] items-center gap-3
-                    rounded-xl border px-4 py-3
-                    text-left transition
-                    ${selected
-                      ? item.badge
-                      : 'border-[var(--border-color)] bg-[var(--hover-1)]/40 hover:bg-[var(--hover-1)]'
-                    }
-                  `}
-                >
-                  <Icon
-                    className={`h-6 w-6 shrink-0 ${item.color}`}
-                  />
-
-                  <div className="min-w-0 flex-1">
-                    <p className="text-base font-semibold text-[var(--text-primary)]">
-                      {item.label}
-                    </p>
-
-                    <p className="text-sm text-[var(--text-primary)]/45">
-                      {item.desc}
-                    </p>
-                  </div>
-
-                  {selected && (
-                    <CheckCircle2 className="h-5 w-5 shrink-0 text-[var(--accent)]" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Priority */}
-
-        <section className="mt-8 border-t border-[var(--border-color)] pt-7">
-          <label className="block text-lg font-semibold text-[var(--text-primary)]">
-            Приоритет
-          </label>
-
-          <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {PRIORITIES.map((item) => {
-              const selected = priority === item.value;
-              const Icon = item.icon;
-
-              return (
-                <button
-                  key={item.value}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() =>
-                    setPriority(item.value as TicketPriority)
-                  }
-                  className={`
-                    relative flex min-h-[96px]
-                    items-center gap-3
-                    rounded-xl border px-4 py-4
-                    text-left transition
-                    ${selected
-                      ? item.selected
-                      : 'border-[var(--border-color)] bg-[var(--hover-1)]/40 hover:bg-[var(--hover-1)]'
-                    }
-                  `}
-                >
-                  <Icon
-                    className={`h-8 w-8 shrink-0 ${item.iconColor}`}
-                  />
-
-                  <div className="min-w-0">
-                    <p className="text-base font-semibold text-[var(--text-primary)]">
-                      {item.label}
-                    </p>
-
-                    <p className="text-sm text-[var(--text-primary)]/45">
-                      {item.desc}
-                    </p>
-                  </div>
-
-                  {selected && (
-                    <CheckCircle2 className="absolute right-3 top-3 h-4 w-4 text-[var(--text-primary)]/60" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {suggestion && suggestion.value !== priority && (
-          <button type="button" className="mt-3 text-sm text-[var(--accent)] hover:underline"
-            onClick={() => setPriority(suggestion.value as TicketPriority)}>
-            Применить подсказку · {suggestion.label} приоритет
-          </button>
-        )}
-      </div>
+function TicketTags({ model: m }: { model: Model }) {
+  const close = () => { m.setNewTagInput(''); m.setShowCustomTagInput(false); };
+  const names = new Set(m.tags.map(t => t.name.toLowerCase()));
+  const suggestions = m.cleanAiTags.filter(t => !names.has(t.name.toLowerCase()));
+  const extra = m.tags.filter(t => !PRESET_TAGS.some(a => a.name.toLowerCase() === t.name.toLowerCase()));
+  return <section id="compose-tags" className="compose-panel compose-tags" tabIndex={-1}>
+    <div className="compose-heading"><h2>Теги</h2><small>{m.tags.length ? 'Выбрано · ' + m.tags.length : 'Необязательно'}</small></div>
+    <div className="compose-chips">
+      {[...extra, ...PRESET_TAGS].map(tag => {
+        const chosen = m.tags.find(t => t.name.toLowerCase() === tag.name.toLowerCase());
+        return <button key={tag.name} type="button" aria-pressed={!!chosen}
+          onClick={() => chosen ? m.removeTag(chosen.name) : m.toggleTag(tag)}>
+          <i style={{ background: tag.color }}/>{tag.name}{chosen && <X size={15}/>}
+        </button>;
+      })}
+      {!m.showCustomTagInput && <button className="compose-add" type="button" onClick={()=>m.setShowCustomTagInput(true)}>
+        <Plus size={16}/>Свой тег
+      </button>}
     </div>
-  );
+    {m.showCustomTagInput && <div className="compose-custom">
+      <input autoFocus aria-label="Название тега" placeholder="Название тега" value={m.newTagInput}
+        onChange={e=>m.setNewTagInput(e.target.value)}
+        onKeyDown={e=>{
+          if (e.key==='Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); m.addCustomTag(); }
+          if (e.key==='Escape') { e.stopPropagation(); close(); }
+        }}/>
+      <button type="button" disabled={!m.newTagInput.trim()} onClick={m.addCustomTag}>Добавить</button>
+      <button type="button" aria-label="Отменить ввод тега" onClick={close}><X size={17}/></button>
+    </div>}
+    <div role="status" className="compose-chips compose-suggestions">
+      {m.aiLoading && !m.aiTimedOut && <><Loader2 size={16} className="animate-spin"/>Подбираем теги…</>}
+      {suggestions.length > 0 && <><Sparkles size={16}/>По описанию
+        {suggestions.map(t=><button type="button" key={t.name} onClick={()=>m.toggleTag(t)}><Plus size={14}/>{t.name}</button>)}
+      </>}
+    </div>
+  </section>;
+}
+
+export function ClassificationStep({ model: m }: { model: Model }) {
+  const suggested = m.aiSuggestion?.source !== 'rules'
+    ? PRIORITIES.find(p => p.value === m.aiSuggestion?.suggested_priority) : undefined;
+  return <div className="compose-pick">
+    <nav className="compose-jump" aria-label="Перейти к параметру">
+      <button type="button" onClick={()=>document.getElementById('compose-priority')?.focus()}>
+        Приоритет · {m.currentPriority?.label} ↓
+      </button>
+      <button type="button" onClick={()=>document.getElementById('compose-tags')?.focus()}>
+        Теги{m.tags.length ? ' · '+m.tags.length : ''} ↓
+      </button>
+    </nav>
+    <section className="compose-panel">
+      <div className="compose-heading"><h2>{m.isCustomer ? 'Что произошло?' : 'Тип заявки'}</h2><small>Один вариант</small></div>
+      <div className="compose-types">
+        {TICKET_TYPES.map(({value,label,badge})=>{
+          const [Icon,hint] = reasons[value];
+          return <button type="button" key={value} aria-pressed={m.type===value}
+            style={{'--tone':'var(--'+badge+'-text)'} as React.CSSProperties}
+            onClick={()=>m.setType(value)}>
+            <span className="compose-glyph"><Icon size={20}/></span>
+            <strong>{label}</strong><small>{hint}</small>
+            {m.type===value && <Check className="compose-check" size={17}/>}
+          </button>;
+        })}
+      </div>
+    </section>
+    <section className="compose-panel" id="compose-priority" tabIndex={-1}>
+      <div className="compose-heading"><h2>{m.isCustomer ? 'Как это влияет на работу?' : 'Приоритет'}</h2></div>
+      <div className="compose-impact">
+        {PRIORITIES.map(({value,label},i)=><button type="button" key={value}
+          style={{'--tone':'var(--priority-'+value+'-text)'} as React.CSSProperties}
+          aria-pressed={m.priority===value} onClick={()=>m.setPriority(value)}>
+          <span className="compose-bars" aria-hidden>{[0,1,2,3].map(n=>
+            <i key={n} style={{height:6+n*4,opacity:n<=i?1:.18}}/>)}</span>
+          <strong>{label}</strong><small>{impact[value]}</small>
+          {m.priority===value && <Check className="compose-check" size={17}/>}
+        </button>)}
+      </div>
+      {suggested && suggested.value!==m.priority && <button className="compose-edit" type="button"
+        onClick={()=>m.setPriority(suggested.value)}><Sparkles size={16}/>Применить подсказку · {suggested.label}</button>}
+    </section>
+    <TicketTags model={m}/>
+  </div>;
 }

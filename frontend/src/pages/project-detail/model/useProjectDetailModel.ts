@@ -3,9 +3,9 @@ import { canViewTasks } from '@/entities/session/model/taskAccess';
 import { collectPages } from '@/shared/lib/pagination';
 import { useEntryState } from '@/shared/hooks/useEntryState';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { progressOptions } from '@/entities/project/progress';
+import { useTaskPages } from '@/entities/task/useTaskPages';
 import { contractsApi, projectsApi, ticketsApi, counterpartiesApi } from '@/entities/api/client';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { useToast } from '@/shared/ui/use-toast';
@@ -29,7 +29,8 @@ export function useProjectDetailModel() {
   const [project, setProject] = useState<Project | null>(null);
   const [counterparty, setCounterparty] = useState<Counterparty | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useEntryState<TabType>('useProjectDetailModel-tab', 'info');
+  const [params]=useSearchParams();
+  const [activeTab, setActiveTab] = useEntryState<TabType>('useProjectDetailModel-tab', params.get('tab')==='analytics'?'analytics':'info');
 
   const [members, setMembers] = useState<ProjectMember[]>([]);
   const [projectUsers, setProjectUsers] = useState<SimpleUser[]>([]);
@@ -43,10 +44,10 @@ export function useProjectDetailModel() {
   });
 
   const showTasks = canViewTasks(account);
-  const { data: taskCounts = null } = useQuery({
-    ...progressOptions(id ?? ''),
-    enabled: !!id && showTasks,
-  });
+  const board=useTaskPages({type:'project',project_id:id??''},{size:100},!!id && showTasks,true);
+  const items=board.data?.pages.flatMap(page=>page.columns.flatMap(col=>col.tasks.items))??[];
+  const projectTasks=board.data && !board.hasNextPage && !board.isError
+    ? [...new Map(items.map(t=>[t.id,t])).values()] : null;
 
   const [contractsCount, setContractsCount] = useState(0);
 
@@ -395,7 +396,7 @@ export function useProjectDetailModel() {
     setShowArchiveModal,
     members,
     projectTickets,
-    showTasks, taskCounts, contractsCount,
+    showTasks, projectTasks, tasksError:board.isError, contractsCount,
     setActiveTab,
     activeTab,
     stages,

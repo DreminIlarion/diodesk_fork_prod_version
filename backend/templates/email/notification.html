@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ heading|e }}</title></head>
+<body style="margin:0;background:#f3f4f6;color:#252730;font:16px Arial,sans-serif">
+<div style="display:none;max-height:0;overflow:hidden">{{ change|e }} {{ name|e }}</div>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:white;border:1px solid #dedfe4;border-radius:18px">
+<tr><td style="padding:26px 24px 12px;text-align:left;font:16px Arial,sans-serif">
+<b style="font-size:19px;color:#af2338">DIO</b><b style="font-size:19px"> Desk</b>
+<h1 style="font-size:23px;line-height:1.3;margin:24px 0 16px">{{ heading|e }}</h1>
+<div style="background:#f5f6f8;border-radius:12px;padding:16px;word-break:break-word;overflow-wrap:anywhere">
+<span style="color:#565f70;font-size:14px">#{{ number|e }}</span>
+<div style="margin-top:6px;line-height:1.45;font-weight:bold">{{ name|e }}</div>
+{% if change %}<div style="margin-top:12px;color:#17664e">{{ change|e }}</div>{% endif %}
+</div>
+<a href="{{ url|e }}" style="display:inline-block;background:#a72036;color:white;padding:14px 22px;border-radius:10px;text-decoration:none;font-weight:bold;margin:22px 0 12px">{{ button|e }}</a>
+</td></tr>
+<tr><td style="border-top:1px solid #ebecef;padding:18px 24px;text-align:left;font:14px Arial,sans-serif">
+<a href="{{ settings_url|e }}" style="color:#566174">Настроить уведомления в DIO Desk</a>
+</td></tr></table></td></tr></table></body></html>

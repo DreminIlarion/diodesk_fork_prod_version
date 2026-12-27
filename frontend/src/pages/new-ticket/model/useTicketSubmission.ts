@@ -1,3 +1,6 @@
+import {createElement} from 'react';
+import {useQueryClient} from '@tanstack/react-query';
+import {useToast} from '@/shared/ui/use-toast';
 import { ticketsApi } from '@/entities/api/client';
 import { attachmentsApi } from '@/entities/api/attachments';
 import { serializeBlocks, type DescriptionBlock } from '@/features/ticket-editor/TicketEditor';
@@ -8,6 +11,8 @@ import { DIO_COMPANY_ID } from './config';
 
 export function useTicketSubmission({
   discardDraft,
+  navigate,
+  user,
   returnToOrigin,
   submitting,
   setSubmitting,
@@ -21,17 +26,23 @@ export function useTicketSubmission({
   selectedStage,
   ticketViewType,
   isCustomer,
-  customerCounterparty,
+
   selectedCounterparty,
   workType,
   generalFiles,
   selectionType,
 }: ReturnType<typeof useTicketForm> & ReturnType<typeof useTicketDraft>) {
   // =============================================================================
+  const client=useQueryClient();
+  const {toast}=useToast();
   const [submitError, setSubmitError] = useState('');
   const handleSubmit = async () => {
     if (submitting) return;
 
+    if (isCustomer && (!user?.counterparty_id || (selectedProject && selectedProject.counterparty_id!==user.counterparty_id))) {
+      setSubmitError('Выберите проект своего контрагента или отправьте заявку без проекта.');
+      return;
+    }
     if (selectionType === 'project' && !selectedProject) {
       setSubmitError('Выберите проект на первом шаге.');
       return;
@@ -69,11 +80,12 @@ export function useTicketSubmission({
         if (selectedStage) {
           data.stage_id = selectedStage.id;
         }
+      } else if (isCustomer) {
+        data.counterparty_id=user?.counterparty_id;
       } else if (ticketViewType === 'company') {
         // Компания без проекта → просто counterparty
         data.counterparty_id = DIO_COMPANY_ID;
-      } else if (isCustomer && customerCounterparty) {
-        data.counterparty_id = customerCounterparty.id;
+
       } else if (selectedCounterparty) {
         data.counterparty_id = selectedCounterparty.id;
       }
@@ -125,7 +137,12 @@ export function useTicketSubmission({
       }
 
       discardDraft();
+      await client.invalidateQueries({queryKey:['tickets']});
       returnToOrigin();
+      toast({variant:'success',title:'Заявка '+ticket.number+' создана',
+        description:createElement('button',{type:'button',className:'underline',
+          onClick:()=>navigate('/tickets/'+encodeURIComponent(ticket.number))},'Открыть заявку')});
+
     } catch (error: any) {
       setSubmitError(
         error?.response?.data?.error?.public_message ||

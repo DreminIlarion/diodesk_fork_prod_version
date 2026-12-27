@@ -1,3 +1,9 @@
+import {useSearchParams} from 'react-router-dom';
+import {feedbacksApi,type Feedback} from '@/entities/api/client';
+import {collectPages} from '@/shared/lib/pagination';
+import {useAuthStore} from '@/entities/session/model/authStore';
+import {WorkPanel} from '@/widgets/project-report/WorkPanel';
+import {ticketRow} from '@/widgets/project-report/reportModel';
 import { FilterDropdown } from '@/shared/ui/FilterDropdown';
 import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -13,8 +19,10 @@ import './ticketReport.css';
 
 export function TicketReport({client}:{client:boolean}) {
   const {data,isError,refetch} = useQuery(ticketDirectory);
+  const [charts,setCharts]=useEntryState('tickets-analysis-charts',false);
   const [range,setRange] = useEntryState('ticket-chart-dates',period(0));
-  const [project,setProject] = useEntryState('ticket-chart-project','');
+  const [params]=useSearchParams();
+  const [project,setProject] = useEntryState('ticket-chart-project',params.get('scope')||'');
   const dialog = useRef<HTMLDialogElement>(null);
   const [selection,setSelection] = useState<{label:string;items:Row[]}>();
   function show(label:string,items:Row[]) {
@@ -64,7 +72,12 @@ export function TicketReport({client}:{client:boolean}) {
         value={project} onChange={setProject}
         options={projects.map(([value,items])=>({value,label:items[0].project?.name || 'Без проекта',sublabel:'Заявок · '+items.length}))}/>
     </div>
-    {!rows.length ? <p>За эти даты нет обращений. Измените период или проект.</p> :
+    <div className="wp-tabs">
+      <button aria-pressed={!charts} onClick={()=>setCharts(false)}>Сводка</button>
+      <button aria-pressed={charts} onClick={()=>setCharts(true)}>Динамика и сроки</button>
+    </div>
+    <Quality rows={rows} client={client} show={show}/>
+    {!charts?<WorkPanel client={client} rows={rows.map(ticketRow)}/> : !rows.length ? <p>За эти даты нет обращений. Измените период или проект.</p> :
     <div className="tr-grid">
       <article>
         <h3>Поступление заявок</h3>
@@ -140,4 +153,34 @@ export function TicketReport({client}:{client:boolean}) {
       </div>
     </dialog>
   </section>;
+}
+
+function Quality({rows,client,show}:{rows:Row[];client:boolean;show:(label:string,items:Row[])=>void}){
+  const account=useAuthStore(s=>s.user?.id||s.user?.user_id);
+  const feedback=useQuery({
+    queryKey:['feedbacks','quality',account,client],
+    queryFn:()=>collectPages<Feedback>((page,size)=>client?feedbacksApi.getMy(page,size):feedbacksApi.getAll(page,size)),
+    retry:false,
+  });
+  const times=rows.flatMap(t=>t.resolved_at?[{row:t,ms:Date.parse(t.resolved_at)-Date.parse(t.created_at)}]:[])
+    .filter(x=>x.ms>=0).sort((a,b)=>a.ms-b.ms);
+  const mid=Math.floor(times.length/2);
+  const median=times.length?(times[mid].ms+times[Math.floor((times.length-1)/2)].ms)/7200000:0;
+  const byId=new Map(rows.map(t=>[t.id,t]));
+  const ratings=(feedback.data?.items??[]).filter(f=>byId.has(f.ticket_id));
+  const low=ratings.filter(f=>f.rating<=3);
+  const reviewed=(items:Feedback[])=>[...new Set(items.map(f=>byId.get(f.ticket_id)!))];
+  return <div className="wp-time">
+    <button disabled={!times.length} onClick={()=>show('По времени решения',times.map(x=>x.row).reverse())}>
+      Медиана до решения · {times.length}<b>{times.length?median.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ч':'Нет данных'}</b>
+    </button>
+    <button disabled={!ratings.length} onClick={()=>show('Оценённые заявки',reviewed(ratings))}>
+      {client?'Мои оценки':'Оценки клиентов'} · {ratings.length}
+      <b>{feedback.isError?'Недоступно':feedback.isPending?'…':ratings.length?
+        (ratings.reduce((s,f)=>s+f.rating,0)/ratings.length).toLocaleString('ru-RU',{maximumFractionDigits:2})+' / 5':'Нет оценок'}</b>
+    </button>
+    <button disabled={!low.length} onClick={()=>show('Оценки до трёх звёзд',reviewed(low))}>
+      Оценки от 1 до 3 звёзд<b>{feedback.data?low.length:'—'}</b>
+    </button>
+  </div>;
 }

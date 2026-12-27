@@ -1,4 +1,4 @@
-import { TicketInsights } from '@/entities/ticket/ui/TicketInsights';
+
 import { ProjectReport } from '@/widgets/project-report/ProjectReport';
 import { useState } from 'react';
 import { ActionButton, ActionLink } from '@/shared/ui/ActionButton';
@@ -10,7 +10,7 @@ import { ContractsTab } from '@/widgets/contracts/ContractsTab';
 import type { useProjectDetailModel } from '../model/useProjectDetailModel';
 import { Avatar } from './Avatar';
 import { getRoleMeta, fmtDate } from '../lib/helpers';
-import { TICKET_STATUS_LABELS, TICKET_PRIORITY_LABELS } from '../model/config';
+import { TicketBadge } from '@/entities/ticket/ui/TicketBadge';
 
 export function ProjectTabs({
   model,
@@ -33,8 +33,6 @@ export function ProjectTabs({
     toast,
     loadMembers,
     loadingTickets,
-    statusClass,
-    priorityClass,
     setContractsCount,
   } = model;
 
@@ -43,9 +41,6 @@ export function ProjectTabs({
       {activeTab === 'analytics' && (
         <div className="space-y-5">
           <ProjectReport projectId={project.id} stages={model.stages} />
-          {projectTickets.length > 0 && (
-            <TicketInsights tickets={projectTickets} title="Заявки по статусам" />
-          )}
         </div>
       )}
       {activeTab === 'info' && <ProjectOverview model={model} />}
@@ -196,17 +191,8 @@ export function ProjectTabs({
                       <div className="mt-2 flex flex-wrap items-center gap-2">
                         <span className="font-mono text-xs text-[var(--text-muted)]">#{ticket.number}</span>
 
-                        <span
-                          className={`rounded-md border px-2 py-1 text-xs font-medium ${statusClass(ticket.status)}`}
-                        >
-                          {TICKET_STATUS_LABELS[ticket.status] ?? ticket.status}
-                        </span>
-
-                        <span
-                          className={`rounded-md border px-2 py-1 text-xs font-medium ${priorityClass(ticket.priority)}`}
-                        >
-                          {TICKET_PRIORITY_LABELS[ticket.priority] ?? ticket.priority}
-                        </span>
+                        <TicketBadge kind="status" value={ticket.status} compact/>
+                        <TicketBadge kind="priority" value={ticket.priority} compact/>
                       </div>
                     </div>
 

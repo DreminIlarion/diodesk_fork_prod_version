@@ -31,7 +31,7 @@ export function CompanyFields({ model }: { model: ReturnType<typeof useNewCounte
             Тип контрагента
           </label>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="account-types">
             {COUNTERPARTY_TYPES.map(
               (type) => {
                 const selected =
@@ -40,7 +40,7 @@ export function CompanyFields({ model }: { model: ReturnType<typeof useNewCounte
 
                 return (
                   <button
-                    key={type.value}
+                    key={type.value} aria-pressed={selected}
                     type="button"
                     onClick={() =>
                       handleTypeChange(

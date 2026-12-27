@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { FileText, ChevronDown, Milestone, Ticket, ArrowUpRight, Check, Pause, SkipForward } from 'lucide-react';
 import type { Project, ProjectStageResponse } from '@/entities/types';
 import type { useProjectDetailModel } from '../model/useProjectDetailModel';
-import { TICKET_STATUS_LABELS } from '../model/config';
+import { TicketBadge } from '@/entities/ticket/ui/TicketBadge';
 import { fmtDate } from '../lib/helpers';
 
 const labels: Record<ProjectStageResponse['status'], string> = {
@@ -25,20 +25,26 @@ export function ProjectOverview({
   model: ReturnType<typeof useProjectDetailModel> & { project: Project };
 }) {
   const { project, stages, projectTickets, setActiveTab, loadingTickets } = model;
+  const tasks=model.projectTasks;
+  const base='/projects/'+project.id+'/stages';
   const ordered = [...stages].sort((a, b) => a.execution_order - b.execution_order);
   const done = ordered.filter((s) => s.status === 'completed').length;
   const tickets = [...projectTickets].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 3);
   return (
     <div className="pd-stack">
-      {project.description && (
-        <section className="pd-panel">
-          <h2><FileText size={20} />Описание проекта</h2>
-          <p className="whitespace-pre-wrap">{project.description}</p>
-        </section>
-      )}
+      <nav className="ph-summary" aria-label="Связи проекта">
+        <Link state={{fromProject:true}} to={base}><Milestone size={18}/>Этапы
+          <strong>{done} из {ordered.length}</strong><small>Завершено</small></Link>
+        {model.showTasks && <Link state={{fromProject:true}} to={'/tasks?project_id='+project.id}>
+          <Check size={18}/>Задачи<strong>{tasks?tasks.filter(t=>t.status==='done').length+' из '+tasks.length:'—'}</strong>
+          <small>{model.tasksError?'Ошибка загрузки':tasks?'Выполнено':'Загрузка…'}</small></Link>}
+        <button onClick={()=>setActiveTab('tickets')}><Ticket size={18}/>Заявки
+          <strong>{loadingTickets?'…':projectTickets.length}</strong><small>Все заявки проекта</small></button>
+      </nav>
       <section className="pd-panel">
         <div className="pd-between">
-          <h2><Milestone size={20} />Этапы проекта</h2>
+          <h2><Milestone size={20} />Ход проекта</h2>
+          {model.showTasks && !!ordered.length && <Link state={{fromProject:true}} to={base+'?view=records&type=gantt'}>Гант <ArrowUpRight size={15}/></Link>}
           <Link state={{ fromProject: true }} to={`/projects/${project.id}/stages`}>
             Все этапы <ArrowUpRight size={15} />
           </Link>
@@ -47,12 +53,6 @@ export function ProjectOverview({
           <p>Этапы пока не добавлены</p>
         ) : (
           <>
-            <div className="pd-meter">
-              <progress value={done} max={ordered.length} />
-              <small>
-                Завершено {done} из {ordered.length}
-              </small>
-            </div>
             <ol className="pd-phases">
               {ordered.map((s, i) => (
                 <li data-phase={s.status} key={s.id}>
@@ -70,6 +70,14 @@ export function ProjectOverview({
                   <div>
                     <strong><Link className="hover:underline underline-offset-4" state={{ fromProject: true }} to={`/projects/${project.id}/stages?stage_id=${s.id}`}>{s.name} <ArrowUpRight size={14} className="inline opacity-60"/></Link></strong>
                     <small>{dates(s)}</small>
+                    {model.showTasks && <div className="ph-relations">
+                      <Link state={{fromProject:true}} to={base+'?view=records&scope='+s.id+'&type=list'}>
+                        Задачи · {tasks?tasks.filter(t=>t.stage_id===s.id).length:'—'}
+                      </Link>
+                      <Link state={{fromProject:true}} to={base+'?view=records&scope='+s.id+'&type=tickets'}>
+                        Заявки · {loadingTickets?'…':projectTickets.filter(t=>t.stage_id===s.id).length}
+                      </Link>
+                    </div>}
                   </div>
                   <small className={s.is_overdue ? 'pd-late' : ''}>
                     {labels[s.status]}
@@ -78,11 +86,17 @@ export function ProjectOverview({
                 </li>
               ))}
             </ol>
+            {model.showTasks && ((tasks?.some(t=>!t.stage_id))||projectTickets.some(t=>!t.stage_id)) &&
+              <div className="ph-unassigned">Без этапа
+                <Link state={{fromProject:true}} to={base+'?view=records&scope=unassigned&type=list'}>Задачи · {tasks?.filter(t=>!t.stage_id).length??'—'}</Link>
+                <Link state={{fromProject:true}} to={base+'?view=records&scope=unassigned&type=tickets'}>Заявки · {projectTickets.filter(t=>!t.stage_id).length}</Link>
+              </div>}
+
           </>
         )}
       </section>
       {!!tickets.length && !loadingTickets && (
-        <details className="pd-panel pd-recent">
+        <details open className="pd-panel pd-recent">
           <summary><Ticket size={19}/>Последние заявки <ChevronDown size={17}/></summary>
           <div className="pd-between">
             <button onClick={() => setActiveTab('tickets')}>
@@ -97,11 +111,14 @@ export function ProjectOverview({
                   {t.number} · {fmtDate(t.created_at)}
                 </small>
               </div>
-              <span className={`pd-badge ${model.statusClass(t.status)}`}>{TICKET_STATUS_LABELS[t.status] ?? t.status}</span>
+              <TicketBadge kind="status" value={t.status} compact/>
             </Link>
           ))}
         </details>
       )}
+      {project.description && <section className="pd-panel">
+        <h2><FileText size={20}/>Описание проекта</h2><p className="whitespace-pre-wrap">{project.description}</p>
+      </section>}
     </div>
   );
 }

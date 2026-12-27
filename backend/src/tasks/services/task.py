@@ -244,6 +244,7 @@ class TaskService:
             description=data.description,
             priority=priority,
             due_date=data.due_date,
+            planned_start=data.planned_start,
             estimated_hours=data.estimated_hours,
             story_points=data.story_points,
             project_id=project_id,
@@ -442,6 +443,14 @@ class TaskService:
                 raise NotFoundError(
                     f"Stage with ID {data.stage_id} does not exist in project {project_id}"
                 )
+
+        start = data.planned_start if "planned_start" in data.model_fields_set else task.planned_start
+        due = data.due_date if "due_date" in data.model_fields_set else task.due_date
+        if start and due and start > due:
+            raise InvalidStateError("Плановое начало не может быть позже срока выполнения")
+        if (start, due) != (task.planned_start, task.due_date):
+            task.planned_start, task.due_date = start, due
+            task.updated_at = current_datetime()
 
         task.edit(
             title=data.title,

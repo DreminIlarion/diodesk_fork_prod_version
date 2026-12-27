@@ -1,4 +1,6 @@
-import { TicketInsights } from '@/entities/ticket/ui/TicketInsights';
+import {Navigate} from 'react-router-dom';
+import {Link,useSearchParams} from 'react-router-dom';
+import {BarChart3} from 'lucide-react';
 import { Pagination } from '@/shared/ui/Pagination';
 import { canViewTasks } from '@/entities/session/model/taskAccess';
 import { useProjectCatalog } from './model/useProjectCatalog';
@@ -29,6 +31,8 @@ const views = [
 
 export default function ProjectsPage() {
   const accountId = useAuthStore(s => s.user?.id || s.user?.user_id);
+  const [params]=useSearchParams();
+  if(accountId && params.get('view')==='analytics')return <Navigate replace to="/analytics?section=projects"/>;
   return accountId ? <ProjectCatalog key={accountId} storageKey={'projects:filters:' + accountId}/> : null;
 }
 
@@ -120,7 +124,10 @@ function ProjectCatalog({ storageKey }: { storageKey: string }) {
         subtitle={<span aria-live="polite">{loading || isSearching ? 'Загрузка…' : failed ? 'Ошибка загрузки' : hasFilters ? 'Результаты поиска и фильтрации' : 'Проекты и ход выполнения задач'}</span>}>
         {canCreateProject && <ActionButton onClick={() => navigate('/projects/new', { state: { projectOrigin: 'projects' } })}><Plus size={18}/>Создать проект</ActionButton>}
       </SectionHeader>
-      <TicketInsights projects title="Заявки по проектам"/>
+      <div className="tr-switch">
+        <button aria-pressed="true"><Folders size={16}/>Проекты</button>
+        <Link className="inline-flex items-center gap-2 rounded-lg px-3 py-2 hover:bg-[var(--hover-2)]" to="/analytics?section=projects"><BarChart3 size={16}/>Аналитика проектов</Link>
+      </div>
 
       {!isCustomerOrAdmin && (
         <div className="section-stats project-stats" role="group" aria-label="Статус проекта">

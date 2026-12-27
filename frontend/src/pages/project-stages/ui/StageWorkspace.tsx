@@ -44,6 +44,7 @@ export function StageWorkspace({projectId, view, recordId, recordTab, openRecord
     tickets:tickets.isSuccess ? requests.get(id)?.length ?? 0 : undefined,
   });
   const stage = stages.find(s=>s.id===recordId);
+  const unassigned=recordId==='unassigned';
   const tab = recordTab==='tickets' || recordTab==='gantt' ? recordTab : 'list';
   const error = board.isError || tickets.isError;
   return <>
@@ -53,21 +54,21 @@ export function StageWorkspace({projectId, view, recordId, recordTab, openRecord
     }}>Не удалось загрузить данные этапов. Повторить</button>}
     {view==='plan' || !stages.length ? <TableView {...table} counts={counts} openRecords={openRecords}/> : <>
       <div className="st-panel st-between p-4">
-        <FilterDropdown label="Этап" required searchable value={stage?.id ?? 'all'} placeholder="Выберите этап"
+        <FilterDropdown label="Этап" required searchable value={stage?.id ?? (unassigned?'unassigned':'all')} placeholder="Выберите этап"
           onChange={id=>{if(id) openRecords(id,tab)}}
           options={[{value:'all',label:'Все этапы',sublabel:'Задачи · '+(ready?allTasks.length:'…')+'   Заявки · '+(tickets.data?.length ?? '…')},
-            ...stages.map(s=>({
+            {value:'unassigned',label:'Без этапа'},...stages.map(s=>({
             value:s.id, label:s.execution_order+'. '+s.name,
             sublabel:'Задачи · '+(counts(s.id).tasks ?? '…')+'   Заявки · '+(counts(s.id).tickets ?? '…'),
           }))]}/>
-        {stage ? <button className="st-secondary" onClick={()=>table.onOpen(stage)}>Открыть этап →</button>
+        {unassigned?<span>Записи без этапа</span>:stage ? <button className="st-secondary" onClick={()=>table.onOpen(stage)}>Открыть этап →</button>
           : <span className="text-sm text-[var(--text-secondary)]">Весь проект, включая записи без этапа</span>}
       </div>
       {ready && tickets.isSuccess ?
-        <StageRecords key={stage?.id ?? 'all'} projectId={projectId} stageId={stage?.id ?? ''}
+        <StageRecords stages={unassigned?[]:stage ? [stage] : stages} users={table.users} key={recordId ?? 'all'} projectId={projectId} stageId={stage?.id ?? ''}
           stageNames={stage ? undefined : names} tab={tab}
-          onTab={next=>openRecords(stage?.id ?? "all",next)}
-          data={stage ? {tasks:tasks.get(stage.id) ?? [],tickets:requests.get(stage.id) ?? []} : {tasks:allTasks,tickets:tickets.data}}/>
+          onTab={next=>openRecords(recordId ?? "all",next)}
+          data={unassigned?{tasks:allTasks.filter(t=>!t.stage_id),tickets:tickets.data.filter(t=>!t.stage_id)}:stage ? {tasks:tasks.get(stage.id) ?? [],tickets:requests.get(stage.id) ?? []} : {tasks:allTasks,tickets:tickets.data}}/>
         : !error && <p role="status">Загружаем задачи и заявки…</p>}
     </>}
   </>;

@@ -1,6 +1,8 @@
 from typing import override
 from uuid import UUID
 
+from src.projects.infra.models import ProjectOrm
+
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import selectinload
 
@@ -96,7 +98,10 @@ class SqlContractRepository(SqlAlchemyRepository[Contract, ContractOrm]):
             stmt = stmt.join(
                 ProjectContractOrm,
                 ProjectContractOrm.contract_id == self.model.id,
-            ).where(ProjectContractOrm.project_id == filters.project_id)
+            ).join(ProjectOrm, ProjectOrm.id == ProjectContractOrm.project_id).where(
+                ProjectContractOrm.project_id == filters.project_id,
+                ProjectOrm.counterparty_id == self.model.counterparty_id,
+            )
 
         count_stmt = select(func.count()).select_from(stmt.subquery())
         total = await self.session.scalar(count_stmt)
@@ -123,8 +128,12 @@ class SqlContractRepository(SqlAlchemyRepository[Contract, ContractOrm]):
         return [self.model_mapper.to_entity(m) for m in result.scalars().all()]
 
     async def get_project_ids(self, contract_id: UUID) -> list[UUID]:
-        stmt = select(ProjectContractOrm.project_id).where(
-            ProjectContractOrm.contract_id == contract_id
+        stmt = (
+            select(ProjectContractOrm.project_id)
+            .join(ProjectOrm, ProjectOrm.id == ProjectContractOrm.project_id)
+            .join(self.model, self.model.id == ProjectContractOrm.contract_id)
+            .where(ProjectContractOrm.contract_id == contract_id,
+                   ProjectOrm.counterparty_id == self.model.counterparty_id)
         )
         result = await self.session.execute(stmt)
         return list(result.scalars().all())

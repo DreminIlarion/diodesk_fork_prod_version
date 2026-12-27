@@ -70,7 +70,7 @@ export function useTicketFields({
       current.filter((error) => error !== 'Выберите проект'),
     );
 
-    if (project.counterparty_id) {
+    if (ticketViewType === 'counterparty' && !selectedCounterparty && project.counterparty_id) {
       try {
         const cp = await counterpartiesApi.getById(
           project.counterparty_id,

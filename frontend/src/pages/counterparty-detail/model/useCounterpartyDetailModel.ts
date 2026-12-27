@@ -57,7 +57,7 @@ export function useCounterpartyDetailModel() {
   const loadData = () => client.invalidateQueries({ queryKey: detailKey }, { cancelRefetch: false });
 
   const [activeTab, setActiveTab] =
-    useEntryState<TabType>('useCounterpartyDetailModel-tab', 'info');
+    useEntryState<TabType>('useCounterpartyDetailModel-tab-' + id, 'info');
 
   const [showDeleteModal, setShowDeleteModal] =
     useState(false);
@@ -83,40 +83,6 @@ export function useCounterpartyDetailModel() {
   const canAddBranch =
     counterparty?.counterparty_type ===
     'Юридическое лицо';
-
-  const statusClr = (s: string) =>
-    ({
-      new: 'bg-blue-500/15 text-[var(--info)] border-blue-500/30',
-      pending_approval:
-        'bg-neutral-500/15 text-[var(--text-muted)] border-[var(--text-muted)]/15',
-      open: 'bg-cyan-500/15 text-[var(--info)] border-cyan-500/30',
-      in_progress:
-        'bg-yellow-500/15 text-[var(--warning)] border-yellow-500/30',
-      waiting:
-        'bg-purple-500/15 text-[var(--info)] border-purple-500/30',
-      resolved:
-        'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-      closed:
-        'bg-neutral-500/15 text-[var(--text-muted)] border-[var(--text-muted)]/15',
-      reopened:
-        'bg-orange-500/15 text-[var(--warning)] border-orange-500/30',
-      rejected:
-        'bg-neutral-500/15 text-[var(--text-muted)] border-[var(--text-muted)]/15',
-      cancelled:
-        'bg-neutral-500/15 text-[var(--text-muted)] border-[var(--text-muted)]/15',
-    })[s] ??
-    'bg-neutral-500/15 text-[var(--text-muted)] border-[var(--text-muted)]/15';
-
-  const priorityClr = (p: string) =>
-    ({
-      low: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
-      medium:
-        'bg-yellow-500/15 text-[var(--warning)] border-yellow-500/30',
-      high: 'bg-orange-500/15 text-[var(--warning)] border-orange-500/30',
-      critical:
-        'bg-[var(--accent-soft)] text-[var(--accent)] border-[var(--accent)]/15',
-    })[p] ??
-    'bg-neutral-500/15 text-[var(--text-muted)] border-[var(--text-muted)]/15';
 
   const fmtDate = (d: string) =>
     new Date(d).toLocaleString('ru-RU', {
@@ -200,8 +166,8 @@ export function useCounterpartyDetailModel() {
   return {
     saving: !!changes, loading, counterparty, navigate, setShowEditModal, setShowDeleteModal, tabs,
     setActiveTab, activeTab, fmtDate, id, customers, loadData,
-    setContractsCount, projectsCount, projects, canAddBranch, tickets, statusClr,
-    priorityClr, fmtDateShort, branches, showDeleteModal, deleting, handleDelete,
+    setContractsCount, projectsCount, projects, canAddBranch, tickets,
+    fmtDateShort, branches, showDeleteModal, deleting, handleDelete,
     showEditModal, setCounterparty,
   };
 }

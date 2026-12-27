@@ -16,12 +16,15 @@ from ...shared.dependencies import PaginationDep, sse_manager
 from ...shared.schemas import Page, Pagination
 from ..dependencies import NotificationRepoDep, NotificationServiceDep, get_notification_repo
 from ..mappers import map_notification_to_response
+from ..preferences import router as preferences_router
 from ..schemas import NotificationResponse, UnreadCountOut
 
 logger = logging.getLogger(__name__)
 
 # HTTP роутер
 router = APIRouter(prefix="/notifications", tags=["Уведомления"])
+
+router.include_router(preferences_router)
 
 # RabbitMQ брокер для subscriber'ов
 broker_router = RabbitRouter()
@@ -37,11 +40,12 @@ async def get_my_notifications(
         current_user: CurrentUserDep,
         repository: NotificationRepoDep,
         pagination: PaginationDep,
+        counterparty_id: UUID | None = None,
         unread_only: Annotated[
             bool, Query(..., description="Учитывать только непрочитанные")
         ] = False,
 ) -> Page[NotificationResponse]:
-    page = await repository.get_by_user(current_user.id, pagination, unread_only)
+    page = await repository.get_by_user(current_user.id, pagination, unread_only, counterparty_id)
     return page.to_response(map_notification_to_response)
 
 
@@ -52,9 +56,9 @@ async def get_my_notifications(
     summary="Получение количества непрочитанных уведомлений",
 )
 async def get_unread_count(
-        current_user: CurrentUserDep, repository: NotificationRepoDep
+        current_user: CurrentUserDep, repository: NotificationRepoDep, counterparty_id: UUID | None = None
 ) -> UnreadCountOut:
-    return {"unread_count": await repository.get_unread_count(current_user.id)}
+    return {"unread_count": await repository.get_unread_count(current_user.id, counterparty_id)}
 
 
 @router.patch(
@@ -74,9 +78,9 @@ async def mark_as_read(
 
 @router.patch("/read-all", status_code=status.HTTP_204_NO_CONTENT)
 async def mark_all_as_read(
-        current_user: CurrentUserDep, service: NotificationServiceDep
+        current_user: CurrentUserDep, service: NotificationServiceDep, counterparty_id: UUID | None = None
 ) -> None:
-    await service.mark_all_as_read(current_user.id)
+    await service.mark_all_as_read(current_user.id, counterparty_id)
 
 
 @broker_router.subscriber(

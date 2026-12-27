@@ -4,7 +4,7 @@ from datetime import datetime
 from uuid import UUID
 
 from ddf.infra.database.sqlalchemy import Base, EntityMixin
-from sqlalchemy import TEXT, DateTime, Enum, UniqueConstraint
+from sqlalchemy import TEXT, DateTime, Enum, ForeignKey, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -27,9 +27,13 @@ class UserPreferenceOrm(EntityMixin, Base):
 
     user_id: Mapped[UUID]
     notification_type: Mapped[NotificationType] = mapped_column(Enum(NotificationType))
+    counterparty_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("counterparties.id", ondelete="CASCADE"), nullable=True
+    )
     enabled_channels: Mapped[list[ChannelType]] = mapped_column(JSONB)
     muted_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
-        UniqueConstraint("user_id", "notification_type", name="uq_user_notification_type"),
+        UniqueConstraint("user_id", "notification_type", "counterparty_id", name="uq_pref_scope",
+                         postgresql_nulls_not_distinct=True),
     )

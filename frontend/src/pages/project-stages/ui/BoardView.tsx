@@ -37,10 +37,7 @@ export function BoardView({ stages, users, onOpen, onMove }: {
 
   // Переходы, для которых есть соответствующие операции API.
   const allowedTransition = (from: StageStatus, to: StageStatus) => {
-    if (from === 'planned') return to === 'active' || to === 'skipped';
-    if (from === 'active') return to === 'on_hold' || to === 'completed';
-    if (from === 'on_hold') return to === 'active' || to === 'skipped';
-    return false;
+    return from !== to;
   };
 
   const handleDrop = async (status: StageStatus) => {
@@ -53,6 +50,7 @@ export function BoardView({ stages, users, onOpen, onMove }: {
     const stage = stages.find(s => s.id === id);
     if (!stage || !allowedTransition(stage.status, status)) return;
 
+    if (status === 'planned' && !window.confirm('Вернуть этап в план и очистить его фактические даты?')) return;
     setMoving(true);
     try { await onMove(id, status); }
     catch { /* Ошибка отображается родителем */ }
@@ -132,7 +130,7 @@ export function BoardView({ stages, users, onOpen, onMove }: {
                   return (
                     <div
                       key={stage.id}
-                      draggable={!moving && stage.status !== 'completed' && stage.status !== 'skipped'}
+                      draggable={!moving}
                       onDragStart={e => {
                         setDragId(stage.id);
                         e.dataTransfer.effectAllowed = 'move';
@@ -140,7 +138,7 @@ export function BoardView({ stages, users, onOpen, onMove }: {
                       }}
                       onDragEnd={() => { setDragId(null); setOverColumn(null); }}
                       className={`relative rounded-xl border bg-[var(--bg-card)] p-4 transition-all ${late ? 'border-[var(--accent)]/30' : 'border-[var(--border-color)]'
-                        } ${dragId === stage.id ? 'opacity-40' : ''} ${stage.status === 'completed' || stage.status === 'skipped'
+                        } ${dragId === stage.id ? 'opacity-40' : ''} ${moving
                           ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
                         }`}
                     >

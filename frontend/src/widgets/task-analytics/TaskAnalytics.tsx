@@ -1,3 +1,4 @@
+import {TaskDesk} from '@/widgets/project-report/TaskDesk';
 import { useState } from 'react';
 import { AlertTriangle, ChevronRight, Loader2, RefreshCw } from 'lucide-react';
 import { useTaskAnalyticsModel } from './model/useTaskAnalyticsModel';
@@ -12,7 +13,7 @@ import { localDay, recent, overlaps, type Period } from './model/period';
 import './analytics.css';
 
 export function TaskAnalytics(props: Parameters<typeof useTaskAnalyticsModel>[0]) {
-  const [tab,setTab] = useEntryState<'overview'|'team'|'charts'>('analytics-tab','overview');
+  const [tab,setTab] = useEntryState<'desk'|'overview'|'team'|'charts'>('analytics-desk-tab','desk');
   const [range,setRange] = useEntryState<Period>('analytics-period',{from:'',to:''});
   const limited = !!(range.from || range.to);
   const filtered = limited ? props.tasks.filter(t=>overlaps(t,range)) : props.tasks;
@@ -108,7 +109,8 @@ export function TaskAnalytics(props: Parameters<typeof useTaskAnalyticsModel>[0]
     </header>
     <div className="ta-controls">
       <div>
-        <button aria-pressed={tab==='overview'} onClick={()=>setTab('overview')}>Обзор</button>
+        <button aria-pressed={tab==='desk'} onClick={()=>setTab('desk')}>Сводка</button>
+        <button aria-pressed={tab==='overview'} onClick={()=>setTab('overview')}>Сроки и оценки</button>
         <button aria-pressed={tab==='team'} onClick={()=>setTab('team')}>По сотрудникам</button>
         <button aria-pressed={tab==='charts'} onClick={()=>setTab('charts')}>Графики</button>
       </div>
@@ -126,8 +128,8 @@ export function TaskAnalytics(props: Parameters<typeof useTaskAnalyticsModel>[0]
           onChange={to=>changePeriod({...range,to})}/>
       </div>
     </div>
-    {limited && tab==='overview' && <p>Показаны задачи, открытые хотя бы один день за период. Статусы и накопленные часы приведены на сегодня.</p>}
-    {tab==='charts' ? <TaskCharts {...props} range={range}/> : tab==='team' ? <TeamReport {...props} range={range}/> : !tasks.length ? <p>По выбранным условиям задач нет. Измените фильтры или поиск.</p> : <>
+    {limited && (tab==='overview'||tab==='desk') && <p>Показаны задачи, открытые хотя бы один день за период. Статусы и накопленные часы приведены на сегодня.</p>}
+    {tab==='desk' ? <TaskDesk tasks={filtered} names={new Map([...props.users].map(([id,u])=>[id,u.full_name||u.username]))}/> : tab==='charts' ? <TaskCharts {...props} range={range}/> : tab==='team' ? <TeamReport {...props} range={range}/> : !tasks.length ? <p>По выбранным условиям задач нет. Измените фильтры или поиск.</p> : <>
       <div className="ta-metrics">
         {cards.map(([key,count,caption])=><button key={key} aria-pressed={active===key} onClick={()=>choose(key)}>
           {labels[key]}<strong className={count ? 'ta-'+key : ''}>{count}</strong><small>{caption}</small>

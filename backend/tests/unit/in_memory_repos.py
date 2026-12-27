@@ -47,13 +47,15 @@ class InMemoryCounterpartyRepository(InMemoryRepository[Counterparty]):
 class InMemoryUserRepository(InMemoryRepository[User]):
     @override
     async def paginate(
-        self, params: Pagination, include_roles: list[UserRole] | None = None
+        self, params: Pagination, include_roles: list[UserRole] | None = None, filters=None
     ) -> Page[User]:
         all_users = list(self.data.values())
 
+        if filters is not None:
+            include_roles = filters.roles
         if include_roles is not None:
             allowed_roles = set(include_roles)
-            filtered_users = [user for user in all_users if user.role in allowed_roles]
+            filtered_users = [user for user in all_users if user.roles & allowed_roles]
         else:
             filtered_users = all_users
 
@@ -78,7 +80,7 @@ class InMemoryUserRepository(InMemoryRepository[User]):
         return [
             user
             for user in self.data.values()
-            if user.counterparty_id == counterparty_id and user.role == UserRole.CUSTOMER_ADMIN
+            if user.counterparty_id == counterparty_id and UserRole.CUSTOMER_ADMIN in user.roles
         ]
 
 
@@ -134,7 +136,7 @@ class InMemoryMembershipRepository(InMemoryRepository[ProjectMember]):
             membership
             for membership in all_memberships
             if membership.project_id == project_id
-            and membership.project_role in include_project_roles
+            and (include_project_roles is None or membership.roles.intersection(include_project_roles))
         ]
 
         total_items = len(filtered_memberships)
@@ -300,12 +302,11 @@ class InMemoryCommentRepository(InMemoryRepository[Comment]):
 
 class InMemoryPreferenceRepository(InMemoryRepository[UserPreference]):
     async def get_for_notification(
-        self, user_id: UUID, notification_type: NotificationType
+        self, user_id: UUID, notification_type: NotificationType, counterparty_id: UUID | None = None
     ) -> UserPreference | None:
-        for preference in self.data.values():
-            if preference.user_id == user_id and preference.notification_type == notification_type:
-                return preference
-        return None
+        applicable = {p.counterparty_id: p for p in self.data.values()
+                      if p.user_id == user_id and p.notification_type == notification_type}
+        return applicable.get(counterparty_id, applicable.get(None))
 
     async def get_by_user(self, user_id: UUID) -> list[UserPreference]:
         return [preference for preference in self.data.values() if preference.user_id == user_id]

@@ -72,7 +72,7 @@ class TestUserPreference:
 
     @pytest.fixture
     def user_preference(self):
-        return UserPreference(user_id=uuid4(), notification_type=NotificationType.SYSTEM)
+        return UserPreference(user_id=uuid4(), notification_type=NotificationType.SYSTEM, enabled_channels=set(ChannelType))
 
     @pytest.mark.parametrize(
         ("channel", "expected"),

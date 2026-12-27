@@ -75,6 +75,11 @@ class TicketQueryService:
                 op="$eq",
                 value=counterparty_id,
             )
+            if not current_subject.has_role("customer_admin"):
+                counterparty_filter = Group(op="$and", filters=(
+                    counterparty_filter,
+                    Condition(field="reporterId", op="$eq", value=current_subject.id),
+                ))
             query = (
                 counterparty_filter
                 if query is None

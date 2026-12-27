@@ -45,6 +45,7 @@ export function TaskProperties({ model }: { model: Detail }) {
         <Property label="Исполнитель"><Person user={assignee} /></Property>
         {t.reviewer_id && <Property label="Проверяющий"><Person user={umap.get(t.reviewer_id)} /></Property>}
         <Property label="Приоритет"><PriBadge p={t.priority} /></Property>
+        <Property label="Плановое начало">{t.planned_start?.split('-').reverse().join('.') || '—'}</Property>
         <Property label="Срок">
           {due || '—'}
           {due && overdue(t) && <span className="block text-xs text-red-700 dark:text-red-300">Срок истёк</span>}

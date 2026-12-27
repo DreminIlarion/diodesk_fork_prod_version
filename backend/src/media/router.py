@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends, status
 
 from ..iam.dependencies import CurrentUserDep
 from ..shared.domain.exceptions import NotFoundError
@@ -14,7 +14,12 @@ from .schemas import (
     PresignedUploadResponse,
 )
 
-router = APIRouter(prefix="/attachments", tags=["Медиа контент"])
+from src.tickets.access import check_owner, require_ticket_scope
+from src.iam.dependencies import CurrentSubjectDep
+from src.shared.dependencies import SessionDep
+
+
+router = APIRouter(dependencies=[Depends(require_ticket_scope)], prefix="/attachments", tags=["Медиа контент"])
 
 
 @router.post(
@@ -30,8 +35,11 @@ router = APIRouter(prefix="/attachments", tags=["Медиа контент"])
 async def create_presigned_upload_url(
     _current_user: CurrentUserDep,
     request: PresignedUploadRequest,
+    subject: CurrentSubjectDep,
+    session: SessionDep,
     service: AttachmentServiceDep,
 ) -> PresignedUploadResponse:
+    await check_owner(subject, session, request.owner_type, request.owner_id)
     return await service.create_presigned_upload_url(request)
 
 
@@ -44,8 +52,11 @@ async def create_presigned_upload_url(
 async def confirm_upload(
     current_user: CurrentUserDep,
     request: ConfirmUploadRequest,
+    subject: CurrentSubjectDep,
+    session: SessionDep,
     service: AttachmentServiceDep,
 ) -> AttachmentResponse:
+    await check_owner(subject, session, request.owner_type, request.owner_id)
     return await service.confirm_upload(request, uploaded_by=current_user.id)
 
 

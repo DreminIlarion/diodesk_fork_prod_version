@@ -11,7 +11,8 @@ from src.notifications.policies import TicketCreatedPolicy
 from src.projects.domain.entities import ProjectMember, Project
 from src.projects.domain.vo import MemberRole, ProjectStatus
 from src.tickets.domain.events import TicketCreated
-from src.tickets.domain.vo import ProjectKey, Priority
+from src.projects.domain.vo import ProjectKey
+from src.shared.domain.vo import Priority
 
 fake = Faker("ru_RU")
 
@@ -45,7 +46,7 @@ def fake_user(**kwargs):
         email=fake.email(),
         username=Username(fake.user_name()),
         full_name=FullName("Иванов Иван Иванович"),
-        role=kwargs.get("role", UserRole.SUPPORT_AGENT),
+        roles={kwargs.get("role", UserRole.SUPPORT_AGENT)},
         counterparty_id=kwargs.get("counterparty_id"),
         password_hash=SecretStr("hashed"),
         is_active=True,
@@ -56,8 +57,8 @@ def fake_membership(project_id: UUID, user_id: UUID, project_role: MemberRole):
     return ProjectMember(
         project_id=project_id,
         user_id=user_id,
-        project_role=project_role,
-        added_by=uuid4(),
+        roles={project_role},
+        created_by=uuid4(),
     )
 
 

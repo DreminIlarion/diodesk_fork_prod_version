@@ -46,6 +46,7 @@ class TaskOrm(EntityMixin, Base):
     actual_hours: Mapped[float] = mapped_column(default=0.0)
 
     due_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    planned_start: Mapped[date | None] = mapped_column(Date, nullable=True)
     started_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,

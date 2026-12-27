@@ -73,15 +73,15 @@ function TicketCatalog() {
 
   return (
     <div className="desk-section tl-page">
-      <SectionHeader title={isClientUser ? 'Мои заявки' : 'Заявки'} subtitle={isClientUser ? "Обращения и ответы поддержки" : "Обращения клиентов и внутренние заявки"}>
+      <SectionHeader title={report ? 'Аналитика заявок' : 'Заявки'} count={report ? undefined : stats?.total}
+        subtitle={isClientUser ? "Обращения и ответы поддержки" : "Обращения клиентов и внутренние заявки"}>
+        <button className="tl-report" onClick={()=>setReport(!report)}>
+          {report ? <><Ticket size={17}/>К заявкам</> : <><BarChart3 size={17}/>Аналитика</>}
+        </button>
         <ActionButton onClick={() => navigate('/tickets/new', { state: { ticketOrigin: true } })}>
           <Plus size={18}/>Создать заявку
         </ActionButton>
       </SectionHeader>
-      <div className="tr-switch" role="group" aria-label="Раздел заявок">
-        <button aria-pressed={!report} onClick={()=>setReport(false)}><Ticket size={16}/>Заявки</button>
-        <button aria-pressed={report} onClick={()=>setReport(true)}><BarChart3 size={16}/>Аналитика</button>
-      </div>
       {report ? <TicketReport client={isClientUser}/> : <>
 
       {/* ── Stats ── */}
@@ -199,6 +199,7 @@ function TicketCatalog() {
             {value==='waiting'?<MessagesSquare size={16}/>:<ClipboardCheck size={16}/>}{getStatusLabel(value)}
           </button>)}
         {hasActiveFilters && <button className="work-choice" onClick={resetFilters}><X size={14}/>Сбросить всё</button>}
+        <span className="tl-summary" role="status">{loading ? 'Обновляем…' : summary}</span>
       </div>
       {showFilters && (
         <div data-filter-panel className="rounded-xl border border-[var(--border-color)] p-3.5 space-y-3
@@ -395,11 +396,6 @@ function TicketCatalog() {
       )}
 
       </section>
-      <div className="tl-summary" role="status">
-        <strong>{hasActiveFilters?'Результаты отбора':viewMode==='board'?'Доска заявок':'Все заявки'}</strong>
-        <span>{loading?'Обновляем…':summary}</span>
-        {viewMode==='list' && totalPages>1 && !loading && <span>Страница {page} из {totalPages}</span>}
-      </div>
       {/* ── Content ── */}
       {failed && <div role="alert">Не удалось загрузить заявки.{' '}
         <button className="underline" onClick={() => void loadTickets()}>Повторить</button>
@@ -422,7 +418,7 @@ function TicketCatalog() {
               >
                 <div ref={boardInnerRef} className="flex gap-3 w-max min-w-full">
                   <TicketsKanbanColumns
-                    tickets={shownTickets} showAssignee={showAssigneeCol} showReporter={showReporterCol}
+                    tickets={shownTickets} onNavigate={saveScrollState}
                   />
                 </div>
               </div>
@@ -472,7 +468,7 @@ function TicketCatalog() {
         ) : (
           <>
             {/* Desktop */}
-            <div className="desk-surface ticket-table rounded-xl border border-[var(--border-color)] relative overflow-visible">
+            <div className="ticket-table relative">
               <TableHeader showAssigneeCol={showAssigneeCol || showReporterCol} />
               <div className="tl-results">
                 {shownTickets.map(ticket => (

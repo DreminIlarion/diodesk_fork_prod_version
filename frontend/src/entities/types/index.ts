@@ -368,6 +368,8 @@ export interface Ticket {
 
 // Заявка (краткая, из GET /tickets списка)
 export interface TicketListItem {
+  resolved_at?: string | null;
+  approved_at?: string | null;
   stage_id?: string | null;
   counterparty?: { id: string; name: string } | null;
   project?: { id: string; key: string; name: string } | null;
@@ -759,6 +761,7 @@ export interface TaskResponse extends TaskRelations {
   assignee_id: string | null;
   reviewer_id: string | null;
   estimated_hours: string | null;
+  planned_start?: string | null;
   due_date: string | null;
 
   id: string;
@@ -789,6 +792,7 @@ export interface TaskKanbanItem extends TaskRelations {
   story_points: number | null;
   assignee_id: string | null;
   status: TaskStatus;
+  planned_start?: string | null;
   due_date: string | null;
   ticket_id: string | null;
   project_id: string | null;

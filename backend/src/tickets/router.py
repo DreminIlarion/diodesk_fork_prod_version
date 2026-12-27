@@ -45,7 +45,10 @@ from .schemas import (
     TicketViewResponse,
 )
 
-router = APIRouter(prefix="/tickets", tags=["Заявки"])
+from src.tickets.access import require_ticket_scope
+
+
+router = APIRouter(dependencies=[Depends(require_ticket_scope)], prefix="/tickets", tags=["Заявки"])
 router.include_router(messenger_router)
 v2_router = APIRouter(prefix="/tickets", tags=["Заявки v2"])
 

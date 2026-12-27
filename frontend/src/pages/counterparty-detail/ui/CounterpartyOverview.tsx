@@ -4,14 +4,14 @@ import { ArrowUpRight, FileText, Ticket } from 'lucide-react';
 import type { Counterparty } from '@/entities/types';
 import type { useCounterpartyDetailModel } from '../model/useCounterpartyDetailModel';
 import { shouldShowKpp } from '../lib/helpers';
-import { TICKET_STATUS_LABELS } from '../model/config';
+import { TicketBadge } from '@/entities/ticket/ui/TicketBadge';
 
 type Props = { model: ReturnType<typeof useCounterpartyDetailModel> & { counterparty: Counterparty } };
 
 export function CounterpartyOverview({ model }: Props) {
-  const { counterparty, tickets, setActiveTab, statusClr, fmtDateShort } = model;
+  const { counterparty, tickets, setActiveTab, fmtDateShort } = model;
   const { counterparty_type: type, inn, kpp, okpo } = counterparty;
-  const active = tickets.filter(t => !['Закрыт', 'Решён', 'Отменён', 'Отклонён'].includes(TICKET_STATUS_LABELS[t.status] ?? t.status)).length;
+  const active = tickets.filter(t => !['closed','resolved','canceled','cancelled','rejected'].includes(t.status)).length;
   const recent = [...tickets].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 3);
 
   return (
@@ -37,9 +37,7 @@ export function CounterpartyOverview({ model }: Props) {
               <strong>{ticket.title}</strong>
               <small>{ticket.number} · {fmtDateShort(ticket.created_at)}</small>
             </div>
-            <span className={`pd-badge ${statusClr(ticket.status)}`}>
-              {TICKET_STATUS_LABELS[ticket.status] ?? ticket.status}
-            </span>
+            <TicketBadge kind="status" value={ticket.status} compact/>
           </Link>
         ))}
       </section>

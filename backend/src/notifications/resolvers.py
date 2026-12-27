@@ -1,4 +1,3 @@
-from typing import ClassVar
 
 import logging
 from uuid import UUID
@@ -22,16 +21,16 @@ class ChannelResolver:
         }
 
     async def resolve(
-            self, user_id: UUID, notification_type: NotificationType
+            self, user_id: UUID, notification_type: NotificationType, counterparty_id: UUID | None = None
     ) -> list[NotificationChannel]:
         """Возвращает список каналов, на которые нужно отправить уведомление"""
 
         # 1. Получение настроек пользователя (на заданное уведомление)
-        preference = await self.preference_repo.get_for_notification(user_id, notification_type)
+        preference = await self.preference_repo.get_for_notification(user_id, notification_type, counterparty_id)
 
-        # 2. Если настроек нет - все каналы доступны
+        # 2. По умолчанию сообщения остаются в приложении. Почта только по выбору.
         if preference is None:
-            return list(self.channels.values())
+            return [c for c in self.channels.values() if c.channel_type == ChannelType.IN_APP]
 
         # 3. Фильтрация разрешённых каналов
         allowed_channels = []
@@ -47,7 +46,8 @@ class TargetResolver:
     Отвечает за определение получателей уведомлений
     """
 
-    polices: ClassVar[dict[type[Event], NotificationPolicy]] = {}
+    def __init__(self):
+        self.polices: dict[type[Event], NotificationPolicy] = {}
 
     def registry_policy(self, event_type: type[Event], policy: NotificationPolicy) -> None:
         self.polices[event_type] = policy

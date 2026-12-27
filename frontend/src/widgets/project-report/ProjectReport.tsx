@@ -1,18 +1,23 @@
 import { useState } from 'react';
+import {useEntryState} from '@/shared/hooks/useEntryState';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight } from 'lucide-react';
+import {staffDirectory} from '@/entities/api/directories';
+import {metrics,dateText,conflict,dateKey} from '@/widgets/task-gantt/stageHours';
+import {TaskDesk,useMinute} from './TaskDesk';
+import {WorkPanel} from './WorkPanel';
+import {ticketRow,duration} from './reportModel';
+import {ContractHours} from './ContractHours';
 import { ticketsApi } from '@/entities/api/client';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { canViewTasks } from '@/entities/session/model/taskAccess';
 import { useTaskPages } from '@/entities/task/useTaskPages';
-import { STATUS_MAP } from '@/entities/ticket/presentation';
+
 import type { ProjectStageResponse, TicketListItem, TaskKanbanItem } from '@/entities/types';
 import { collectPages } from '@/shared/lib/pagination';
-import './projectReport.css';
+import './workPanel.css';
 
 type Item = TaskKanbanItem & { estimated_hours?: string|number|null; actual_hours?: string|number|null };
-const hours = (n:number) => n.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ч';
 const states = {planned:'Запланирован',active:'В работе',completed:'Завершён',on_hold:'На паузе',skipped:'Пропущен'};
 const closed = (t: TicketListItem) => ['closed','resolved'].includes(t.status);
 
@@ -29,13 +34,19 @@ function split<T extends {stage_id?: string|null}>(items:T[], ids:Set<string>) {
 
 export function ProjectReport({projectId,stages}: {projectId:string; stages:ProjectStageResponse[]}) {
   const staff = useAuthStore(s=>canViewTasks(s.user));
-  const [selected,select] = useState('');
+  const [selected,select] = useEntryState('project-report-scope-'+projectId,'all');
+  const [tab,setTab]=useEntryState('project-report-tab-'+projectId,'stages');
+  const [riskOnly,filterRisk]=useState(false);
+  const [status,filterStatus]=useState('');
+  const directory=useQuery({...staffDirectory,enabled:staff});
+  const names=new Map((directory.data?.items??[]).map(u=>[u.id,u.full_name||u.username]));
+  const now=useMinute();
   const tickets = useQuery({
     queryKey:['tickets','project',projectId],
     queryFn:async ({signal})=>(await collectPages((page,size)=>
       ticketsApi.getAll(page,size,{project_ids:[projectId]},signal))).items,
   });
-  const board = useTaskPages({type:'project',project_id:projectId},{size:20},staff,true);
+  const board = useTaskPages({type:'project',project_id:projectId},{size:100},staff,true);
   if (tickets.isError || (staff && board.isError)) return <button className="work-choice" onClick={()=>{
     if (tickets.isError) void tickets.refetch();
     if (staff && board.isError) void board.refetch();
@@ -54,42 +65,69 @@ export function ProjectReport({projectId,stages}: {projectId:string; stages:Proj
     .map(s=>({id:s.id,label:s.execution_order+'. '+s.name,status:states[s.status] as string}));
   for (const key of ['none','unknown']) if (taskGroups.has(key)||ticketGroups.has(key))
     rows.push({id:key,label:key==='none'?'Без этапа':'Этап недоступен',status:''});
-  rows.unshift({id:'all',label:'Весь проект',status:'Завершено этапов · '+stages.filter(s=>s.status==='completed').length+' из '+stages.length});
-
-  return <section className="project-report" aria-label="Сводка по проекту и этапам">
-    <h3>Проект и этапы</h3>
-    <p>{staff ? 'Выполненные задачи и часы без незакрытых таймеров. ' : ''}В заявках учтены решённые и закрытые. Нажмите строку для подробностей.</p>
-    <div className="pr-head" data-staff={staff}>
-      <span>Этап</span>{staff && <><span>Задачи</span><span>План / факт</span></>}<span>Заявки</span>
+  const today=dateKey(new Date(now).toISOString());
+  const issues=new Map(stages.map(s=>[s.id,(taskGroups.get(s.id)??[]).filter(t=>conflict(t,s,today)).length]));
+  const flagged=new Set(stages.filter(s=>s.is_overdue || issues.get(s.id)).map(s=>s.id));
+  const pending=tickets.data.filter(t=>t.status==='pending_approval');
+  const current=rows.find(r=>r.id===selected);
+  const scope=current?.id??'all';
+  const stage=stages.find(s=>s.id===scope);
+  const args='?project_id='+projectId+(stage?'&stage_id='+stage.id:'');
+  const work=current?taskGroups.get(scope)??[]:[...tasks.values()];
+  const feed=current?ticketGroups.get(scope)??[]:tickets.data;
+  const tabs=[['stages','Этапы · '+stages.length],['tickets','Заявки · '+feed.length]];
+  if(staff)tabs.push(['tasks','Задачи · '+work.length]);
+  tabs.push(['contracts','Абонентские часы']);
+  return <section className="wp-project" aria-label="Аналитика проекта">
+    <div className="wp-head">
+      <div><h3>{current?.label||'Весь проект'}</h3>
+        <span>{current?current.status:'Завершено этапов · '+stages.filter(s=>s.status==='completed').length+' из '+stages.length}</span>
+      </div>
+      <Link to="/analytics?section=projects">Все проекты</Link>
+      {current&&<button onClick={()=>select('all')}>Весь проект</button>}
+      {stage&&<Link to={'/projects/'+projectId+'/stages?stage_id='+stage.id}>Открыть этап →</Link>}
+      <Link to={'/tickets/new'+args} state={{ticketOrigin:true}}>+ Заявка</Link>
+      {staff&&<Link to={'/tasks/new'+args} state={{origin:stage?'stage':'project'}}>+ Задача</Link>}
     </div>
-    {rows.map(({id,label,status})=>{
-      const list = id==='all' ? [...tasks.values()] : taskGroups.get(id) ?? [];
-      const feed = id==='all' ? tickets.data : ticketGroups.get(id) ?? [];
-      const done = list.filter(t=>t.status==='done').length;
-      const plan = list.reduce((sum,t)=>sum+Number(t.estimated_hours||0),0);
-      const actual = list.reduce((sum,t)=>sum+Number(t.actual_hours||0),0);
-      const open = selected===id;
-      return <div key={id} className="pr-line">
-        <button type="button" className="pr-group" data-staff={staff} aria-expanded={open} onClick={()=>select(open?'':id)}>
-          <span><strong><ChevronRight size={16}/>{label}</strong><small>{status}</small></span>
-          {staff && <>
-            <span><small>Задачи</small>{done} из {list.length}
-              {!!list.length && <i><em style={{width:100*done/list.length+'%'}}/></i>}</span>
-            <span><small>План / факт</small>{list.length ? hours(plan)+' / '+hours(actual) : '—'}</span>
-          </>}
-          <span><small>Заявки</small>{feed.filter(closed).length} из {feed.length}</span>
-        </button>
-        {open && <div className="pr-data">
-          {ids.has(id) && <Link to={`/projects/${projectId}/stages?stage_id=${id}`}>Открыть этап →</Link>}
-          {staff && !!list.length && <>
-            <b>Задачи · {list.length}</b>
-            {list.map(t=><Link key={t.id} to={'/tasks/'+t.id}><span>{t.title}</span><small>{hours(Number(t.actual_hours||0))}</small></Link>)}
-          </>}
-          {!!feed.length && <b>Заявки · {feed.length}</b>}
-          {feed.map(t=><Link key={t.id} to={'/tickets/'+encodeURIComponent(t.number)}><span>{t.title}</span><small>{STATUS_MAP[t.status]?.label ?? t.status}</small></Link>)}
-          {!list.length && !feed.length && <span>{staff?'Задач и заявок пока нет':'Нет доступных заявок'}</span>}
-        </div>}
-      </div>;
-    })}
+    <div className="wp-tabs">{tabs.map(([k,label])=><button key={k} aria-pressed={tab===k}
+      onClick={()=>{filterStatus('');setTab(k);if(k==='stages'||k==='contracts')select('all')}}>{label}</button>)}</div>
+    {tab==='contracts'?<ContractHours projectId={projectId}/>:
+      tab==='tasks'&&staff?<TaskDesk tasks={work} tickets={tickets.data} names={names}/>:
+      tab==='tickets'?<>
+        {status&&<div className="wp-tabs"><button onClick={()=>filterStatus('')}>{status==='waiting'?'Ожидают ответа':'На согласовании'} ×</button></div>}
+        <WorkPanel key={scope+status} single client={!staff} rows={feed.filter(t=>!status||t.status===status).map(ticketRow)}/>
+      </>:
+      <>
+      <div className="wp-time">
+        <button aria-pressed={!riskOnly} onClick={()=>filterRisk(false)}>Все этапы <b>{stages.length}</b></button>
+        <button aria-pressed={riskOnly} onClick={()=>filterRisk(!riskOnly)}>Риск по срокам <b>{flagged.size}</b></button>
+        <button onClick={()=>{filterStatus('pending_approval');setTab('tickets')}}>На согласовании <b>{pending.length}</b></button>
+        {staff?<button onClick={()=>setTab('tasks')}>Факт с таймерами <b>{duration(metrics(undefined,work,now).fact)}</b></button>:
+          <button onClick={()=>{filterStatus('waiting');setTab('tickets')}}>Ожидают ответа <b>{feed.filter(t=>t.status==='waiting').length}</b></button>}
+      </div>
+      <div className="wp-box">
+        <p className="wp-note">Выберите этап, чтобы увидеть {staff?'задачи и ':''}заявки по нему. Полоса показывает долю {staff?'выполненных задач':'решённых и закрытых заявок'}.</p>
+        {!rows.length&&<p className="wp-note">В проекте ещё нет этапов и записей.</p>}
+        {riskOnly&&!flagged.size&&<p>Нет этапов с нарушением сроков.</p>}
+        {rows.filter(r=>!riskOnly||flagged.has(r.id)).map(r=>{
+          const s=stages.find(s=>s.id===r.id);
+          const list=taskGroups.get(r.id)??[];
+          const links=ticketGroups.get(r.id)??[];
+          const {fact,estimate}=metrics(s,list,now);
+          const risks=issues.get(r.id)??0;
+          const count=staff?list.length:links.length;
+          const done=staff?list.filter(t=>t.status==='done').length:links.filter(closed).length;
+          return <button key={r.id} className="wp-stage" onClick={()=>{select(r.id);setTab(staff&&list.length?'tasks':'tickets')}}>
+            <span><b>{r.label}</b><small>{r.status} {s?' · '+dateText(s.planned_end):''}</small>
+              {staff&&s?.responsible_id&&<small>{names.get(s.responsible_id)}</small>}</span>
+            <span>{done} из {count} · {count?Math.round(done/count*100)+'%':'—'}
+              <i><i style={{width:(count?100*done/count:0)+'%'}}/></i></span>
+            {staff&&<span>{duration(estimate)} / {duration(fact)}<small>Оценка задач / факт</small></span>}
+            <span>Заявок · {links.length}<small>На согласовании · {links.filter(t=>t.status==='pending_approval').length}</small></span>
+            <span className="wp-risk">{s?.is_overdue?'Срок прошёл ':''}{staff&&risks?'Вне сроков этапа · '+risks:''}</span>
+            <span>→</span>
+          </button>;
+        })}
+      </div></>}
   </section>;
 }

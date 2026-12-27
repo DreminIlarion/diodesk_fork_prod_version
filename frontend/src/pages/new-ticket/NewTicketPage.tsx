@@ -1,6 +1,7 @@
 import { singleLine } from '@/shared/lib/displayText';
 import '@/shared/ui/ticketPage.css';
 import './newTicket.css';
+import './compose.css';
 import { TicketNavigation } from './ui/TicketNavigation';
 import {
   AlertCircle,
@@ -9,12 +10,13 @@ import {
   Building2,
   Check,
   Clock,
-  FileText,
+  Paperclip, PenLine, Layers3,
   Loader2,
 } from 'lucide-react';
 import { SpellCheckField } from '@/features/spell-check/SpellCheckField';
 import { TicketEditor } from '@/features/ticket-editor/TicketEditor';
 import { useNewTicketModel } from './model/useNewTicketModel';
+import {CustomerBinding} from './ui/CustomerBinding';
 import { TicketBinding } from './ui/TicketBinding';
 import { Dropdown } from './ui/SelectSearch';
 import { TicketFiles } from './ui/TicketFiles';
@@ -101,20 +103,24 @@ function TicketScreen() {
     );
   return (
     <div ref={pageRef} className="nt-page">
-      <header className="nt-head">
+      <header className="compose-head">
         <button type="button" aria-label="Назад" disabled={submitting}
-          onClick={() => hasContent ? setShowExitConfirm(true) : returnToOrigin()}><ArrowLeft size={22}/></button>
+          onClick={() => hasContent ? setShowExitConfirm(true) : returnToOrigin()}><ArrowLeft size={21}/></button>
         <h1>Новая заявка</h1>
-        <span>Шаг {step} из 3</span>
+        <nav aria-label="Этапы создания заявки">
+          {['Описание', 'Тип, приоритет и теги', 'Проверка'].map((label,i) => (
+            <button type="button" key={label} disabled={submitting || i+1===step || (step===1 && (i===2 || !!missingFields.length))}
+              aria-current={i+1===step ? 'step':undefined} data-done={step>i+1}
+              onClick={() => i===step ? goToNextStep() : setStep(i+1)}>
+              <b>{step>i+1 ? <Check size={16}/> : i+1}</b>{label}
+            </button>
+          ))}
+        </nav>
       </header>
-      <nav className="nt-steps" aria-label="Этапы создания заявки">
-        {['Заявка', 'Тип, приоритет и теги', 'Проверка'].map((label,i) => (
-          <button key={label} disabled={submitting || i + 1 === step || (step === 1 && (i === 2 || !!missingFields.length))} aria-current={i + 1 === step ? 'step' : undefined}
-            onClick={() => i===step ? goToNextStep() : setStep(i+1)}>
-            <b>{i + 1 < step ? <Check size={16}/> : i + 1}</b>{label}
-          </button>
-        ))}
-      </nav>
+      {step===2 && <div className="compose-subject">
+        <Layers3 size={18}/><strong title={title}>{title}</strong>
+        <button type="button" className="compose-edit" onClick={()=>setStep(1)}><PenLine size={15}/>Изменить</button>
+      </div>}
 
       {/* Draft notice */}
 
@@ -134,7 +140,7 @@ function TicketScreen() {
       {/* Main */}
 
       <div className="nt-form">
-        <div className={step === 1 ? 'nt-first' : 'nt-next'}>
+        <div className={step === 1 ? 'nt-first' : 'compose-content'}>
           {step === 1 && (
             <>
               {/* Validation */}
@@ -160,16 +166,20 @@ function TicketScreen() {
               )}
 
               <div className="nt-topic">
-                <h2><FileText size={20}/>Содержание заявки</h2>
+                <div className="compose-intro"><span><PenLine size={22}/></span>
+                  <div><h2>{isCustomer ? 'Чем вам помочь?' : 'Суть обращения'}</h2>
+                  <p>{isCustomer ? 'Опишите, что произошло и какого результата вы ожидали.' : 'Укажите, что нужно сделать и на кого это влияет.'}</p></div>
+                </div>
+
               {/* Title */}
 
               <section data-field="title">
-                <SpellCheckField value={title} onChange={setTitle} label="Тема заявки *">
+                <SpellCheckField value={title} onChange={setTitle} label="Тема *">
                   <input aria-invalid={validationErrors.includes('Укажите тему заявки')}
                     type="text"
                     value={title}
                     onChange={(event) => setTitle(singleLine(event.target.value))}
-                    placeholder="Кратко опишите проблему или задачу"
+                    placeholder="Например, не формируется отчёт за месяц"
                     className={`
                       input-field w-full py-3.5 text-lg
                       ${validationErrors.includes('Укажите тему заявки') ? 'border-red-500' : ''}
@@ -200,46 +210,34 @@ function TicketScreen() {
               {/* Files */}
 
                 <details className="nt-optional">
-                  <summary>Приложить файлы{model.generalFiles.length ? ' · '+model.generalFiles.length : ''}</summary>
+                  <summary><Paperclip size={17}/>Приложить файлы{model.generalFiles.length ? ' · '+model.generalFiles.length : ''}</summary>
                   <TicketFiles model={model} />
                 </details>
               </div>
-              <aside className="nt-context">
+              <aside className={canSelectCounterparty ? "nt-context nt-source" : "nt-context"}>
               {/* Binding */}
 
               {canSelectCounterparty && <TicketBinding model={model} />}
 
-              {!canSelectCounterparty && model.selectedProject && (
+              {isCustomer && customerCounterparty && (
+                <section className="compose-company">
+                  <Building2 size={20}/>
+                  <div><small>Контрагент</small><strong>{cpName(customerCounterparty)}</strong>
+                  {customerCounterparty.inn && <small>ИНН {customerCounterparty.inn}</small>}</div>
+                </section>
+              )}
+              {isCustomer&&<CustomerBinding model={model}/>}
+              {!isCustomer && !canSelectCounterparty && model.selectedProject && (
                 <section>
                   <h2 className="font-semibold">Проект</h2>
                   <p>{model.projectSearch}</p>
                   {model.selectedStage && <p>Этап · {model.selectedStage.name}</p>}
                 </section>
               )}
-              {/* Customer */}
-
-              {isCustomer && customerCounterparty && (
-                <section>
-                  <label className="mb-2 block text-base font-medium text-[var(--text-primary)]">
-                    Контрагент
-                  </label>
-
-                  <div className="flex items-center gap-3 text-base text-[var(--text-primary)]">
-                    <Building2 className="h-5 w-5 text-blue-400" />
-
-                    <span>{cpName(customerCounterparty)}</span>
-
-                    {customerCounterparty.inn && (
-                      <span className="text-[var(--text-primary)]/45">· ИНН {customerCounterparty.inn}</span>
-                    )}
-                  </div>
-                </section>
-              )}
-
               {workTypeCounterpartyId && (loadingWorkTypes || workTypeOptions.length > 0) && (
                 <section>
                   <label className="mb-2 block text-base font-medium text-[var(--text-primary)]">
-                    Вид работ
+                    Вид работ <span className="text-sm font-normal text-[var(--text-secondary)]">(необязательно)</span>
                   </label>
 
                   <div className="relative">
@@ -259,7 +257,7 @@ function TicketScreen() {
                           ? 'Загружаем виды работ…'
                           : workType ||
                             (workTypeOptions.length > 0
-                              ? '— выберите вид работ —'
+                              ? 'Не указывать'
                               : 'Нет доступных видов работ')}
                       </span>
 
@@ -281,7 +279,7 @@ function TicketScreen() {
 
                     {showWorkTypeDropdown && !loadingWorkTypes && workTypeOptions.length > 0 && (
                       <Dropdown>
-                        {workTypeOptions.map((option) => (
+                        {['', ...workTypeOptions].map((option) => (
                           <button
                             key={option}
                             type="button"
@@ -292,7 +290,7 @@ function TicketScreen() {
                             className="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-3 text-left transition-colors hover:bg-[var(--hover-2)]"
                           >
                             <span className="min-w-0 truncate text-base text-[var(--text-primary)]">
-                              {option}
+                              {option || 'Не указывать'}
                             </span>
 
                             {workType === option && <Check className="h-5 w-5 shrink-0 text-emerald-400" />}

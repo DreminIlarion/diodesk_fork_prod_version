@@ -1,7 +1,7 @@
 .product-detail {
   margin:auto;
   padding:0;
-  width:min(660px,calc(100% - 24px));
+  width:min(840px,calc(100% - 24px));
   max-height:88dvh;
   border-radius:20px;
   background:var(--bg-card);
@@ -48,3 +48,29 @@
 .product-number input { width:100%; min-width:0; background:var(--bg-card); border:1px solid var(--border-color); border-radius:10px; padding:10px 12px; }
 .product-number input:focus { outline:2px solid var(--accent); }
 .product-number [role=alert] { color:var(--danger, var(--accent)); font-size:14px; }
+
+.product-detail header>div{min-width:0}
+.product-detail header h2{max-height:30dvh;overflow:auto;overflow-wrap:anywhere}
+.product-row{display:flex;align-items:center;gap:14px;padding:0 18px;border:1px solid var(--border-color);border-radius:14px;background:var(--bg-card);transition:border-color .16s,box-shadow .16s;min-width:0}
+.product-row:hover{border-color:var(--border-hover);box-shadow:0 4px 14px #0001}
+.product-row .catalog-status{font-size:13px;flex:none}
+.product-read{min-width:0;text-align:left;overflow-wrap:anywhere;padding:17px 0;flex:1;cursor:pointer}
+.product-read strong{font-size:17px;line-height:1.45;font-weight:650;color:var(--text-primary)}
+.product-read:hover strong{text-decoration:underline;text-underline-offset:4px}
+.product-caption{display:flex;flex-wrap:wrap;gap:5px 16px;margin-top:8px;color:var(--text-secondary);font-size:14px}
+.product-caption b{font-weight:550}
+.product-change{width:38px;height:38px;flex:none;border:1px solid var(--border-color);border-radius:10px;display:grid;place-items:center;cursor:pointer;color:var(--text-secondary)}
+.product-change:hover{background:var(--hover-2);color:var(--text-primary)}
+@container(max-width:680px){
+  .product-row{display:grid;grid-template-columns:1fr auto;gap:9px;padding:14px}
+  .product-read{grid-column:1/-1;padding:0}
+  .product-row .catalog-status{grid-area:auto;justify-self:start}
+}
+
+@media(max-width:600px){
+  .product-detail header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;padding:16px}
+  .product-detail header>div{display:contents}
+  .product-detail header h2{grid-column:1/-1;grid-row:2;margin:0}
+  .product-detail header>button{grid-column:3;grid-row:1}
+}
+.product-caption>span+span{border-left:1px solid var(--border-color);padding-left:12px}

@@ -19,7 +19,10 @@ from .schemas import (
     ReactionResponse,
 )
 
-router = APIRouter(prefix="/comments", tags=["Комментарии"])
+from src.tickets.access import require_ticket_scope
+
+
+router = APIRouter(dependencies=[Depends(require_ticket_scope)], prefix="/comments", tags=["Комментарии"])
 
 
 @router.get(

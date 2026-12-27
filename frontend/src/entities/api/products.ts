@@ -27,6 +27,12 @@ export const productsApi = {
     return response.data;
   },
 
+  getProduct: async (id:string,signal?:AbortSignal) =>
+    (await api.get<Product>('/api/v1/products/'+id,{signal})).data,
+
+  updateProduct: async (id:string,payload:Partial<Omit<Product,'id'|'display_name'>>) =>
+    (await api.patch<Product>('/api/v1/products/'+id,payload)).data,
+
   updateRegistrationNumber: async (id: string, registrationNumber: string) => {
     const response = await api.patch<Product>(`/api/v1/products/${id}`, {
       registration_number: registrationNumber,

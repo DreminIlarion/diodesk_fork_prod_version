@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% if old_assignee %}Тикет переназначен{% else %}Тикет назначен{% endif %}</title>
+  <title>{% if not assignee_id %}Исполнитель снят{% elif old_assignee %}Исполнитель изменён{% else %}Исполнитель назначен{% endif %}</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap');
 
@@ -175,44 +175,29 @@
           <tr>
             <td class="glass">
               <div class="inner">
-                <div class="brand">Система тикетов</div>
+                <div class="brand">DIO Desk</div>
                 <div class="status-pill">
-                  {% if old_assignee %}Переназначение{% else %}Назначение{% endif %}
+                  {% if not assignee_id %}Исполнитель снят{% elif old_assignee %}Исполнитель изменён{% else %}Исполнитель назначен{% endif %}
                 </div>
 
-                <h1>{% if old_assignee %}Тикет переназначен{% else %}Тикет назначен{% endif %}</h1>
+                <h1>{% if not assignee_id %}Исполнитель снят{% elif old_assignee %}Исполнитель изменён{% else %}Исполнитель назначен{% endif %}</h1>
 
                 <p class="lead">
-                  {% if old_assignee %}
-                    У тикета изменился исполнитель. Ниже указаны детали переназначения.
-                  {% else %}
-                    Тикет назначен исполнителю. Ниже указаны основные детали назначения.
-                  {% endif %}
+                  Откройте заявку, чтобы посмотреть её текущее состояние.
                 </p>
 
                 <table role="presentation" class="details" width="100%" cellpadding="0" cellspacing="0">
                   <tr class="detail-row">
                     <td class="label">Номер</td>
-                    <td class="value ticket-number">#{{ ticket_number }}</td>
+                    <td class="value ticket-number">#{{ number | e }}</td>
                   </tr>
                   <tr class="detail-row">
-                    <td class="label">Тикет</td>
-                    <td class="value">{{ title }}</td>
+                    <td class="label">Заявка</td>
+                    <td class="value">{{ title | e }}</td>
                   </tr>
-                  <tr class="detail-row">
-                    <td class="label">Новый исполнитель</td>
-                    <td class="value">{{ assignee_id }}</td>
-                  </tr>
-                  <tr class="detail-row">
-                    <td class="label">Назначил</td>
-                    <td class="value">{{ assigned_by }}</td>
-                  </tr>
-                  {% if old_assignee %}
-                  <tr class="detail-row">
-                    <td class="label">Старый исполнитель</td>
-                    <td class="value">{{ old_assignee }}</td>
-                  </tr>
-                  {% endif %}
+
+
+
                 </table>
 
                 <div class="note">

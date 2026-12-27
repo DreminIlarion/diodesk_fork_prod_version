@@ -35,21 +35,21 @@ class TestChannelResolver:
     """
 
     @pytest.mark.asyncio
-    async def test_resolve_no_preference_returns_all_channels(
+    async def test_resolve_no_preference_returns_only_in_app(
             self, channel_resolver, email_channel, in_app_channel
     ):
         """
-        Если нет настройки, то доступны все каналы
+        Без согласия на почту доступна только лента
         """
 
         user_id = uuid4()
         notification_type = NotificationType.TICKET_ASSIGNED
 
         channels = await channel_resolver.resolve(user_id, notification_type)
-        excepted_channels_length = 2
+        excepted_channels_length = 1
 
         assert len(channels) == excepted_channels_length
-        assert email_channel in channels
+        assert email_channel not in channels
         assert in_app_channel in channels
 
     @pytest.mark.asyncio
@@ -64,6 +64,7 @@ class TestChannelResolver:
         notification_type = NotificationType.TICKET_CREATED
 
         preference = UserPreference(user_id=user_id, notification_type=notification_type)
+        preference.enable_channel(ChannelType.EMAIL)
         preference.disable_channel(ChannelType.IN_APP)
         await fake_preference_repo.create(preference)
 

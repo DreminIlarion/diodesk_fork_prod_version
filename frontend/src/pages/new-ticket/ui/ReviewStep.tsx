@@ -1,288 +1,58 @@
-import { Building2, File, FolderOpen, User, Milestone } from 'lucide-react';
+import { Building2, File, FolderOpen, User, Milestone, Pencil, BriefcaseBusiness, TicketCheck } from 'lucide-react';
 import { LocalImage, RemoteImage, renderInlineFormatting } from '@/entities/ticket/ui/TicketDescriptionContent';
 import type { useNewTicketModel } from '../model/useNewTicketModel';
 
-export function ReviewStep({ model }: { model: ReturnType<typeof useNewTicketModel> }) {
-  const {
-    setStep, selectedProject, selectedStage, selectedCounterparty, cpName, isCustomer,
-    customerCounterparty, actualReporter, uName, title, descriptionBlocks, currentType,
-    currentPriority, tags, generalFiles, formatFileSize
-  } = model;
+export function ReviewStep({ model: m }: { model: ReturnType<typeof useNewTicketModel> }) {
+  const { actualReporter: reporter, currentPriority: priority, currentType: type, selectedProject: project,
+    selectedStage: stage, generalFiles: files, workType, tags } = m;
+  const company = m.isCustomer ? m.customerCounterparty : m.selectedCounterparty;
+  const edit = (step: 1 | 2, label: string) => <button type="button" className="compose-edit"
+    disabled={m.submitting} aria-label={'Изменить ' + label} onClick={()=>m.setStep(step)}>
+    <Pencil size={15}/>Изменить
+  </button>;
 
-  return (
-    <div>
-      <div className="mb-7">
-        <h2 className="text-2xl font-semibold text-[var(--text-primary)]">
-          Проверка заявки
-        </h2>
-
-        <p className="mt-1 text-base text-[var(--text-primary)]/50">
-          Проверьте данные перед отправкой
-        </p>
+  return <div className="compose-review">
+    <article className="compose-panel compose-proof">
+      <div className="compose-heading">
+        <h2><TicketCheck size={21}/>{m.isCustomer ? 'Ваше обращение' : 'Проверка заявки'}</h2>
+        {edit(1,'тему и описание')}
       </div>
-
-      {/* Main data */}
-
-      <section>
-        <div className="mb-4 flex items-center justify-between gap-4">
-          <h3 className="text-lg font-semibold text-[var(--text-primary)]">
-            Основное
-          </h3>
-
-          <button
-            type="button"
-            onClick={() => setStep(1)}
-            className="text-sm font-medium text-[var(--accent)] hover:opacity-80"
-          >
-            Изменить
-          </button>
-        </div>
-
-        <div className="overflow-hidden rounded-xl border border-[var(--border-color)]">
-          <div className="grid gap-6 border-b border-[var(--border-color)] p-5 md:grid-cols-2">
-            {/* Binding */}
-
-            <div>
-              <p className="mb-2 text-sm text-[var(--text-primary)]/45">
-                Привязка
-              </p>
-
-              {selectedProject ? (
-                <div>
-                  <div className="flex items-center gap-3">
-                    <FolderOpen className="h-5 w-5 text-amber-400" />
-
-                    <div>
-                      <p className="text-base font-medium text-[var(--text-primary)]">
-                        {selectedProject.name}
-                      </p>
-
-                      <p className="text-sm text-[var(--text-primary)]/45">
-                        {selectedProject.key}
-                      </p>
-                    </div>
-                  </div>
-
-                  {selectedStage && (
-                    <div className="mt-3 flex items-center gap-3 pl-8">
-                      <Milestone className="h-4 w-4 text-amber-400" />
-
-                      <p className="text-sm text-[var(--text-primary)]/70">
-                        Этап: {selectedStage.execution_order}. {selectedStage.name}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              ) : selectedCounterparty ? (
-                <div className="flex items-center gap-3">
-                  <Building2 className="h-5 w-5 text-blue-400" />
-
-                  <span className="text-base font-medium text-[var(--text-primary)]">
-                    {cpName(selectedCounterparty)}
-                  </span>
-                </div>
-              ) : isCustomer && customerCounterparty ? (
-                <div className="flex items-center gap-3">
-                  <Building2 className="h-5 w-5 text-blue-400" />
-
-                  <span className="text-base font-medium text-[var(--text-primary)]">
-                    {cpName(customerCounterparty)}
-                  </span>
-                </div>
-              ) : (
-                <p className="text-base text-[var(--text-primary)]/60">
-                  Без привязки
-                </p>
-              )}
-            </div>
-
-            {/* Reporter */}
-
-            <div>
-              <p className="mb-2 text-sm text-[var(--text-primary)]/45">
-                Инициатор
-              </p>
-
-              <div className="flex items-center gap-3">
-                <User className="h-5 w-5 text-emerald-400" />
-
-                <div>
-                  <p className="text-base font-medium text-[var(--text-primary)]">
-                    {actualReporter
-                      ? uName(actualReporter)
-                      : '—'}
-                  </p>
-
-                  {actualReporter?.email && (
-                    <p className="text-sm text-[var(--text-primary)]/45">
-                      {actualReporter.email}
-                    </p>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Ticket content */}
-
-          <div className="p-5">
-            <p className="text-sm text-[var(--text-primary)]/45">
-              Тема
-            </p>
-
-            <h4 className="mt-1 text-xl font-semibold text-[var(--text-primary)]">
-              {title || '—'}
-            </h4>
-
-            <div className="my-5 border-t border-[var(--border-color)]" />
-
-            <p className="mb-3 text-sm text-[var(--text-primary)]/45">
-              Описание
-            </p>
-
-            <div className="space-y-4">
-              {descriptionBlocks.map((block) => {
-                if (block.type === 'text') {
-                  if (!block.value.trim()) return null;
-
-                  return (
-                    <div
-                      key={block.id}
-                      className="
-                        whitespace-pre-wrap break-words
-                        text-base leading-7
-                        text-[var(--text-primary)]/90
-                      "
-                    >
-                      {renderInlineFormatting(block.value)}
-                    </div>
-                  );
-                }
-
-                if (block.localFile) return <LocalImage key={block.id} file={block.localFile} />;
-                if (block.attachmentId) return <RemoteImage key={block.id} attachmentId={block.attachmentId} />;
-                return null;
-              })}
-            </div>
-          </div>
-        </div>
+      <h3>{m.title}</h3>
+      <div className="compose-copy">
+        {m.descriptionBlocks.map(block => {
+          if (block.type === 'text') return block.value.trim()
+            ? <div key={block.id}>{renderInlineFormatting(block.value)}</div> : null;
+          if (block.localFile) return <LocalImage key={block.id} file={block.localFile}/>;
+          if (block.attachmentId) return <RemoteImage key={block.id} attachmentId={block.attachmentId}/>;
+          return null;
+        })}
+      </div>
+      {files.length>0 && <section className="compose-files">
+        <strong>Вложения · {files.length}</strong>
+        {files.map(({id,file})=><div key={id}><File size={18}/><span>{file.name}</span><small>{m.formatFileSize(file.size)}</small></div>)}
+      </section>}
+    </article>
+    <aside>
+      <section className="compose-panel">
+        <div className="compose-heading"><h2>Параметры</h2>{edit(2,'тип, приоритет и теги')}</div>
+        <dl>
+          {type && <div><dt>Тип заявки</dt><dd><type.icon size={18} className={type.color}/>{type.label}</dd></div>}
+          {priority && <div><dt>Приоритет</dt><dd><priority.icon size={21} className={priority.iconColor}/>{priority.label}</dd></div>}
+        </dl>
+        {!!tags.length && <div className="compose-chips">{tags.map(t=><span key={t.name}><i style={{background:t.color}}/>{t.name}</span>)}</div>}
       </section>
-
-      {/* Classification */}
-
-      <section className="mt-8">
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-[var(--text-primary)]">
-            Классификация
-          </h3>
-
-          <button
-            type="button"
-            onClick={() => setStep(2)}
-            className="text-sm font-medium text-[var(--accent)] hover:opacity-80"
-          >
-            Изменить
-          </button>
-        </div>
-
-        <div className="rounded-xl border border-[var(--border-color)] p-5">
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div>
-              <p className="mb-2 text-sm text-[var(--text-primary)]/45">
-                Тип
-              </p>
-
-              {currentType && (
-                <div className="flex items-center gap-3">
-                  <currentType.icon
-                    className={`h-6 w-6 ${currentType.color}`}
-                  />
-
-                  <span className="text-base font-semibold text-[var(--text-primary)]">
-                    {currentType.label}
-                  </span>
-                </div>
-              )}
-            </div>
-
-            <div>
-              <p className="mb-2 text-sm text-[var(--text-primary)]/45">
-                Приоритет
-              </p>
-
-              {currentPriority && (
-                <div className="flex items-center gap-3">
-                  <currentPriority.icon
-                    className={`h-7 w-7 ${currentPriority.iconColor}`}
-                  />
-
-                  <span className="text-base font-semibold text-[var(--text-primary)]">
-                    {currentPriority.label}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {tags.length > 0 && (
-            <>
-              <div className="my-5 border-t border-[var(--border-color)]" />
-
-              <p className="mb-3 text-sm text-[var(--text-primary)]/45">
-                Теги
-              </p>
-
-              <div className="flex flex-wrap gap-2">
-                {tags.map((tag) => (
-                  <span
-                    key={tag.name}
-                    className="rounded-lg px-3 py-1.5 text-sm font-medium"
-                    style={{
-                      backgroundColor: `${tag.color || '#94a3b8'
-                        }20`,
-                      color: tag.color || '#cbd5e1',
-                    }}
-                  >
-                    {tag.name}
-                  </span>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
+      <section className="compose-panel">
+        <div className="compose-heading"><h2>{m.isCustomer?'От кого':'Инициатор и проект'}</h2>{edit(1,'данные обращения')}</div>
+        <dl>
+          {reporter && <div><dt>Инициатор</dt><dd><User size={17}/>{m.uName(reporter)}</dd>
+            {reporter.email && reporter.email!==m.uName(reporter) && <small>{reporter.email}</small>}</div>}
+          {m.ticketViewType==='company' ? <div><dt>Источник</dt><dd><Building2 size={17}/>Внутренняя заявка</dd></div>
+            : company && <div><dt>Контрагент</dt><dd><Building2 size={17}/>{m.cpName(company)}</dd></div>}
+          <div><dt>Проект</dt><dd><FolderOpen size={17}/>{project?.name || 'Без проекта'}</dd></div>
+          {stage && <div><dt>Этап</dt><dd><Milestone size={17}/>{stage.execution_order}. {stage.name}</dd></div>}
+          {workType && <div><dt>Вид работ</dt><dd><BriefcaseBusiness size={17}/>{workType}</dd></div>}
+        </dl>
       </section>
-
-      {/* Files */}
-
-      {generalFiles.length > 0 && (
-        <section className="mt-8">
-          <h3 className="mb-4 text-lg font-semibold text-[var(--text-primary)]">
-            Файлы
-            <span className="ml-2 font-normal text-[var(--text-primary)]/45">
-              {generalFiles.length}
-            </span>
-          </h3>
-
-          <div className="space-y-2 rounded-xl border border-[var(--border-color)] p-4">
-            {generalFiles.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center gap-3 py-1"
-              >
-                <File className="h-5 w-5 shrink-0 text-[var(--text-primary)]/40" />
-
-                <span className="min-w-0 flex-1 truncate text-base text-[var(--text-primary)]">
-                  {item.file.name}
-                </span>
-
-                <span className="shrink-0 text-sm text-[var(--text-primary)]/40">
-                  {formatFileSize(item.file.size)}
-                </span>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-    </div>
-  );
+    </aside>
+  </div>;
 }

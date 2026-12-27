@@ -1,22 +1,23 @@
-import { CopyField } from '@/shared/ui/CopyValue';
+import './stageDetail.css';
+import { dateText } from '@/widgets/task-gantt/stageHours';
 import { ResponsibleField } from './ResponsibleField';
 import { useState } from 'react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { ChevronDown } from 'lucide-react';
 import { STATUS } from '../model/config';
-import { ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, FileText, ListChecks, PauseCircle,
-  Pencil, PlayCircle, SkipForward, Trash2, UserPlus, Users, Milestone } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, ListChecks, PauseCircle,
+  Pencil, PlayCircle, SkipForward, Trash2, UserPlus } from 'lucide-react';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import type { ProjectStageResponse } from '@/entities/types';
 import type { UsersMap } from '../model/types';
-import { effectiveStatus, formatDate, formatDateTime, stageWorkdays, actualEnd, parseDate, countWorkdays } from '../lib/helpers';
-import { SectionCard } from './SectionCard';
+import { effectiveStatus, formatDate, stageWorkdays } from '../lib/helpers';
+
 import { AssigneesModal } from './AssigneesModal';
 import { StatusBadge } from './StatusBadge';
-import { Avatar } from './Avatar';
+
 import { StageRecords } from './StageRecords';
 
-type Action = 'start'|'pause'|'resume'|'complete'|'skip';
+type Action = 'plan'|'start'|'pause'|'resume'|'complete'|'skip';
 type Props = {
   readOnly:boolean;
   stage:ProjectStageResponse; stages:ProjectStageResponse[]; users:UsersMap; currentUserId?:string;
@@ -25,25 +26,6 @@ type Props = {
   onDelete:()=>void; onAction:(action:Action)=>Promise<void>; onSetAssignees:(ids:string[])=>Promise<void>;
 };
 
-function StageSchedule({stage}:{stage:ProjectStageResponse}) {
-  const planned = stageWorkdays(stage);
-  const started = parseDate(stage.started_at);
-  const end = actualEnd(stage);
-  const actual = started && end ? countWorkdays(started,end) : null;
-  return <SectionCard title="Сроки" icon={CalendarDays}>
-    <div className="st-body st-schedule">
-      <dl>
-        <dt>Плановое начало</dt><dd>{formatDate(stage.planned_start)}</dd>
-        <dt>Плановое окончание</dt><dd>{formatDate(stage.planned_end)}</dd>
-        {started && <><dt>Начало работ</dt><dd>{formatDate(stage.started_at)}</dd></>}
-        {stage.completed_at && <><dt>Завершение</dt><dd>{formatDate(stage.completed_at)}</dd></>}
-      </dl>
-      {planned != null && <div>План · {planned} раб. дн. / {planned*8} ч</div>}
-      {actual != null && <div>Факт · {actual} раб. дн.</div>}
-    </div>
-  </SectionCard>;
-}
-
 export function StageDetail({readOnly, stage, stages, users, currentUserId, busy, projectId, onOpen,
   onAssign, onEdit, onDelete, onAction, onSetAssignees}:Props) {
   const [open,setOpen] = useState(false);
@@ -51,34 +33,25 @@ export function StageDetail({readOnly, stage, stages, users, currentUserId, busy
   const [pending,setPending] = useState<Action|null>(null);
   const index = stages.findIndex(s => s.id === stage.id);
   const ids = stage.assignee_ids ?? [];
-  const active = stage.status === 'active';
-  const actions:Action[] = active ? ['complete','pause'] : stage.status === 'planned' ? ['start','skip'] :
-    stage.status === 'on_hold' ? ['resume','skip'] : [];
+  const targets = {planned:'plan',active:stage.status==='on_hold'?'resume':'start',on_hold:'pause',completed:'complete',skipped:'skip'} as const;
+  const actions = (Object.keys(targets) as (keyof typeof targets)[]).filter(k=>k!==stage.status);
   const variants = {
-    start:['Начать этап',PlayCircle], complete:['Завершить этап',CheckCircle2],
+    plan:['Вернуть в план',CalendarDays], start:['В работу',PlayCircle], complete:['Завершить этап',CheckCircle2],
     pause:['Приостановить',PauseCircle], resume:['Возобновить',PlayCircle], skip:['Пропустить',SkipForward],
   } as const;
 
   async function run(action:Action) {
     if (busy) return;
-    if ((action === 'skip' || action === 'complete') && pending !== action) {
+    if ((action === 'plan' || action === 'skip' || action === 'complete') && pending !== action) {
       setPending(action);
       return;
     }
     try { await onAction(action); setPending(null); } catch { /* The model displays the API error. */ }
   }
 
-  function person(id:string) {
-    const user = users[id];
-    return <div key={id} className="st-person">
-      <Avatar name={user?.full_name} src={user?.avatar_url} size="sm"/>
-      <div><strong>{user?.full_name || 'Сотрудник недоступен'}</strong>
-        {user?.email && user.email !== user.full_name && <small><CopyField value={user.email}/></small>}</div>
-    </div>;
-  }
-
-  return <div className="st-layout stage-detail">
-    <div className="st-stack">
+  const days=stageWorkdays(stage);
+  const hasScope=stage.description || stage.completion_criteria?.length;
+  return <div className="sd-workspace">
       <header className="stage-banner" data-status={effectiveStatus(stage)}>
         <div className="st-between">
           <div className="stage-stepper">
@@ -100,57 +73,56 @@ export function StageDetail({readOnly, stage, stages, users, currentUserId, busy
             <button className="st-secondary st-danger" title="Удалить этап" aria-label="Удалить этап" disabled={busy} onClick={onDelete}><Trash2 size={17}/></button>
           </div>}
         </div>
-        <div className="stage-heading"><h1>{stage.name}</h1>
+        <div className="sd-heading"><div className="stage-heading"><h1>{stage.name}</h1>
         <div className="st-badges">
           <StatusBadge status={stage.status}/>
           {effectiveStatus(stage)==='overdue' && <StatusBadge status="overdue"/>}
         </div></div>
       {!readOnly && !!actions.length && <div className="st-controls" data-confirm={!!pending}>
         {pending ? <>
-          <strong role="alert">{pending === 'skip' ? 'Пропустить этап?' : 'Все критерии выполнены? Завершить этап?'}</strong>
+          <strong role="alert">{pending === 'plan' ? 'Вернуть в план и очистить фактические даты этапа?' : pending === 'skip' ? 'Пропустить этап?' : 'Все критерии выполнены? Завершить этап?'}</strong>
           <button className="st-secondary" disabled={busy} onClick={() => setPending(null)}>Отмена</button>
           <ActionButton variant="save" disabled={busy} onClick={() => run(pending)}>{busy ? 'Сохранение…' : 'Подтвердить'}</ActionButton>
-        </> : actions.map((key,i) => {
-          const [label,Icon] = variants[key];
-          return i === 0 ? <ActionButton key={key} variant="save" disabled={busy} onClick={() => run(key)}><Icon size={17}/>{label}</ActionButton> :
-            <button key={key} className="st-secondary" disabled={busy} onClick={() => run(key)}><Icon size={17}/>{label}</button>;
-        })}
+        </> : <Menu.Root>
+          <Menu.Trigger className="st-secondary" disabled={busy}>Изменить статус <ChevronDown size={16}/></Menu.Trigger>
+          <Menu.Portal><Menu.Content className="st-view-menu" sideOffset={6}>
+            {actions.map(status=>{
+              const key=targets[status];
+              const Icon=variants[key][1];
+              return <Menu.Item key={key} onSelect={()=>void run(key)}><Icon size={16}/>{STATUS[status].label}</Menu.Item>;
+            })}
+          </Menu.Content></Menu.Portal>
+        </Menu.Root>}
       </div>}
-      <button className="stage-team-link st-secondary" onClick={()=>document.getElementById("stage-team")?.scrollIntoView({block:"start"})}>{readOnly ? 'Сроки ↓' : 'Команда и сроки ↓'}</button>
+        </div>
       </header>
-      <SectionCard title="Ожидаемый результат" icon={FileText}>
-        <div className="st-body">
-          {stage.description ? <p className="whitespace-pre-wrap">{stage.description}</p> :
-            readOnly ? <small>Описание пока не добавлено.</small> : <button className="st-reset" onClick={onEdit} disabled={busy}>Добавить описание</button>}
-          {stage.completion_criteria?.length ? <div className="st-acceptance">
-            <h3><ListChecks size={17}/>Критерии приёмки · {stage.completion_criteria.length}</h3>
-            <ol className="st-criteria">{stage.completion_criteria.map((criterion,i) =>
-              <li key={i}><span className="st-index">{i+1}</span>{criterion}</li>)}</ol>
-          </div> : !readOnly && <button className="st-reset st-add-criteria" onClick={onEdit} disabled={busy}>
-            <ListChecks size={16}/>Добавить критерии приёмки</button>}
+      <section className="sd-summary" aria-label="План и команда этапа">
+        <div><small>Плановые сроки</small>
+          <strong>{stage.planned_start && stage.planned_end ? dateText(stage.planned_start)+' – '+dateText(stage.planned_end) : stage.planned_start?'С '+dateText(stage.planned_start):stage.planned_end?'До '+dateText(stage.planned_end):'Не заданы'}</strong>
+          {days!=null && <span>{days} раб. дн. · {days*8} ч</span>}
         </div>
-      </SectionCard>
-      <StageRecords key={stage.id} projectId={projectId} stageId={stage.id}/>
-    </div>
-    <aside id="stage-team" className="st-stack">
-
-      {!readOnly && <SectionCard title="Команда" icon={Users} action={
-        <button className="st-secondary" onClick={() => setOpen(true)} title="Управление исполнителями" aria-label="Управление исполнителями"><UserPlus size={17}/>Состав</button>}>
-        <div className="st-body st-team">
-          <small>Ответственный</small>
-          <ResponsibleField key={stage.responsible_id ?? 'none'} users={users} value={stage.responsible_id ?? ''}
-            busy={busy} onSave={onAssign}/>
-          <small>Исполнители · {ids.length}</small>
-          {ids.length ? ids.map(person) : <button className="st-reset" onClick={() => setOpen(true)}>Добавить исполнителей</button>}
+        <div><small>Фактические сроки</small>
+          <strong>{stage.started_at?formatDate(stage.started_at):'Нет даты начала'}{stage.completed_at?' — '+formatDate(stage.completed_at):''}</strong>
+          {stage.started_at&&!stage.completed_at&&<span>{stage.status==='skipped'?'Этап пропущен':'Ещё не завершён'}</span>}
         </div>
-      </SectionCard>}
-      <StageSchedule stage={stage}/>
-      <SectionCard title="Сведения" icon={Milestone}>
-        <div className="st-body"><small className="block">Обновлён {formatDateTime(stage.updated_at)}</small><small>Создан {formatDateTime(stage.created_at)}</small>
-          <details className="mt-2 text-sm"><summary className="cursor-pointer">Идентификатор этапа</summary>{stage.id}</details>
-        </div>
-      </SectionCard>
-    </aside>
+        {!readOnly && <>
+          <div><small>Ответственный</small>
+            <ResponsibleField key={stage.id+(stage.responsible_id??'')} users={users} value={stage.responsible_id??''} busy={busy} onSave={onAssign}/>
+          </div>
+          <div><small>Исполнители · {ids.length}</small>
+            <button type="button" className="st-secondary" onClick={()=>setOpen(true)} disabled={busy}><UserPlus size={16}/>{ids.length?'Изменить состав':'Добавить'}</button>
+            {!!ids.length&&<details><summary>Посмотреть всех</summary>
+              {ids.map(id=><p key={id}>{users[id]?.full_name||'Сотрудник недоступен'}</p>)}
+            </details>}
+          </div>
+        </>}
+      </section>
+      {hasScope ? <details className="sd-criteria" key={stage.id}>
+        <summary>Описание и критерии приёмки{stage.completion_criteria?.length?' · '+stage.completion_criteria.length:''}</summary>
+        {stage.description&&<p className="whitespace-pre-wrap">{stage.description}</p>}
+        {!!stage.completion_criteria?.length&&<ol>{stage.completion_criteria.map((c,i)=><li key={i}>{c}</li>)}</ol>}
+      </details> : !readOnly && <button className="sd-add" onClick={onEdit} disabled={busy}><ListChecks size={17}/>Добавить описание и критерии приёмки</button>}
+      <StageRecords stages={[stage]} users={users} key={stage.id} projectId={projectId} stageId={stage.id}/>
     <AssigneesModal open={open} users={users} selectedIds={ids} currentUserId={currentUserId} saving={saving}
       onClose={() => setOpen(false)} onSave={async next => {
         setSaving(true);
