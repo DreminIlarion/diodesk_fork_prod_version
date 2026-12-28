@@ -43,7 +43,7 @@ export function StatusConfirmation({model, target, onClose}: Props) {
               <span>{STATUS_LABELS[ticket.status]}</span><ArrowRight size={18} aria-label="на"/>
               <strong>{STATUS_LABELS[target]}</strong>
             </div>
-            {cancel && <p>Вернуть заявку в работу после отмены нельзя.</p>}
+            {cancel && <p>Если отменили по ошибке, переоткройте заявку в разделе «Управление».</p>}
           </div>
         </Dialog.Description>
         {pause && <label className="block my-3 text-sm">Причина паузы

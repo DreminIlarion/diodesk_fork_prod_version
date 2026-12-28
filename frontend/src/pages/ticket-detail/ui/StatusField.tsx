@@ -43,7 +43,7 @@ export function StatusField({model, compact = false}: {model:TicketModel; compac
       </Select.Portal>
     </Select.Root>
     {changed && <div className="ts-save">
-      <span role="status">{value === 'canceled' ? 'После отмены вернуть заявку в работу нельзя.' :
+      <span role="status">{value === 'canceled' ? 'Поддержка сможет переоткрыть заявку в разделе «Управление».' :
         'Сейчас «' + STATUS_LABELS[current] + '». После сохранения — «' + STATUS_LABELS[value] + '».'}</span>
       <ActionButton variant="save" disabled={disabled} onClick={() => value==='paused' ? setConfirm(true) : handleStatusChange(value)}>
         {updatingStatus ? <Loader2 className="animate-spin" size={16}/> : <Check size={16}/>}

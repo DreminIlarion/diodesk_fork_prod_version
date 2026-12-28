@@ -37,8 +37,9 @@ def ticket_query_service():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("role", [UserRole.CUSTOMER, UserRole.CUSTOMER_ADMIN])
 async def test_customer_scope_is_combined_with_requested_filter(
-    ticket_query_service,
+    ticket_query_service, role,
 ) -> None:
     service, repository = ticket_query_service
     counterparty_id = uuid4()
@@ -46,7 +47,7 @@ async def test_customer_scope_is_combined_with_requested_filter(
     subject = Subject(
         id=uuid4(),
         type=SubjectType.USER,
-        roles=[UserRole.CUSTOMER],
+        roles=[role],
         counterparty_id=counterparty_id,
     )
 
@@ -56,22 +57,24 @@ async def test_customer_scope_is_combined_with_requested_filter(
         current_subject=subject,
     )
 
-    assert isinstance(repository.query, Group)
-    assert repository.query.filters == (
-        requested_filter,
-        Condition(field="counterpartyId", op="$eq", value=counterparty_id),
-    )
+    scope = Condition(field="counterpartyId", op="$eq", value=counterparty_id)
+    if role == UserRole.CUSTOMER:
+        scope = Group(op="$and", filters=(
+            scope, Condition(field="reporterId", op="$eq", value=subject.id),
+        ))
+    assert repository.query == Group(op="$and", filters=(requested_filter, scope))
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("role", [UserRole.CUSTOMER, UserRole.CUSTOMER_ADMIN])
 async def test_customer_without_counterparty_cannot_search_tickets(
-    ticket_query_service,
+    ticket_query_service, role,
 ) -> None:
     service, _ = ticket_query_service
     subject = Subject(
         id=uuid4(),
         type=SubjectType.USER,
-        roles=[UserRole.CUSTOMER],
+        roles=[role],
     )
 
     with pytest.raises(PermissionDeniedError, match="associated with a counterparty"):

@@ -3,6 +3,10 @@ import api from './transport';
 
 //API Product
 export const productsApi = {
+  getOwners: async (id:string,page:number,size:number,signal:AbortSignal) =>
+    (await api.get<{items:{id:string;counterparty_id:string;name:string;serial_number:string|null}[];total_pages:number}>(
+      '/api/v1/products/'+id+'/counterparties',{params:{page,size},signal})).data,
+
   getProducts: async (params: {
     page?: number;
     size?: number;

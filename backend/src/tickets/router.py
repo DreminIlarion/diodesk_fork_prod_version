@@ -351,7 +351,7 @@ async def edit_comment(
     service: CommentServiceDep,
 ) -> CommentResponse:
     return await service.edit_comment(
-        ticket_id=ticket_id, comment_id=comment_id, data=data, edited_by=current_user.user_id
+        ticket_id=ticket_id, comment_id=comment_id, data=data, current_subject=current_user
     )
 
 
@@ -369,8 +369,7 @@ async def delete_comment(
     return await service.delete_comment(
         ticket_id=ticket_id,
         comment_id=comment_id,
-        deleted_by=current_user.user_id,
-        deleted_by_role=current_user.role,
+        current_subject=current_user,
     )
 
 

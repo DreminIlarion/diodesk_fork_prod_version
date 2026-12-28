@@ -31,10 +31,31 @@ class ProjectMemberService:
         self.authz_service = ProjectAuthZService(member_repo)
         self.event_publisher = event_publisher
     
-    async def get_members(self, project_id: UUID) -> list[ProjectMemberResponse]:
+    async def get_members(self, project_id: UUID, subject: Subject) -> list[ProjectMemberResponse]:
         """Получить всех участников проекта."""
         members = await self.member_repo.list_by_project(project_id)
-        return [map_member_to_response(m) for m in members]
+        project = await get_or_raise_404(self.project_repo.read, project_id, Project)
+        if not subject.is_user or not (
+            subject.has_any_role(["admin", "support_manager", "support_agent"])
+            or subject.id == project.owner_id
+            or any(m.user_id == subject.id for m in members)
+            or (subject.counterparty_id is not None
+                and subject.counterparty_id == project.counterparty_id
+                and subject.has_any_role(["customer", "customer_admin"]))
+        ):
+            raise PermissionDeniedError("Нет доступа к участникам проекта")
+        users = await self.user_repo.get_by_ids([m.user_id for m in members])
+        profiles = {u.id: u for u in users}
+        result = []
+        for member in members:
+            response = map_member_to_response(member)
+            profile = profiles.get(member.user_id)
+            if profile:
+                name = profile.full_name or profile.username
+                response.display_name = name.value if name else None
+                response.avatar_url = profile.avatar_url
+            result.append(response)
+        return result
 
     async def add_member(
             self, project_id: UUID, data: ProjectMemberCreate, current_subject: Subject

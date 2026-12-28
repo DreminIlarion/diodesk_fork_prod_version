@@ -115,3 +115,23 @@
   .hd .hd-focus a {width:100%;justify-content:center}
   .hd .hd-event {padding:12px 8px}
 }
+
+.hd[data-staff=true] .hd-grid { grid-template-columns:minmax(0,1.35fr) minmax(350px,1fr); }
+.hd .hd-changes header {margin-bottom:4px}
+.hd .hd-changes p[role=status] {margin-top:16px;padding-top:16px;border-top:var(--hd-border);font-size:15px}
+.hd .hd-deadlines .hd-days button {display:flex;flex-direction:column;align-items:flex-start;gap:4px;line-height:1.25;padding:10px}
+.hd .hd-deadlines .hd-days b {font-size:20px;font-variant-numeric:tabular-nums}
+.hd .hd-days button:first-child b {color:var(--warning)}
+.hd .hd-deadlines .hd-mini small {margin-top:4px}
+.hd .hd-deadlines .hd-more {margin-top:8px;width:100%;text-align:center}
+.hd[data-staff=true] .hd-shortcuts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.hd[data-staff=true] .hd-shortcuts header {grid-column:1/-1;margin-bottom:6px}
+@container(max-width:930px) {
+  .hd[data-staff=true] .hd-grid {grid-template-columns:1fr}
+  .hd[data-staff=true] .hd-column {display:contents}
+  .hd[data-staff=true] .hd-shortcuts {order:1}
+}
+@container(max-width:500px) {
+  .hd[data-staff=true] .hd-shortcuts {grid-template-columns:1fr}
+  .hd .hd-deadlines .hd-days button {padding:8px 5px}
+}

@@ -1,0 +1,25 @@
+[data-category=ERP] {--pi:#c47b30}
+[data-category=WEB] {--pi:#3987bb}
+[data-category=MOBILE] {--pi:#259573}
+[data-category=API] {--pi:#8272bb}
+[data-category=DESKTOP] {--pi:#24899b}
+[data-category=HARDWARE] {--pi:#c46b50}
+:is(.pc-record,.cp-license) {
+  --ink:color-mix(in srgb,var(--pi,#829198) 74%,var(--text-primary));
+  --wash:color-mix(in srgb,var(--pi,#829198) 13%,var(--bg-card));
+  color:var(--text-primary);min-width:0;overflow-wrap:anywhere;
+  border-radius:19px;border:1px solid var(--border-color);background:var(--bg-card);
+  box-shadow:0 3px 12px #00000005;transition:border-color .18s,box-shadow .18s;
+}
+:is(.pc-record,.cp-license):is(:hover,:focus-within) {border-color:color-mix(in srgb,var(--pi,#829198) 48%,var(--border-color));box-shadow:0 7px 20px #0000000c}
+.pi-kind,.pi-meta,.pi-state {display:flex;align-items:center;font-size:14px;gap:9px;min-width:0}
+.pi-kind {grid-area:kind;font-weight:600;color:var(--ink)}
+.pi-kind i {display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:12px;background:var(--wash);color:var(--ink)}
+.pi-state {grid-area:status;justify-self:end;font-size:13px;font-weight:550;gap:7px;white-space:nowrap}
+.pi-state:before {content:"";width:7px;height:7px;background:var(--text-secondary);border-radius:50%}
+.pi-state[data-status=active]:before {background:#29ac84;box-shadow:0 0 0 4px #29ac8419}
+.pi-state[data-status=beta]:before {background:#559bde;box-shadow:0 0 0 4px #559bde19}
+.pi-state[data-status=deprecated]:before {background:#de9246}
+.pi-title {grid-area:title;display:block;font-size:21px;line-height:1.28;letter-spacing:-.025em;font-weight:650;text-wrap:pretty;min-width:0}
+.pi-meta {grid-area:meta;flex-wrap:wrap;color:var(--text-secondary);font-size:14px;gap:6px 12px}
+.pi-meta span+span {padding-left:12px;border-left:1px solid var(--border-color)}

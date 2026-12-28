@@ -51,26 +51,40 @@
 
 .product-detail header>div{min-width:0}
 .product-detail header h2{max-height:30dvh;overflow:auto;overflow-wrap:anywhere}
-.product-row{display:flex;align-items:center;gap:14px;padding:0 18px;border:1px solid var(--border-color);border-radius:14px;background:var(--bg-card);transition:border-color .16s,box-shadow .16s;min-width:0}
-.product-row:hover{border-color:var(--border-hover);box-shadow:0 4px 14px #0001}
-.product-row .catalog-status{font-size:13px;flex:none}
-.product-read{min-width:0;text-align:left;overflow-wrap:anywhere;padding:17px 0;flex:1;cursor:pointer}
-.product-read strong{font-size:17px;line-height:1.45;font-weight:650;color:var(--text-primary)}
-.product-read:hover strong{text-decoration:underline;text-underline-offset:4px}
-.product-caption{display:flex;flex-wrap:wrap;gap:5px 16px;margin-top:8px;color:var(--text-secondary);font-size:14px}
-.product-caption b{font-weight:550}
-.product-change{width:38px;height:38px;flex:none;border:1px solid var(--border-color);border-radius:10px;display:grid;place-items:center;cursor:pointer;color:var(--text-secondary)}
-.product-change:hover{background:var(--hover-2);color:var(--text-primary)}
-@container(max-width:680px){
-  .product-row{display:grid;grid-template-columns:1fr auto;gap:9px;padding:14px}
-  .product-read{grid-column:1/-1;padding:0}
-  .product-row .catalog-status{grid-area:auto;justify-self:start}
-}
-
 @media(max-width:600px){
   .product-detail header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;padding:16px}
   .product-detail header>div{display:contents}
   .product-detail header h2{grid-column:1/-1;grid-row:2;margin:0}
   .product-detail header>button{grid-column:3;grid-row:1}
 }
-.product-caption>span+span{border-left:1px solid var(--border-color);padding-left:12px}
+
+.product-overview {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:-10px}
+.product-overview h3 {margin:0}
+.product-body {grid-template-columns:minmax(0,1fr)}
+.product-owners h3 span,.product-owners p,.product-owner small {color:var(--text-secondary)}
+.product-owners input {width:100%;margin-bottom:10px}
+.product-owner {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;gap:14px;padding:12px 16px;border:1px solid var(--border-color);border-radius:14px;margin-bottom:8px}
+.product-owner a {display:flex;align-items:center;gap:9px;font-weight:600;line-height:1.35}
+.product-owner a:hover {text-decoration:underline;text-underline-offset:4px}
+.product-owner a svg {flex:none;color:var(--text-secondary)}
+.product-owner small {display:block;margin-bottom:4px;font-size:13px}
+.product-owner > div {font-variant-numeric:tabular-nums}
+.product-owner:focus-within,.product-owner:hover {background:var(--hover-1)}
+@media(max-width:580px){.product-owner {grid-template-columns:minmax(0,1fr);gap:10px}}
+
+.owner-heading,.owner-actions,.owner-actions button,.owner-options button {display:flex;align-items:center;gap:8px}
+.owner-heading,.owner-actions {flex-wrap:wrap;gap:12px}
+.owner-heading {justify-content:space-between;margin-bottom:12px}
+.owner-heading h3 {margin:0}
+.owner-serial {display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+.owner-serial + .owner-serial {border-top:1px solid var(--border-color);margin-top:8px;padding-top:8px}
+.owner-actions button:not(.btn-action) {color:var(--text-secondary);font-size:14px;padding-block:6px;cursor:pointer}
+.owner-actions button:not(.btn-action):hover {color:var(--text-primary);text-decoration:underline}
+.owner-editor {grid-column:1/-1;background:var(--bg-secondary);padding:16px;border:1px solid var(--border-color);border-radius:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:12px}
+.owner-editor input {display:block;border:1px solid var(--border-color);border-radius:10px;padding:10px 12px;background:var(--bg-card);margin:6px 0 0}
+.owner-editor input:focus {outline:2px solid var(--accent)}
+.owner-options {max-height:180px;overflow:auto}
+.owner-options button {padding:10px;width:100%;text-align:left;border-radius:10px;cursor:pointer}
+.owner-options button:hover {background:var(--hover-2)}
+.owner-editor [role=alert] {color:var(--accent-light)}
+.product-owners > [role=status] {margin-bottom:10px}

@@ -43,18 +43,18 @@ def counterparty_id():
 @pytest.fixture
 def current_support_user(counterparty_id):
     return CurrentUser(
-        user_id=uuid4(),
+        id=uuid4(),
         email="support@example.com",
-        role=UserRole.SUPPORT_AGENT,
+        roles=[UserRole.SUPPORT_AGENT],
     )
 
 
 @pytest.fixture
 def current_customer_user(counterparty_id, customer_id):
     return CurrentUser(
-        user_id=customer_id,
+        id=customer_id,
         email="customer@example.com",
-        role=UserRole.CUSTOMER,
+        roles=[UserRole.CUSTOMER],
         counterparty_id=counterparty_id,
     )
 
@@ -79,7 +79,6 @@ async def created_comment(created_ticket, fake_comment_repo, customer_id):
     comment = Comment.create(
         ticket_id=created_ticket.id,
         author_id=customer_id,
-        author_role=UserRole.CUSTOMER,
         text="Комментарий клиента"
     )
     await fake_comment_repo.create(comment)
@@ -130,9 +129,9 @@ class TestAddComment:
 
         data = CommentCreate(text="Тестовый комментарий", type=CommentType.PUBLIC)
         current_user = CurrentUser(
-            user_id=uuid4(),
+            id=uuid4(),
             email="customer@example.com",
-            role=UserRole.CUSTOMER,
+            roles=[UserRole.CUSTOMER],
             counterparty_id=uuid4(),
         )
 
@@ -208,7 +207,8 @@ class TestReplyToComment:
         # Добавление левого тикета
         ticket = Ticket.create(
             number=TicketNumber("TEST1-26-00000002"),
-            reporter_id=uuid4(),
+            reporter_id=current_customer_user.id,
+            counterparty_id=current_customer_user.counterparty_id,
             created_by=uuid4(),
             created_by_role=UserRole.SUPPORT_AGENT,
             title="Какой-то левый тикет",
@@ -250,8 +250,7 @@ class TestDeleteComment:
         await comment_service.delete_comment(
             ticket_id=created_comment.ticket_id,
             comment_id=created_comment.id,
-            deleted_by=current_customer_user.user_id,
-            deleted_by_role=current_customer_user.role,
+            current_subject=current_customer_user,
         )
 
         mock_session.commit.assert_awaited_once()
@@ -284,8 +283,7 @@ class TestDeleteComment:
         await comment_service.delete_comment(
             ticket_id=created_ticket.id,
             comment_id=response.id,
-            deleted_by=current_support_user.user_id,
-            deleted_by_role=current_support_user.role,
+            current_subject=current_support_user,
         )
 
         existing = await fake_comment_repo.read(response.id)
@@ -310,7 +308,8 @@ class TestDeleteComment:
         # Добавление левого тикета
         ticket = Ticket.create(
             number=TicketNumber("TEST1-26-00000002"),
-            reporter_id=uuid4(),
+            reporter_id=current_customer_user.id,
+            counterparty_id=current_customer_user.counterparty_id,
             created_by=uuid4(),
             created_by_role=UserRole.SUPPORT_AGENT,
             title="Какой-то левый тикет",
@@ -322,8 +321,7 @@ class TestDeleteComment:
             await comment_service.delete_comment(
                 ticket_id=ticket.id,
                 comment_id=created_comment.id,
-                deleted_by=current_customer_user.user_id,
-                deleted_by_role=current_customer_user.role,
+                current_subject=current_customer_user,
             )
 
     @pytest.mark.asyncio
@@ -353,16 +351,14 @@ class TestDeleteComment:
         await comment_service.delete_comment(
             ticket_id=created_ticket.id,
             comment_id=created_comment.id,
-            deleted_by=current_customer_user.user_id,
-            deleted_by_role=current_customer_user.role,
+            current_subject=current_customer_user,
         )
 
         # 3. Удаление ответа
         await comment_service.delete_comment(
             ticket_id=created_ticket.id,
             comment_id=response.id,
-            deleted_by=current_support_user.user_id,
-            deleted_by_role=current_support_user.role,
+            current_subject=current_support_user,
         )
 
         parent_comment = await fake_comment_repo.read(created_comment.id)
@@ -389,32 +385,27 @@ class TestGetComments:
         first_comment = Comment.create(
             ticket_id=created_ticket.id,
             author_id=uuid4(),
-            author_role=UserRole.SUPPORT_AGENT,
             text="Первый комментарий"
         )
         comments = [
             first_comment,
             first_comment.create_reply(
                 author_id=uuid4(),
-                author_role=UserRole.CUSTOMER,
                 text="Ответ на первый комментарий"
             ),
             Comment.create(
                 ticket_id=created_ticket.id,
                 author_id=uuid4(),
-                author_role=UserRole.SUPPORT_MANAGER,
                 text="Второй комментарий",
             ),
             Comment.create(
                 ticket_id=created_ticket.id,
                 author_id=uuid4(),
-                author_role=UserRole.CUSTOMER_ADMIN,
                 text="Третий комментарий"
             ),
             Comment.create(
                 ticket_id=created_ticket.id,
                 author_id=uuid4(),
-                author_role=UserRole.SUPPORT_MANAGER,
                 text="Внутренний комментарий",
                 comment_type=CommentType.INTERNAL,
             )
@@ -424,8 +415,7 @@ class TestGetComments:
 
         reaction = Reaction.create(
             comment_id=first_comment.id,
-            author_id=current_support_user.user_id,
-            author_role=current_support_user.role,
+            author_id=current_support_user.id,
             reaction_type=ReactionType.LIKE,
         )
         await fake_reaction_repo.create(reaction)

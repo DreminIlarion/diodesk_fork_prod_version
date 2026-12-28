@@ -149,8 +149,14 @@ class TestCreate:
                     created_by_role=UserRole.SUPPORT_MANAGER,
                 )
 
-    @pytest.mark.parametrize("registration_number", [None, "", "   "])
-    def test_registration_number_is_required(self, registration_number):
+    def test_registration_number_can_be_omitted_or_null(self):
+        data = dict(name="1C ERP", vendor="1C", category=ProductCategory.ERP,
+                    status=ProductStatus.ACTIVE, attributes={"license_type": "cloud"})
+        assert ProductCreate(**data).registration_number is None
+        assert ProductCreate(**data, registration_number=None).registration_number is None
+
+    @pytest.mark.parametrize("registration_number", ["", "   "])
+    def test_registration_number_cannot_be_blank(self, registration_number):
         payload = {
             "name": "1C ERP",
             "vendor": "1C",

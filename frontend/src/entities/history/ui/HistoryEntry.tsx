@@ -1,3 +1,4 @@
+import { ProfilePhoto } from '@/shared/ui/ProfilePhoto';
 // HistoryEntry.tsx
 import type { ReactNode } from 'react';
 import {
@@ -18,6 +19,7 @@ interface HistoryEntryProps {
     event_id?: string;
   };
   formatDate: (date: string) => string;
+  avatarUrl?: string | null;
   actorNames: Map<string, string>;
 }
 
@@ -246,7 +248,7 @@ const DEFAULT_ACTION_CONFIG = {
 };
 
 // ─── Компонент ────
-export const HistoryEntry = ({ entry, formatDate, actorNames }: HistoryEntryProps) => {
+export const HistoryEntry = ({ entry, formatDate, actorNames, avatarUrl }: HistoryEntryProps) => {
   const mappedAction = ACTION_MAP[entry.action] || entry.action;
   const isDescEdit = mappedAction === 'description_edited';
   
@@ -279,6 +281,7 @@ export const HistoryEntry = ({ entry, formatDate, actorNames }: HistoryEntryProp
 
       <div className="flex-1 min-w-0">
         <p className="text-[var(--text-primary)] text-base font-medium">
+          {avatarUrl && <span className="inline-flex size-6 align-middle rounded-full mr-2"><ProfilePhoto src={avatarUrl}>{actorName.slice(0,1)}</ProfilePhoto></span>}
           {actorName}{' '}
           <span className="text-[var(--text-secondary)] font-normal">• {actionLabel}</span>
         </p>

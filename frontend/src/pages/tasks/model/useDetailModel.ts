@@ -5,7 +5,7 @@ import { tasksApi, projectsApi } from '@/entities/api/client';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { useToast } from '@/shared/ui/use-toast';
 import type { TaskStatus, SimpleUser, CounterpartyCustomer } from '@/entities/types';
-import { type TaskViewItem, type AttachmentPreviewItem, type DDOpt } from './types';
+import { type TaskViewItem, type DDOpt } from './types';
 import { CM, ASSIGN_OK, EDIT_OK, TRANSITIONS, ST_LABEL } from './config';
 import { getTaskTags, apiErr } from '../lib/taskUtils';
 import { statusErr } from '../lib/helpers';
@@ -51,8 +51,7 @@ export function useDetailModel({
   const [busy, setBusy] = useState('');
   const [aId, setAId] = useState(t.assignee_id ?? '');
   const [rvId, setRvId] = useState('');
-  const [previewItem, setPreviewItem] =
-    useState<AttachmentPreviewItem | null>(null);
+
 
   const assignee = t.assignee_id
     ? umap.get(t.assignee_id)
@@ -229,10 +228,10 @@ export function useDetailModel({
 
   return {
     t, cm, ticketPath, ticketNo, canEdit, onEdit,
-    attachments, setPreviewItem, tags, onNeedCreateSubtask, stageName, projectName,
+    attachments, tags, onNeedCreateSubtask, stageName, projectName,
     assignee, umap, allowed, setShowSt, busy, showSt, chSt, canAssign, assignSectionRef,
     showAssign, setShowAssign, setShowRR, revealExpandedSection, aId, setAId, uOpts,
     act, canRR, users, reviewSectionRef, showRR, rvId, setRvId, rvOpts, canReview,
-    onNeedComplete, setShowArchive, showArchive, previewItem,
+    onNeedComplete, setShowArchive, showArchive,
   };
 }

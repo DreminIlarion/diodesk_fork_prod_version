@@ -59,6 +59,8 @@ class ProjectMemberResponse(BaseModel):
     """
 
     project_id: UUID = Field(..., description="ID проекта в котором состоит участник")
+    display_name: str | None = None
+    avatar_url: str | None = None
     project_roles: set[MemberRole] = Field(..., description="Роли в проекте")
     user_id: UUID = Field(..., description="ID пользователя в системе")
     created_by: UUID = Field(..., description="ID пользователя, который добавил участника")

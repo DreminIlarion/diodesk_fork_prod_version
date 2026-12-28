@@ -11,7 +11,7 @@ from src.shared.schemas import Page, Pagination
 
 from ..domain.dtos import CommentVisibilityPolicy, ReactionStats
 from ..domain.entities import Comment, Reaction
-from ..domain.vo import AggregateReference, CommentVisibility
+from ..domain.vo import AggregateReference, AggregateType, CommentVisibility
 from .models import CommentOrm, ReactionOrm
 
 
@@ -23,7 +23,10 @@ class CommentMapper(ModelMapper[Comment, CommentOrm]):
             created_at=model.created_at,
             updated_at=model.updated_at,
             deleted_at=model.deleted_at,
-            aggregate=AggregateReference(id=model.aggregate_id, type=model.aggregate_type),
+            aggregate=AggregateReference(
+                id=model.ticket_id or model.aggregate_id,
+                type=AggregateType.TICKET if model.ticket_id else model.aggregate_type,
+            ),
             author_id=model.author_id,
             text=model.text,
             visibility=model.visibility,
@@ -95,7 +98,7 @@ class SqlCommentRepository(SqlAlchemyRepository[Comment, CommentOrm]):
                     (self.model.visibility == CommentVisibility.NOTE) &
                     (self.model.author_id == policy.viewer_id),
                 )
-            if CommentVisibility.INTERNAL:
+            if CommentVisibility.INTERNAL in policy.visible:
                 conditions.append(self.model.visibility == CommentVisibility.INTERNAL)
 
         return stmt.where(or_(*conditions))

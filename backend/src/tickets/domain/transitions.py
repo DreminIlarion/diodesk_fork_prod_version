@@ -99,6 +99,7 @@ def on_ticket_approve(ticket: Ticket, approved_by: UUID) -> None:
 @transition(
     TicketStatus.RESOLVED,
     TicketStatus.CLOSED,
+    TicketStatus.CANCELED,
     action=TicketAction.REOPEN,
     to=TicketStatus.REOPENED,
 )

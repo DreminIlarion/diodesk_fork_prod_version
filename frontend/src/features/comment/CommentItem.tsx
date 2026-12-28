@@ -1,6 +1,6 @@
+import { AttachmentGallery } from '@/entities/attachment/AttachmentGallery';
 import { displayText } from '@/shared/lib/displayText';
 import { ProfilePhoto } from '@/shared/ui/ProfilePhoto';
-import { ChatAttachment, type ChatFile } from './ChatAttachment';
 import { sendOnEnter } from './chatInput';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import { collectPages } from '@/shared/lib/pagination';
@@ -533,10 +533,7 @@ export const CommentItem = React.memo(({
 
             {/* Реакции и действия */}
             {!!comment.attachments?.length && (
-              <div className="tc-files">
-                {comment.attachments.map((file: ChatFile) =>
-                  <ChatAttachment key={file.id} file={file} download={handleDownload} />)}
-              </div>
+              <AttachmentGallery files={comment.attachments} download={handleDownload}/>
             )}
 
             <div className="tc-actions flex items-center gap-1.5 mt-2 flex-wrap">

@@ -1,3 +1,4 @@
+from ..access import CommentAccess, require_visibility
 from uuid import UUID
 
 from src.iam.domain.authz import Subject
@@ -19,11 +20,13 @@ from ..schemas import CommentCreate, CommentResponse, CommentWithReactionsRespon
 class CommentService:
     def __init__(
             self,
+            access: CommentAccess,
             uow: UnitOfWork,
             comment_repo: CommentRepository,
             reaction_repo: ReactionRepository,
             event_publisher: EventPublisher,
     ) -> None:
+        self.access = access
         self.uow = uow
         self.comment_repo = comment_repo
         self.reaction_repo = reaction_repo
@@ -32,10 +35,12 @@ class CommentService:
     async def create_comment(
             self, aggregate_ref: AggregateReference, data: CommentCreate, current_subject: Subject,
     ) -> CommentResponse:
+        require_visibility(current_subject, data.visibility, current_subject.id)
         permission = can_create_comment(current_subject, data.visibility)
         if not permission.allowed:
             raise PermissionDeniedError(permission.reason)
 
+        await self.access.aggregate(current_subject, aggregate_ref)
         comment = Comment.create(
             aggregate_type=aggregate_ref.type,
             aggregate_id=aggregate_ref.id,
@@ -54,11 +59,13 @@ class CommentService:
             data: CommentCreate,
             current_subject: Subject,
     ) -> CommentResponse:
+        require_visibility(current_subject, data.visibility, current_subject.id)
         permission = can_create_comment(current_subject, data.visibility)
         if not permission.allowed:
             raise PermissionDeniedError(permission.reason)
 
         comment = await get_or_raise_404(self.comment_repo.read, comment_id, Comment)
+        await self.access.comment(current_subject, comment)
 
         reply = comment.create_reply(
             author_id=current_subject.id,
@@ -76,6 +83,7 @@ class CommentService:
         """Отредактировать комментарий."""
 
         comment = await get_or_raise_404(self.comment_repo.read, comment_id, Comment)
+        await self.access.comment(current_subject, comment)
 
         permission = can_edit_or_remove_comment(current_subject, comment)
         if not permission.allowed:
@@ -90,6 +98,7 @@ class CommentService:
     async def delete_comment(self, comment_id: UUID, current_subject: Subject) -> None:
 
         comment = await get_or_raise_404(self.comment_repo.read, comment_id, Comment)
+        await self.access.comment(current_subject, comment)
 
         permission = can_edit_or_remove_comment(current_subject, comment)
         if not permission.allowed:
@@ -116,7 +125,10 @@ class CommentService:
     ) -> Page[CommentWithReactionsResponse]:
         """Получить список родителей комментариев."""
 
-        policy = CommentVisibilityPolicy(viewer_id=current_subject.id, visible=visible)
+        await self.access.aggregate(current_subject, aggregate_ref)
+        for visibility in visible or ():
+            require_visibility(current_subject, visibility, current_subject.id)
+        policy = CommentVisibilityPolicy(viewer_id=current_subject.id, visible=visible or set())
         page = await self.comment_repo.paginate(
             pagination, aggregate_ref=aggregate_ref, policy=policy,
         )
@@ -143,8 +155,11 @@ class CommentService:
         """Получить дерево ответов комментария."""
 
         parent = await get_or_raise_404(self.comment_repo.read, comment_id, Comment)
+        await self.access.comment(current_subject, parent)
 
-        policy = CommentVisibilityPolicy(viewer_id=current_subject.id, visible=visible)
+        for visibility in visible or ():
+            require_visibility(current_subject, visibility, current_subject.id)
+        policy = CommentVisibilityPolicy(viewer_id=current_subject.id, visible=visible or set())
         page = await self.comment_repo.get_replies(
             comment_id=parent.id, pagination=pagination, policy=policy,
         )

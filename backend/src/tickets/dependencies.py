@@ -144,12 +144,14 @@ def get_comment_service(
 
 
 def get_reaction_service(
+    ticket_repo: TicketRepoDep,
     session: SessionDep,
     comment_repo: CommentRepoDep,
     reaction_repo: ReactionRepoDep,
     event_publisher: EventPublisherDep,
 ) -> ReactionService:
     return ReactionService(
+        ticket_repo=ticket_repo,
         session=session,
         comment_repo=comment_repo,
         reaction_repo=reaction_repo,

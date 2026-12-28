@@ -1,9 +1,10 @@
+import { AttachmentGallery } from '@/entities/attachment/AttachmentGallery';
 import './nextStep.css';
 import { TicketProcess } from './TicketProcess';
 import { TicketFeedback } from './TicketFeedback';
 import { StatusConfirmation } from './StatusConfirmation';
 import { useState, Fragment, type CSSProperties } from "react";
-import { FileText, History, Loader2, Download, ChevronDown, ChevronUp, Tag,
+import { FileText, History, ChevronDown, ChevronUp, Tag,
   Paperclip as PaperclipIcon, MessageCircle } from 'lucide-react';
 import { TicketChat } from './TicketChat';
 import { HistoryEntry } from '@/entities/history/ui/HistoryEntry';
@@ -14,7 +15,7 @@ import { TicketManagement } from './TicketManagement';
 export function TicketTabs({ model }: { model: ReturnType<typeof useTicketDetailModel> & { ticket: NonNullable<ReturnType<typeof useTicketDetailModel>['ticket']> } }) {
   const {
     tabs, setActiveTab, activeTab, ticket, handleDownload,
-    openPreview, imagePreviews, getFileIcon, formatFileSize, sortedHistory,
+    sortedHistory,
     expandedHistory, actorNames, setExpandedHistory, canShowManage,
   } = model;
 
@@ -99,60 +100,7 @@ export function TicketTabs({ model }: { model: ReturnType<typeof useTicketDetail
                 {ticket.attachments?.length || 0})
               </h3>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {ticket.attachments.map((file) => {
-                    const isImage = file.mime_type.startsWith('image/');
-                    return (
-                      <div
-                        key={file.id}
-                        onClick={() => { if (!isImage || imagePreviews[file.id]) openPreview(file); }}
-                        className="bg-[var(--hover-1)] border border-[var(--border-color)] rounded-2xl overflow-hidden group hover:border-[var(--border-color)] transition-all cursor-pointer"
-                      >
-                        <div className="h-52 bg-zinc-950 flex items-center justify-center relative overflow-hidden">
-                          {isImage && imagePreviews[file.id] ? (
-                            <img
-                              src={imagePreviews[file.id]}
-                              alt={file.original_filename}
-                              className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                            />
-                          ) : model.previewErrors[file.id] ? (
-                            <span role="status" className="px-4 pb-8 text-center text-sm text-zinc-200">
-                              {model.previewErrors[file.id]}
-                            </span>
-                          ) : isImage ? (
-                            <Loader2 className="w-8 h-8 text-[var(--text-primary)]/40 animate-spin" />
-                          ) : (
-                            <div className="text-6xl text-[var(--text-primary)]/40">
-                              {getFileIcon(file.mime_type)}
-                            </div>
-                          )}
-
-                          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4">
-                            <p className="text-white text-base line-clamp-2 font-medium">
-                              {file.original_filename}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="p-3 flex justify-between items-center">
-                          <span className="text-base text-[var(--text-primary)]/40">
-                            {formatFileSize(file.size_bytes)}
-                          </span>
-
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDownload(file.id);
-                            }}
-                            className="p-2 text-[var(--text-primary)]/60 hover:text-[var(--text-primary)] hover:bg-[var(--hover-1)] rounded-xl"
-                          >
-                            <Download className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+              <AttachmentGallery files={ticket.attachments} download={handleDownload}/>
             </div>}
             <TicketProcess actorNames={actorNames} ticket={ticket} history={sortedHistory} onHistory={()=>setActiveTab('history')}/>
             <button className="td-discuss" onClick={() => setActiveTab('chat')}>
@@ -174,6 +122,7 @@ export function TicketTabs({ model }: { model: ReturnType<typeof useTicketDetail
                   <HistoryEntry
                     entry={entry}
                     formatDate={date => new Date(date).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'})}
+                    avatarUrl={model.getAvatar(entry.actor_id)}
                     actorNames={actorNames}
                   />
                   </Fragment>
@@ -210,7 +159,7 @@ export function TicketTabs({ model }: { model: ReturnType<typeof useTicketDetail
         )}
 
         {activeTab === 'manage' && canShowManage && (
-          <TicketManagement key={ticket.status} model={model}/>
+          <TicketManagement model={model}/>
         )}
       </div>
     </div>

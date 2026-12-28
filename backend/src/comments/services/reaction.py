@@ -1,3 +1,4 @@
+from ..access import CommentAccess
 from uuid import UUID
 
 from src.iam.domain.authz import Subject
@@ -12,11 +13,13 @@ from ..schemas import ReactionResponse
 class ReactionService:
     def __init__(
             self,
+            access: CommentAccess,
             uow: UnitOfWork,
             comment_repo: CommentRepository,
             reaction_repo: ReactionRepository,
             event_publisher: EventPublisher,
     ) -> None:
+        self.access = access
         self.uow = uow
         self.comment_repo = comment_repo
         self.reaction_repo = reaction_repo
@@ -30,7 +33,8 @@ class ReactionService:
     ) -> None:
         """Поставить или снять реакцию текущего пользователя."""
 
-        await get_or_raise_404(self.comment_repo.read, comment_id, Comment)
+        comment = await get_or_raise_404(self.comment_repo.read, comment_id, Comment)
+        await self.access.comment(current_subject, comment)
 
         existing = await self.reaction_repo.find(
             comment_id=comment_id, author_id=current_subject.id, emoji=emoji,
@@ -62,7 +66,8 @@ class ReactionService:
             self, comment_id: UUID, current_subject: Subject,
     ) -> ReactionResponse:
 
-        await get_or_raise_404(self.comment_repo.read, comment_id, Comment)
+        comment = await get_or_raise_404(self.comment_repo.read, comment_id, Comment)
+        await self.access.comment(current_subject, comment)
 
         stats = await self.reaction_repo.get_reaction_stats([comment_id], current_subject.id)
 
