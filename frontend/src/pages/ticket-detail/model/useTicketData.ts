@@ -21,9 +21,6 @@ function personName(person?: {full_name?: string | null; username?: string | nul
 
 export function useTicketData() {
 
-  const [imagePreviews, setImagePreviews] = useState<Record<string, string>>({});
-  const [previewErrors, setPreviewErrors] = useState<Record<string, string>>({});
-  const [previewFile, setPreviewFile] = useState<any>(null);
 
   const [normalizedComments, setNormalizedComments] = useState<NormalizedComments>({
     byId: new Map(), byParent: new Map(), rootIds: [],
@@ -484,6 +481,7 @@ export function useTicketData() {
   const [actorPhotos, setActorPhotos] = useState<Record<string, string>>({});
   const photoIds = [...new Set([
     ticket?.reporter_id, ticket?.created_by, ticket?.assignee_id,
+    ...sortedHistory.map(entry => entry.actor_id),
     ...Array.from(normalizedComments.byId.values(), comment => comment.author_id),
   ].filter((id): id is string => !!id && id !== user?.id))].sort().join(',');
 
@@ -512,17 +510,17 @@ export function useTicketData() {
     setShowAssigneeModal, setSearchUser, setArchiving, setShowArchiveConfirm,
     setEditTitle, setEditDescBlocks, setEditPriority, setEditTags, setShowEditModal,
     setSavingEdit, editDescBlocks, editTitle, editPriority, editTags,
-    activeTab, previewErrors, setImagePreviews, setPreviewErrors,
-    ticketNumber, setPreviewFile, project, loading, navigate, user,
+    activeTab,
+    ticketNumber, project, loading, navigate, user,
     isStaff, tabs, setActiveTab, commentsTotalItems, setCommentSortOrder,
     commentSortOrder, canWriteInternal, message, setMessage, handleSendMessage, sending,
     messageType, setMessageType, loadComments, chatContainerRef, loadMoreComments, commentsFailed,
     loadingComments, sortedRootComments, loadingMoreComments, replyingTo,
     handleSendReply, handleEditComment, setCommentToDelete, setShowDeleteConfirm,
     replyText, deletedReply, getAuthorName, formatRelativeTime, hasMoreComments,
-    imagePreviews, sortedHistory, expandedHistory, actorNames, setExpandedHistory,
+    sortedHistory, expandedHistory, actorNames, setExpandedHistory,
     canShowManage, availableStatuses, updatingStatus: updatingStatus || !!pending, canAssign, loadSupportUsers,
-    getAssigneeName, canArchive, archiving, loadingProject, counterparty, previewFile,
+    getAssigneeName, canArchive, archiving, loadingProject, counterparty,
     showAssigneeModal, updatingAssignee, searchUser,
     loadingSupports, filteredUsers, showEditModal, savingEdit, editNewTag,
     setEditNewTag, showDeleteConfirm, commentToDelete, handleDeleteComment,

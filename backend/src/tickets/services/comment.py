@@ -1,3 +1,4 @@
+from src.comments.access import require_ticket, require_visibility, is_customer
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -83,6 +84,8 @@ class CommentService:
         ticket = await self.ticket_repo.read(ticket_id)
         if ticket is None:
             raise NotFoundError(f"Ticket with ID {ticket_id} not found")
+        require_ticket(current_subject, ticket)
+        require_visibility(current_subject, data.type, current_subject.id)
 
         # 2. Создание и сохранение комментария
         comment, _ = self._prepare_comment(
@@ -109,6 +112,8 @@ class CommentService:
         ticket = await self.ticket_repo.read(ticket_id)
         if ticket is None:
             raise NotFoundError(f"Ticket with ID {ticket_id} not found")
+        require_ticket(current_subject, ticket)
+        require_visibility(current_subject, data.type, current_subject.id)
 
         # 2. Получение родительского комментария
         parent_comment = await self.comment_repo.read(parent_comment_id)
@@ -120,6 +125,7 @@ class CommentService:
             raise NotFoundError("Comment does not belong to this ticket")
 
         # 4. Создание и сохранение ответа
+        require_visibility(current_subject, parent_comment.type, parent_comment.author_id)
         reply, parent_comment = self._prepare_comment(
             ticket=ticket,
             current_subject=current_subject,
@@ -134,7 +140,7 @@ class CommentService:
         return map_comment_to_response(reply)
 
     async def edit_comment(
-            self, ticket_id: UUID, comment_id: UUID, data: CommentEdit, edited_by: UUID
+            self, ticket_id: UUID, comment_id: UUID, data: CommentEdit, current_subject: CurrentUser
     ) -> CommentResponse:
         """Редактирование комментария"""
 
@@ -142,6 +148,7 @@ class CommentService:
         ticket = await self.ticket_repo.read(ticket_id)
         if ticket is None:
             raise NotFoundError(f"Ticket with ID {ticket_id} not found")
+        require_ticket(current_subject, ticket)
 
         comment = await self.comment_repo.read(comment_id)
         if comment is None:
@@ -151,7 +158,8 @@ class CommentService:
         if comment.ticket_id != ticket_id:
             raise NotFoundError("Comment does not belong to this ticket")
 
-        comment.edit(new_text=data.text, edited_by=edited_by)
+        require_visibility(current_subject, comment.type, comment.author_id)
+        comment.edit(new_text=data.text, edited_by=current_subject.id)
         await self.comment_repo.update(comment)
         await self.session.commit()
 
@@ -162,7 +170,7 @@ class CommentService:
         return map_comment_to_response(comment)
 
     async def delete_comment(
-            self, ticket_id: UUID, comment_id: UUID, deleted_by: UUID,
+            self, ticket_id: UUID, comment_id: UUID, current_subject: CurrentUser,
     ) -> None:
         """Удаление комментария"""
 
@@ -170,6 +178,7 @@ class CommentService:
         ticket = await self.ticket_repo.read(ticket_id)
         if ticket is None:
             raise NotFoundError(f"Ticket with ID {ticket_id} not found")
+        require_ticket(current_subject, ticket)
 
         comment = await self.comment_repo.read(comment_id)
         if comment is None:
@@ -179,6 +188,7 @@ class CommentService:
         if comment.ticket_id != ticket_id:
             raise NotFoundError("Comment does not belong to this ticket")
 
+        require_visibility(current_subject, comment.type, comment.author_id)
         # 3. Если выбранный комментарий - ответ, то уменьшение счётчика ответов у родителя
         parent_comment = None
         if comment.is_reply:
@@ -187,7 +197,7 @@ class CommentService:
                 parent_comment.decrement_reply_count()
 
         # 3. Удаление и запись в историю
-        comment.delete(deleted_by=deleted_by)
+        comment.delete(deleted_by=current_subject.id)
         await self.comment_repo.update(comment)
 
         if parent_comment is not None:
@@ -209,13 +219,14 @@ class CommentService:
         ticket = await self.ticket_repo.read(ticket_id)
         if ticket is None:
             raise NotFoundError(f"Ticket with ID {ticket_id} not found")
+        require_ticket(current_subject, ticket, include_internal)
 
         # 4. Получение комментариев + загрузка реакций
         page = await self.comment_repo.get_by_ticket(
             ticket_id=ticket_id,
             pagination=pagination,
             user_id=current_subject.id,
-            include_notes=True,
+            include_notes=not is_customer(current_subject),
             include_internal=include_internal,
         )
 
@@ -249,10 +260,13 @@ class CommentService:
         ticket = await self.ticket_repo.read(parent_comment.ticket_id)
         if ticket is None:
             raise NotFoundError(f"Ticket with ID {comment_id} not found")
+        require_ticket(current_subject, ticket, include_internal)
+        require_visibility(current_subject, parent_comment.type, parent_comment.author_id)
 
         page = await self.comment_repo.get_replies(
             parent_comment_id=parent_comment.id,
             pagination=pagination,
+            include_notes=not is_customer(current_subject),
             user_id=current_subject.id,
             include_internal=include_internal,
         )

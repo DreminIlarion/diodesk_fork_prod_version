@@ -34,6 +34,7 @@ api.interceptors.response.use(response => {
       predicate: q => q.queryKey[3] === 'contracts' });
   }
   if (resource === 'counterparties') {
+    if (!action || action === 'products') void queryClient.invalidateQueries({queryKey:['products','owners']});
     if (action === 'products' || action === 'contact-persons') {
       void queryClient.invalidateQueries(action === 'products'
         ? { queryKey: ['counterparties', 'detail', id, 'products'] }

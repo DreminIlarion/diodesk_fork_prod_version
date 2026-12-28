@@ -32,6 +32,12 @@ export function ProjectOverview({
   const tickets = [...projectTickets].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 3);
   return (
     <div className="pd-stack">
+      {project.description?.trim() && (
+        <section className="pd-panel">
+          <h2><FileText size={20}/>Описание проекта</h2>
+          <div className="mt-3 whitespace-pre-wrap text-base leading-7 [overflow-wrap:anywhere]">{project.description}</div>
+        </section>
+      )}
       <nav className="ph-summary" aria-label="Связи проекта">
         <Link state={{fromProject:true}} to={base}><Milestone size={18}/>Этапы
           <strong>{done} из {ordered.length}</strong><small>Завершено</small></Link>
@@ -116,9 +122,6 @@ export function ProjectOverview({
           ))}
         </details>
       )}
-      {project.description && <section className="pd-panel">
-        <h2><FileText size={20}/>Описание проекта</h2><p className="whitespace-pre-wrap">{project.description}</p>
-      </section>}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import {createElement} from 'react';
+import {createElement, useEffect} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
 import {useToast} from '@/shared/ui/use-toast';
 import { ticketsApi } from '@/entities/api/client';
@@ -7,7 +7,6 @@ import { serializeBlocks, type DescriptionBlock } from '@/features/ticket-editor
 import type { useTicketForm } from './useTicketForm';
 import type { useTicketDraft } from './useTicketDraft';
 import { useState } from 'react';
-import { DIO_COMPANY_ID } from './config';
 
 export function useTicketSubmission({
   discardDraft,
@@ -36,6 +35,16 @@ export function useTicketSubmission({
   const client=useQueryClient();
   const {toast}=useToast();
   const [submitError, setSubmitError] = useState('');
+  useEffect(() => {
+    if (!submitting) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [submitting]);
+
   const handleSubmit = async () => {
     if (submitting) return;
 
@@ -82,11 +91,7 @@ export function useTicketSubmission({
         }
       } else if (isCustomer) {
         data.counterparty_id=user?.counterparty_id;
-      } else if (ticketViewType === 'company') {
-        // Компания без проекта → просто counterparty
-        data.counterparty_id = DIO_COMPANY_ID;
-
-      } else if (selectedCounterparty) {
+      } else if (ticketViewType === 'counterparty' && selectedCounterparty) {
         data.counterparty_id = selectedCounterparty.id;
       }
 
@@ -102,6 +107,7 @@ export function useTicketSubmission({
           block.type === 'image' && Boolean(block.localFile),
       );
 
+      const failedFiles: string[] = [];
       const uploadMap: Record<string, string> = {};
 
       for (const block of imageBlocks) {
@@ -110,6 +116,7 @@ export function useTicketSubmission({
 
           uploadMap[block.id] = attachment.id;
         } catch (error) {
+          failedFiles.push(block.localFile!.name);
           console.error('Image upload failed:', block.id, error);
         }
       }
@@ -123,21 +130,33 @@ export function useTicketSubmission({
 
         finalDescription = finalDescription.replace(/!\[image\]\(local:[a-f0-9-]+\)\n*/gi, '');
 
-        await ticketsApi.update(ticket.id, {
-          description: finalDescription,
-        });
+        try {
+          await ticketsApi.update(ticket.id, { description: finalDescription });
+        } catch {
+          failedFiles.push('изображения в описании');
+        }
       }
 
       for (const file of generalFiles.filter((item) => item.status === 'pending')) {
         try {
           await attachmentsApi.uploadAttachment(file.file, 'ticket', ticket.id);
         } catch (error) {
+          failedFiles.push(file.file.name);
           console.error('File upload failed:', file.file.name, error);
         }
       }
 
       discardDraft();
       await client.invalidateQueries({queryKey:['tickets']});
+      if (failedFiles.length) {
+        navigate('/tickets/'+encodeURIComponent(ticket.number));
+        toast({
+          variant: 'destructive',
+          title: 'Заявка '+ticket.number+' создана, но не все вложения сохранены',
+          description: 'Проверьте файлы и отправьте недостающие в чат заявки. Не удалось сохранить: '+failedFiles.join(', '),
+        });
+        return;
+      }
       returnToOrigin();
       toast({variant:'success',title:'Заявка '+ticket.number+' создана',
         description:createElement('button',{type:'button',className:'underline',

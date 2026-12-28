@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import HTTPException, Request
 
 from src.comments.infra.models import CommentOrm
+from src.comments.domain.vo import AggregateType, CommentVisibility
 from src.iam.dependencies import CurrentSubjectDep
 from src.iam.domain.vo import UserRole
 from src.media.infra.models import AttachmentOrm
@@ -18,11 +19,13 @@ async def check_owner(subject, session, owner_type: str, owner_id: UUID) -> None
         return
     if owner_type == "comment":
         comment = await session.get(CommentOrm, owner_id)
-        if not comment:
+        if not comment or comment.deleted_at or comment.visibility != CommentVisibility.PUBLIC:
             raise HTTPException(404, "Comment not found")
-        if not comment.ticket_id:
-            return
-        owner_id = comment.ticket_id
+        owner_id = comment.ticket_id or (
+            comment.aggregate_id if comment.aggregate_type == AggregateType.TICKET else None
+        )
+        if owner_id is None:
+            raise HTTPException(404, "Comment not found")
     elif owner_type != "ticket":
         return
     ticket = await session.get(TicketOrm, owner_id)

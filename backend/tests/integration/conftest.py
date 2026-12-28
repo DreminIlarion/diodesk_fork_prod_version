@@ -1,3 +1,5 @@
+import os
+
 import pytest
 from ddf.infra.database.sqlalchemy import Base
 from sqlalchemy import text
@@ -11,6 +13,9 @@ from src.media.infra.repo import SqlAttachmentRepository
 from src.media.infra.s3 import S3Storage
 
 
+ISOLATED = os.getenv("DIO_ISOLATED_CHECKS") == "1"
+
+
 @pytest.fixture(scope="session")
 def minio_secret_key():
     return "minioadmin123"
@@ -18,6 +23,14 @@ def minio_secret_key():
 
 @pytest.fixture(scope="session")
 def minio_container(minio_secret_key):
+    if ISOLATED:
+        from minio import Minio
+        client = Minio("checks-s3:5000", access_key="minioadmin", secret_key=minio_secret_key,
+                       secure=False, region="us-east-1")
+        if not client.bucket_exists("test-bucket"):
+            client.make_bucket("test-bucket")
+        yield "http://checks-s3:5000"
+        return
     minio_container = (
         MinioContainer(
             image="quay.io/minio/minio",
@@ -27,7 +40,6 @@ def minio_container(minio_secret_key):
         .waiting_for(PortWaitStrategy(port=9000))
         .with_env("MINIO_ROOT_USER", "minioadmin")
         .with_env("MINIO_ROOT_PASSWORD", minio_secret_key)
-        .with_bind_ports(9000, 9000)
     )
     with minio_container as minio:
         client = minio.get_client()
@@ -38,18 +50,26 @@ def minio_container(minio_secret_key):
 
 @pytest.fixture(scope="session")
 def postgres_container():
+    if ISOLATED:
+        yield "postgresql+asyncpg://postgres:local_checks_only@checks-db/postgres"
+        return
     with PostgresContainer(image="postgres:18.6", driver="asyncpg") as postgres:
         yield postgres
 
 
 @pytest.fixture(scope="session")
 def redis_container():
+    if ISOLATED:
+        yield "redis://checks-cache:6379/0"
+        return
     with RedisContainer("redis:7-alpine") as container:
         yield container
 
 
 @pytest.fixture
 def redis_url(redis_container):
+    if ISOLATED:
+        return redis_container
     host = redis_container.get_container_host_ip()
     port = redis_container.get_exposed_port(6379)
 
@@ -59,7 +79,7 @@ def redis_url(redis_container):
 @pytest.fixture
 async def engine(postgres_container):
     engine = create_async_engine(
-        url=postgres_container.get_connection_url(), echo=True, pool_pre_ping=True
+        url=postgres_container if ISOLATED else postgres_container.get_connection_url(), echo=False, pool_pre_ping=True
     )
     async with engine.begin() as conn:
         await conn.execute(
@@ -88,7 +108,7 @@ async def session(engine):
 @pytest.fixture(scope="session")
 def s3_storage(minio_container, minio_secret_key):
     return S3Storage(
-        endpoint_url=f"http://{minio_container.get_container_host_ip()}:{minio_container.get_exposed_port(9000)}",
+        endpoint_url=minio_container if ISOLATED else f"http://{minio_container.get_container_host_ip()}:{minio_container.get_exposed_port(9000)}",
         access_key="minioadmin",
         secret_key=minio_secret_key,
         bucket_name="test-bucket",

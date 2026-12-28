@@ -15,6 +15,7 @@ from src.activity_logs.infra.models import ActivityLogOrm
 from src.comments.domain.vo import AggregateType, CommentVisibility
 from src.feedbacks.infra.models import FeedbackOrm
 from src.media.infra.models import AttachmentOrm
+from src.media.infra.repo import AttachmentMapper
 from src.shared.domain.exceptions import InvalidStateError, NotFoundError
 from src.tasks.infra.models import TaskOrm, TaskSequence
 from src.comments.infra.models import CommentOrm, ReactionOrm
@@ -72,7 +73,14 @@ class SqlTicketRepository(DdfSqlAlchemyRepository[Ticket, TicketOrm]):
         result = await self._session.execute(stmt)
         model = result.scalar_one_or_none()
 
-        return None if model is None else self.data_mapper.from_model(model)
+        if model is None:
+            return None
+        ticket = self.data_mapper.from_model(model)
+        ticket.attachments = [
+            AttachmentMapper.to_entity(item) for item in model.attachments
+            if item.deleted_at is None
+        ]
+        return ticket
 
     @override
     async def paginate(
@@ -200,7 +208,7 @@ class SqlCommentRepository(LocalSqlAlchemyRepository[Comment, CommentOrm]):
 
         if include_notes:
             type_conditions.append(
-                (self.model.visibility == CommentVisibility.INTERNAL)
+                (self.model.visibility == CommentVisibility.NOTE)
                 & (self.model.author_id == user_id)
             )
         if include_internal:
@@ -224,7 +232,7 @@ class SqlCommentRepository(LocalSqlAlchemyRepository[Comment, CommentOrm]):
             type_conditions.append(self.model.visibility == CommentVisibility.INTERNAL)
         if include_notes:
             type_conditions.append(
-                (self.model.visibility == CommentVisibility.INTERNAL)
+                (self.model.visibility == CommentVisibility.NOTE)
                 & (self.model.author_id == user_id)
             )
 

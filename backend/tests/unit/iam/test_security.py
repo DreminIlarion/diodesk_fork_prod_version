@@ -9,6 +9,8 @@ from src.core.settings import settings
 from src.iam.domain.exceptions import UnauthorizedError
 from src.iam.domain.vo import UserRole
 from src.iam.security import (
+    check_token_version,
+    subject_from_claims,
     create_access_token,
     create_refresh_token,
     hash_password,
@@ -46,13 +48,13 @@ class TestValidateToken:
         user_role = UserRole.SUPPORT_AGENT
 
         with freeze_time("2026-03-26 10:00:00"):
-            access_token = create_access_token(user_id=user_id, email=email, user_role=user_role)
+            access_token = create_access_token(user_id=user_id, email=email, user_roles={user_role})
 
             payload = validate_token(access_token)
 
             assert payload["sub"] == str(user_id)
             assert payload["email"] == email
-            assert payload["role"] == user_role.value
+            assert payload["roles"] == [user_role.value]
             assert payload["type"] == "access"
             assert "counterparty_id" not in payload
 
@@ -68,14 +70,14 @@ class TestValidateToken:
 
         with freeze_time("2026-03-26 10:00:00"):
             access_token = create_access_token(
-                user_id=user_id, email=email, user_role=user_role, counterparty_id=counterparty_id
+                user_id=user_id, email=email, user_roles={user_role}, counterparty_id=counterparty_id
             )
 
             payload = validate_token(access_token)
 
             assert payload["sub"] == str(user_id)
             assert payload["email"] == email
-            assert payload["role"] == user_role.value
+            assert payload["roles"] == [user_role.value]
             assert payload["type"] == "access"
             assert payload["counterparty_id"] == str(counterparty_id)
 
@@ -90,7 +92,7 @@ class TestValidateToken:
             assert payload["sub"] == str(user_id)
             assert payload["type"] == "refresh"
             assert "email" not in payload
-            assert "role" not in payload
+            assert "roles" not in payload
             assert "counterparty_id" not in payload
 
             assert isinstance(payload["iat"], (int, float))
@@ -103,7 +105,7 @@ class TestValidateToken:
 
         # Создания токена в прошлом времени (чтобы он сразу был просрочен)
         with freeze_time("2026-03-26 10:00:00"):
-            access_token = create_access_token(user_id=user_id, email=email, user_role=user_role)
+            access_token = create_access_token(user_id=user_id, email=email, user_roles={user_role})
 
         # перемотка времени на час (токен уже истёк)
         with freeze_time("2026-03-26 11:00:00"):  # +1 час
@@ -149,12 +151,12 @@ class TestCreateAccessToken:
                 expires_in=timedelta(minutes=settings.jwt.access_token_expires_in_minutes)
             )
 
-            access_token = create_access_token(user_id=user_id, email=email, user_role=user_role)
+            access_token = create_access_token(user_id=user_id, email=email, user_roles={user_role})
             payload = validate_token(access_token)
 
             assert payload["sub"] == f"{user_id}"
             assert payload["email"] == email
-            assert payload["role"] == user_role.value
+            assert payload["roles"] == [user_role.value]
             assert payload["type"] == "access"
 
             assert payload["iat"] == expected_iat
@@ -174,13 +176,13 @@ class TestCreateAccessToken:
             )
 
             access_token = create_access_token(
-                user_id=user_id, email=email, user_role=user_role, counterparty_id=counterparty_id
+                user_id=user_id, email=email, user_roles={user_role}, counterparty_id=counterparty_id
             )
             payload = validate_token(access_token)
 
             assert payload["sub"] == f"{user_id}"
             assert payload["email"] == email
-            assert payload["role"] == user_role.value
+            assert payload["roles"] == [user_role.value]
             assert payload["type"] == "access"
 
             assert payload["iat"] == expected_iat
@@ -205,8 +207,22 @@ class TestCreateRefreshToken:
             assert payload["sub"] == f"{user_id}"
             assert payload["type"] == "refresh"
             assert "email" not in payload
-            assert "role" not in payload
+            assert "roles" not in payload
 
             assert payload["iat"] == expected_iat
             assert payload["exp"] == expected_exp
             assert "counterparty_id" not in payload
+
+
+@pytest.mark.parametrize("role", [UserRole.CUSTOMER, UserRole.CUSTOMER_ADMIN])
+def test_customer_session_preserves_company_and_role(role):
+    user, company = uuid4(), uuid4()
+    token = create_access_token(user, "viewer@example.com", {role}, company, token_version=3)
+    claims = validate_token(token)
+    check_token_version(claims, 3)
+    subject = subject_from_claims(claims)
+    assert subject.id == user
+    assert subject.counterparty_id == company
+    assert subject.roles == [role]
+    with pytest.raises(UnauthorizedError):
+        check_token_version(claims, 4)

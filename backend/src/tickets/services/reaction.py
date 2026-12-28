@@ -2,12 +2,13 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.comments.access import require_ticket, require_visibility
 from src.iam.domain.authz import Subject
 from src.shared.domain.events import EventPublisher
 from src.shared.domain.exceptions import NotFoundError
 
 from ..domain.entities import Reaction
-from ..domain.repos import CommentRepository, ReactionRepository
+from ..domain.repos import CommentRepository, ReactionRepository, TicketRepository
 from ..domain.vo import ReactionType
 from ..schemas import ReactionResponse
 
@@ -16,14 +17,23 @@ class ReactionService:
     def __init__(
             self,
             session: AsyncSession,
+            ticket_repo: TicketRepository,
             comment_repo: CommentRepository,
             reaction_repo: ReactionRepository,
             event_publisher: EventPublisher,
     ) -> None:
         self.session = session
+        self.ticket_repo = ticket_repo
         self.comment_repo = comment_repo
         self.reaction_repo = reaction_repo
         self.event_publisher = event_publisher
+
+    async def _authorize(self, subject, comment):
+        ticket = await self.ticket_repo.read(comment.ticket_id)
+        if ticket is None:
+            raise NotFoundError("Ticket not found")
+        require_ticket(subject, ticket)
+        require_visibility(subject, comment.type, comment.author_id)
 
     async def toggle(
             self,
@@ -37,6 +47,7 @@ class ReactionService:
         if comment is None or comment.is_deleted:
             raise NotFoundError(f"Comment with ID {comment_id} not found")
 
+        await self._authorize(current_subject, comment)
         existing = await self.reaction_repo.find(
             comment_id=comment_id, author_id=current_subject.id, reaction_type=reaction_type
         )
@@ -77,6 +88,7 @@ class ReactionService:
         if comment is None or comment.is_deleted:
             raise NotFoundError(f"Comment with ID {comment_id} not found")
 
+        await self._authorize(current_subject, comment)
         stats = await self.reaction_repo.get_reaction_stats([comment_id], current_subject.id)
 
         return ReactionResponse(

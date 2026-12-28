@@ -1,3 +1,4 @@
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
@@ -16,7 +17,10 @@ def reaction_service(
         fake_reaction_repo,
         event_publisher,
 ):
+    tickets = AsyncMock()
+    tickets.read.return_value.deleted_at = None
     return ReactionService(
+        ticket_repo=tickets,
         session=mock_session,
         comment_repo=fake_comment_repo,
         reaction_repo=fake_reaction_repo,
@@ -27,8 +31,8 @@ def reaction_service(
 @pytest.fixture
 def current_user():
     return CurrentUser(
-        user_id=uuid4(),
-        role=UserRole.SUPPORT_AGENT,
+        id=uuid4(),
+        roles=[UserRole.SUPPORT_AGENT],
         email="support.agent@example.com",
     )
 
@@ -37,8 +41,7 @@ def current_user():
 async def sample_comment(current_user, fake_comment_repo):
     comment = Comment.create(
         ticket_id=uuid4(),
-        author_id=current_user.user_id,
-        author_role=current_user.role,
+        author_id=current_user.id,
         text="Тестовый комментарий"
     )
     await fake_comment_repo.create(comment)
@@ -54,8 +57,7 @@ class TestToggle:
     async def sample_reaction(self, sample_comment, current_user, fake_reaction_repo):
         reaction = Reaction.create(
             comment_id=sample_comment.id,
-            author_id=current_user.user_id,
-            author_role=current_user.role,
+            author_id=current_user.id,
             reaction_type=ReactionType.IMPORTANT,
         )
         await fake_reaction_repo.create(reaction)
@@ -71,7 +73,7 @@ class TestToggle:
 
         await reaction_service.toggle(
             comment_id=sample_comment.id,
-            current_user=current_user,
+            current_subject=current_user,
             reaction_type=ReactionType.LIKE,
         )
 
@@ -79,7 +81,7 @@ class TestToggle:
 
         existing = await fake_reaction_repo.find(
             comment_id=sample_comment.id,
-            author_id=current_user.user_id,
+            author_id=current_user.id,
             reaction_type=ReactionType.LIKE,
         )
 
@@ -101,7 +103,7 @@ class TestToggle:
 
         await reaction_service.toggle(
             comment_id=sample_comment.id,
-            current_user=current_user,
+            current_subject=current_user,
             reaction_type=ReactionType.IMPORTANT,
         )
 
@@ -127,7 +129,7 @@ class TestToggle:
 
         await reaction_service.toggle(
             comment_id=sample_comment.id,
-            current_user=current_user,
+            current_subject=current_user,
             reaction_type=ReactionType.LIKE,
         )
 

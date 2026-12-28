@@ -1,8 +1,9 @@
+import { ProfilePhoto } from '@/shared/ui/ProfilePhoto';
 import { TicketBadge } from '@/entities/ticket/ui/TicketBadge';
 import { Archive, ChevronDown, UserRound } from 'lucide-react';
 import { StatusGuide } from './StatusGuide';
 import type { TicketModel } from './StatusField';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StatusConfirmation, actions } from './StatusConfirmation';
 import { STATUS_LABELS, STATUS_DESCRIPTIONS } from '../model/config';
 
@@ -11,9 +12,10 @@ export function TicketManagement({model}: {model: TicketModel}) {
     loadSupportUsers, canArchive, setShowArchiveConfirm, archiving, updatingStatus} = model;
   const current: string = ticket.status;
   const [picked, setPicked] = useState('');
+  useEffect(() => setPicked(''), [current]);
   const disabled = updatingStatus || archiving;
   const lockedReason = ticket.is_archived ? 'Заявка в архиве' :
-    current === 'canceled' ? 'Для отменённой заявки исполнитель не нужен' :
+    current === 'canceled' ? 'Для продолжения переоткройте заявку' :
     current === 'closed' ? 'Сначала переоткройте заявку' :
     current === 'paused' ? 'Сначала возобновите работу' :
     current === 'rejected' ? 'Нужно повторное согласование' :
@@ -36,7 +38,7 @@ export function TicketManagement({model}: {model: TicketModel}) {
       <h3>Исполнитель</h3>
       {canAssign ? <button className="ts-trigger" disabled={updatingStatus || archiving}
         onClick={() => {void loadSupportUsers(); setShowAssigneeModal(true);}}>
-        <UserRound size={17}/><span>{ticket.assignee_id ? getAssigneeName() : 'Выберите сотрудника'}</span>
+        <span className="grid size-7 shrink-0 place-items-center rounded-full"><ProfilePhoto src={model.getAvatar(ticket.assignee_id)}><UserRound size={17}/></ProfilePhoto></span><span>{ticket.assignee_id ? getAssigneeName() : 'Выберите сотрудника'}</span>
         <ChevronDown size={16}/>
       </button> : <div>{ticket.assignee_id && <strong>{getAssigneeName()}</strong>}<p>{lockedReason}</p></div>}
     </div>

@@ -151,8 +151,10 @@ export function TicketBinding({ model }: { model: ReturnType<typeof useNewTicket
       {/* ═══ Компания (с кнопкой «Перейти») ═══ */}
       {ticketViewType === 'company' && (
         <section data-field="internal">
+          {counterparties.some(cp => cp.id === DIO_COMPANY_ID) ?
           <button type="button" onClick={()=>model.visitDetail('/counterparties/'+DIO_COMPANY_ID)}
-            title="Перейти к контрагенту"><Building2 size={16}/>Дио-Консалт<ArrowRight size={16}/></button>
+            title="Перейти к контрагенту"><Building2 size={16}/>Дио-Консалт<ArrowRight size={16}/></button> :
+          <span className="flex items-center gap-2 text-sm"><Building2 size={16}/>Дио-Консалт</span>}
         </section>
       )}
 

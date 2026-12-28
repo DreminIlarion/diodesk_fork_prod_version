@@ -153,7 +153,7 @@ export function useProjectDetailModel() {
 
       try {
         // Размер страницы API ограничен 100 пользователями.
-        const usersResponse = await directories.users();
+        const usersResponse = isSupportOrHigher ? await directories.users() : { items: [] };
         users = usersResponse.items ?? [];
         setProjectUsers(users);
       } catch (error) {
@@ -171,6 +171,8 @@ export function useProjectDetailModel() {
         const roles = member.project_roles;
         return {
           user_id: member.user_id,
+          display_name: member.display_name,
+          avatar_url: member.avatar_url,
           roles,
           project_role: PROJECT_ROLES.find(role => roles.includes(role.value))?.value ?? 'contributor',
           user: userMap.get(member.user_id) ?? null,
@@ -184,7 +186,7 @@ export function useProjectDetailModel() {
     } finally {
       setLoadingMembers(false);
     }
-  }, [id]);
+  }, [id, isSupportOrHigher]);
 
   /* ═══════════════════════════════════════════════════════════
      LOAD TICKETS
@@ -302,7 +304,8 @@ export function useProjectDetailModel() {
     }
 
     return {
-      name: 'Имя скрыто',
+      name: member.display_name || 'Участник без имени',
+      avatarUrl: member.avatar_url,
       isMe: false,
     };
   };

@@ -16,10 +16,11 @@ router = APIRouter(prefix="/projects", tags=["Участники проекта"
     summary="Получить участников проекта"
 )
 async def get_project_members(
+        current_subject: CurrentSubjectDep,
         project_id: UUID,
         service: ProjectMemberServiceDep,
 ) -> list[ProjectMemberResponse]:
-    return await service.get_members(project_id)
+    return await service.get_members(project_id, current_subject)
 
 @router.post(
     path="/{project_id}/members",

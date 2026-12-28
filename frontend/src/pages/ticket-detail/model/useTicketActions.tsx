@@ -1,6 +1,5 @@
 import { useTicketStatus } from '@/entities/ticket/queries';
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Image, File } from 'lucide-react';
+import { useState, useCallback, useMemo } from 'react';
 import { ticketsApi } from '@/entities/api/client';
 import { attachmentsApi } from '@/entities/api/attachments';
 import { serializeBlocks, deserializeToBlocks, type DescriptionBlock } from '@/features/ticket-editor/TicketEditor';
@@ -14,8 +13,7 @@ export function useTicketActions({
   setShowAssigneeModal, setSearchUser, setArchiving, setShowArchiveConfirm,
   setEditTitle, setEditDescBlocks, setEditPriority, setEditTags, setShowEditModal,
   setSavingEdit, editDescBlocks, editTitle, editPriority, editTags,
-  activeTab, setImagePreviews, setPreviewErrors,
-  setPreviewFile, project
+  project
 }: ReturnType<typeof useTicketData>) {
 
   const handleReply = useCallback((cid: string) => {
@@ -178,48 +176,6 @@ export function useTicketActions({
      FEEDBACK SUBMIT
      ═══════════════════════════════════════════════════════════════════ */
 
-  /* ═══════════════════════════════════════════════════════════════════
-     EFFECTS
-     ═══════════════════════════════════════════════════════════════════ */
-
-  useEffect(() => {
-    if (activeTab !== 'details' || !ticket?.attachments) return;
-    const ac = new AbortController();
-    const urls: Record<string, string> = {};
-    const errors: Record<string, string> = {};
-    setImagePreviews({});
-    setPreviewErrors({});
-    (async () => {
-      const imgs = ticket.attachments.filter(f => f.mime_type.startsWith('image/'));
-      for (let i = 0; i < imgs.length; i += 3) {
-        if (ac.signal.aborted) break;
-        const batch = imgs.slice(i, i + 3);
-        await Promise.all(batch.map(async file => {
-          try {
-            const blob = await attachmentsApi.getImageBlob(file.id, ac.signal);
-            if (!ac.signal.aborted) urls[file.id] = URL.createObjectURL(blob);
-          } catch (err) {
-            errors[file.id] = err instanceof Error && err.message === 'IMAGE_MISSING'
-              ? 'Изображение не найдено в хранилище' : 'Не удалось загрузить изображение';
-          }
-        }));
-        if (ac.signal.aborted) return;
-        setImagePreviews({ ...urls });
-        setPreviewErrors({ ...errors });
-      }
-    })();
-    return () => {
-      ac.abort();
-      Object.values(urls).forEach(url => URL.revokeObjectURL(url));
-    };
-  }, [activeTab, ticket?.attachments, setImagePreviews, setPreviewErrors]);
-
-
-  const openPreview = useCallback((f: any) => setPreviewFile(f), []);
-  const closePreview = useCallback(() => setPreviewFile(null), []);
-  const formatFileSize = useCallback((b: number) => b < 1024 ? `${b} B` : b < 1048576 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1048576).toFixed(1)} MB`, []);
-  const getFileIcon = useCallback((m: string) => m.startsWith('image/') ? <Image className="w-6 h-6" /> : <File className="w-6 h-6" />, []);
-
   const formatDate = useCallback((d: string) => {
     if (!d) return '—';
     const date = new Date(d);
@@ -264,9 +220,9 @@ export function useTicketActions({
 
   return {
     formatDate, canEdit, editStageId, setEditStageId, openEditModal, handleReply,
-    handleDownload, handleReactionUpdated, openPreview, getFileIcon, formatFileSize,
+    handleDownload, handleReactionUpdated,
     ticketStage, STAGE_STATUS_DOT,
-    STAGE_STATUS_LABELS, closePreview, handleStatusChange, handleAssign, handleSaveEdit,
+    STAGE_STATUS_LABELS, handleStatusChange, handleAssign, handleSaveEdit,
     handleArchive,
   };
 }

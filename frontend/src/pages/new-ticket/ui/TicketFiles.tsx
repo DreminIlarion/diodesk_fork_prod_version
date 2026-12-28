@@ -1,10 +1,11 @@
-import { File, Upload, X } from 'lucide-react';
+import { AttachmentGallery } from '@/entities/attachment/AttachmentGallery';
+import { Upload } from 'lucide-react';
 import type { useNewTicketModel } from '../model/useNewTicketModel';
 
 export function TicketFiles({ model }: { model: ReturnType<typeof useNewTicketModel> }) {
   const {
     fileInputRef, handleGeneralFileSelect, openFilePicker, setIsDraggingFiles,
-    handleGeneralDrop, isDraggingFiles, generalFiles, formatFileSize, removeGeneralFile
+    handleGeneralDrop, isDraggingFiles, generalFiles, removeGeneralFile
   } = model;
 
   return (
@@ -122,58 +123,7 @@ export function TicketFiles({ model }: { model: ReturnType<typeof useNewTicketMo
         </div>
       </div>
 
-      {generalFiles.length > 0 && (
-        <div className="mt-3 space-y-2">
-          {generalFiles.map((item) => (
-            <div
-              key={item.id}
-              className="
-                flex items-center gap-3
-                rounded-xl bg-[var(--hover-1)]
-                px-3 py-3
-              "
-            >
-              {item.preview ? (
-                <img
-                  src={item.preview}
-                  alt=""
-                  className="h-11 w-11 shrink-0 rounded-lg object-cover"
-                />
-              ) : (
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[var(--hover-2)]">
-                  <File className="h-5 w-5 text-[var(--text-primary)]/45" />
-                </div>
-              )}
-
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-base text-[var(--text-primary)]">
-                  {item.file.name}
-                </p>
-
-                <p className="text-sm text-[var(--text-primary)]/40">
-                  {formatFileSize(item.file.size)}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  removeGeneralFile(item.id);
-                }}
-                className="
-                  rounded-lg p-2
-                  text-[var(--text-primary)]/40
-                  transition
-                  hover:bg-red-500/10 hover:text-red-400
-                "
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
+      {!!generalFiles.length && <AttachmentGallery files={generalFiles} remove={removeGeneralFile}/>}
     </section>
   );
 }

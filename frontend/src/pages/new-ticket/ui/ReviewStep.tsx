@@ -1,4 +1,5 @@
-import { Building2, File, FolderOpen, User, Milestone, Pencil, BriefcaseBusiness, TicketCheck } from 'lucide-react';
+import { AttachmentGallery } from '@/entities/attachment/AttachmentGallery';
+import { Building2, FolderOpen, User, Milestone, Pencil, BriefcaseBusiness, TicketCheck } from 'lucide-react';
 import { LocalImage, RemoteImage, renderInlineFormatting } from '@/entities/ticket/ui/TicketDescriptionContent';
 import type { useNewTicketModel } from '../model/useNewTicketModel';
 
@@ -29,7 +30,7 @@ export function ReviewStep({ model: m }: { model: ReturnType<typeof useNewTicket
       </div>
       {files.length>0 && <section className="compose-files">
         <strong>Вложения · {files.length}</strong>
-        {files.map(({id,file})=><div key={id}><File size={18}/><span>{file.name}</span><small>{m.formatFileSize(file.size)}</small></div>)}
+        <AttachmentGallery files={files}/>
       </section>}
     </article>
     <aside>

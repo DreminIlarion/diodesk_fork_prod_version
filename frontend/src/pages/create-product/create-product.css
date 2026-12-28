@@ -70,3 +70,10 @@
 .product-fields .product-basics:has(textarea){grid-template-columns:minmax(0,1fr)}
 .product-fields .product-basics textarea{width:100%;height:auto;min-height:78px;line-height:1.5;resize:vertical;overflow-wrap:anywhere;white-space:pre-wrap;padding:11px 14px}
 .product-preview .catalog-copy strong{max-height:10em;overflow:auto}
+
+.product-title-fields > label:first-child {grid-column:1/-1}
+.product-title-fields > label:first-child textarea {min-height:74px;font-size:17px;font-weight:550}
+.editor-sample {display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"kind status" "title title" "meta meta" "desc desc";padding:18px;gap:12px;background:linear-gradient(140deg,var(--wash),var(--bg-card) 65%)}
+.editor-sample p {grid-area:desc;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:var(--text-secondary)}
+.editor-sample .pi-title {max-height:7em;overflow:auto}
+.product-editor .product-side {min-width:0}

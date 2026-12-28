@@ -29,7 +29,7 @@ export const STATUS_TRANSITIONS: Record<string, string[]> = {
   closed: ['reopened'],
   reopened: ['open'],
   rejected: ['pending_approval'],
-  canceled: [],
+  canceled: ['reopened'],
 };
 
 export const STATUS_PERMISSIONS: Record<string, string[]> = {
@@ -57,7 +57,7 @@ export const STATUS_DESCRIPTIONS: Record<string, string> = {
   'closed': 'Заявка закрыта',
   'reopened': 'Откройте заявку для повторной работы.',
   'rejected': 'Заявку можно повторно отправить на согласование.',
-  'canceled': 'Заявка отменена. Дальнейших переходов нет.',
+  'canceled': 'Заявку можно переоткрыть и вернуть в работу.',
 };
 
 /* ═══════════════════════════════════════════════════════════════════

@@ -4,7 +4,8 @@ from fastapi import APIRouter, Depends, status
 
 from ..iam.dependencies import CurrentUserDep, require_role
 from ..iam.domain.constants import SUPPORT_TEAM
-from ..shared.dependencies import PaginationDep
+from ..shared.dependencies import PaginationDep, SessionDep
+from ..crm.product_owners import ProductOwner, list_product_owners
 from ..shared.schemas import Page
 from ..shared.domain.exceptions import NotFoundError
 from .dependencies import ProductFiltersDep, ProductRepoDep, ProductServiceDep
@@ -89,3 +90,16 @@ async def get_product(product_id: UUID, repository: ProductRepoDep) -> ProductRe
     if product is None:
         raise NotFoundError("Product not found")
     return map_product_to_response(product)
+
+
+@router.get(
+    "/{product_id}/counterparties",
+    dependencies=[Depends(require_role(SUPPORT_TEAM))],
+    summary="Контрагенты и серийные номера продукта",
+)
+async def get_product_counterparties(
+    product_id: UUID, pagination: PaginationDep, session: SessionDep, repository: ProductRepoDep,
+) -> Page[ProductOwner]:
+    if await repository.read(product_id) is None:
+        raise NotFoundError("Product not found")
+    return await list_product_owners(session, product_id, pagination.page, pagination.size)

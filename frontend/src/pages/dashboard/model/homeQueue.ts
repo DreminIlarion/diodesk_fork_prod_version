@@ -17,16 +17,5 @@ export function homeQueue(tickets:Ticket[],staff:boolean,uid:string) {
   active.sort((a,b)=>score(a)-score(b) || (staff
     ? Date.parse(a.updated_at)-Date.parse(b.updated_at)
     : Date.parse(b.updated_at)-Date.parse(a.updated_at)));
-  const recent = [...tickets].sort((a,b)=>Date.parse(b.updated_at)-Date.parse(a.updated_at));
-  const groups = staff ? [
-    {label:'Вся очередь',rows:active},
-    {label:'На мне',rows:active.filter(mine)},
-    {label:'Без исполнителя',rows:active.filter(t=>!t.assignee)},
-    {label:'Без обновлений 3+ дня',rows:active.filter(inactive)},
-  ] : [
-    {label:'Открытые',rows:active},
-    {label:'Ожидают ответа',rows:active.filter(t=>t.status==='waiting')},
-    {label:'Проверить решение',rows:active.filter(t=>t.status==='resolved')},
-  ];
-  return {active,recent,groups:[...groups,{label:'Все обращения',rows:recent}]};
+  return {active};
 }

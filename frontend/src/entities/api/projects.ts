@@ -18,6 +18,8 @@ type StageUpdatePayload = Partial<Pick<ProjectStageResponse,
   'name' | 'description' | 'planned_start' | 'planned_end' | 'responsible_id' | 'completion_criteria'>>;
 
 export interface ProjectMemberResponse {
+  display_name?: string | null;
+  avatar_url?: string | null;
   user_id: string;
   project_roles: string[];
   is_active: boolean;

@@ -2,15 +2,6 @@ import React from 'react';
 import type { TaskStatus, SimpleUser, CounterpartyCustomer } from '@/entities/types';
 
 /* ───────────────── types ───────────────── */
-export type AttachmentPreviewItem = {
-  name: string;
-  url: string;
-  size?: number | null;
-  mimeType?: string | null;
-  extension?: string;
-  isImage: boolean;
-};
-
 export type { TaskViewItem, TaskViewColumn, TaskTag, TaskAttachment } from '@/entities/task/view';
 import type { TaskViewItem } from '@/entities/task/view';
 

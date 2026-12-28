@@ -71,29 +71,31 @@ export function Changes({uid,staff,tickets}:{uid:string;staff:boolean;tickets:Ti
     }
   }
   const events = [...(result.data?.events ?? []),...changes].filter(e=>e.time>cutoff).sort((a,b)=>b.time-a.time);
-  const rows = events.filter(e=>kind==='all'||e.kind===kind);
+  const kinds = (Object.keys(labels) as (keyof typeof labels)[]).filter(k=>events.some(e=>e.kind===k));
+  const current = kinds.includes(kind) ? kind : 'all';
+  const rows = events.filter(e=>current==='all'||e.kind===current);
   const failed = result.isError || !!result.data?.failures || (staff && board.isError);
   const busy = result.isFetching || (staff && board.isFetching);
   return <section className="hd-panel hd-changes">
-    <header><h2>{before && !recent?'С прошлого визита':'Последние события'}</h2>
+    <header><h2>{before && !recent?'Что изменилось':'Последние события'}</h2>
       <button className="hd-refresh" aria-label="Обновить события" disabled={busy} onClick={()=>{
         void result.refetch();
         if (staff) void board.refetch();
       }}><RefreshCw size={17} className={busy?'animate-spin':''}/></button>
     </header>
     <div className="hd-period">
-      <small>{before && !recent?'С '+date(before.at)+' · в этом браузере':'За последние 14 дней'}</small>
+      <small>{before && !recent?'С '+date(before.at):'За последние 14 дней'}</small>
       {before && <button onClick={()=>{setRecent(!recent);select('all');setLimit(3);}}>
         {recent?'С прошлого визита':'За 14 дней'}
       </button>}
     </div>
-    <div className="hd-tabs">{(Object.keys(labels) as (keyof typeof labels)[]).filter(k=>staff||k!=='task').map(k=>
-      <button key={k} aria-pressed={kind===k} onClick={()=>{select(k);setLimit(3);}}>
+    {kinds.length > 1 && <div className="hd-tabs">{(['all', ...kinds] as (keyof typeof labels)[]).map(k=>
+      <button key={k} aria-pressed={current===k} onClick={()=>{select(k);setLimit(3);}}>
         {labels[k]} <b>{k==='all'?events.length:events.filter(e=>e.kind===k).length}</b>
-      </button>)}</div>
+      </button>)}</div>}
     {!saved && <p>Браузер не сохранил дату визита.</p>}
     {failed && <p role="alert">Часть событий недоступна. Обновите ленту.</p>}
-    {!rows.length && !failed && <p role="status">{busy?'Проверяем изменения…':'Новых событий нет.'}</p>}
+    {!rows.length && !failed && <p role="status">{busy?'Проверяем изменения…':before && !recent ? 'С прошлого визита ничего не изменилось.' : 'За последние 14 дней событий нет.'}</p>}
     {rows.slice(0,limit).map(e=>{
       const Icon = icons[e.kind];
       const name = e.actorId===uid ? 'Вы' : e.actor || names.get(e.actorId || '');
@@ -114,6 +116,5 @@ export function Changes({uid,staff,tickets}:{uid:string;staff:boolean;tickets:Ti
       </Link>;
     })}
     {rows.length>limit && <button className="hd-more" onClick={()=>setLimit(limit+10)}>Ещё события · {rows.length-limit}</button>}
-    {staff && <small className="hd-note">Чаты по вашим и назначенным вам заявкам. Назначения задач сверяются при каждом визите.</small>}
   </section>;
 }

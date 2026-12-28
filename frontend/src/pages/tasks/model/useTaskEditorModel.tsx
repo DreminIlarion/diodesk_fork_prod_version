@@ -12,9 +12,9 @@ import { useToast } from '@/shared/ui/use-toast';
 import type { TaskStatus, TaskPriority, TaskCreateInput, TaskUpdateInput, TaskKanbanContext,
   SimpleUser } from '@/entities/types';
 import { deserializeToBlocks, serializeBlocks, type DescriptionBlock } from '@/features/ticket-editor/TicketEditor';
-import { type TaskViewItem, type TaskAttachment, type AttachmentPreviewItem } from './types';
+import { type TaskViewItem, type TaskAttachment } from './types';
 import { toNumberOrNull, apiErr } from '../lib/taskUtils';
-import { buildPendingFileKey, getAttachmentName } from '../lib/attachments';
+import { getAttachmentName } from '../lib/attachments';
 
 export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentTask, context, ticketLabel, onSaved }: {
   mode: 'create' | 'edit';
@@ -90,12 +90,11 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
   const [saving, setSaving] = useState(false);
 
   const [files, setFiles] = useState<File[]>([]);
-  const [localFileUrls, setLocalFileUrls] = useState<Record<string, string>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [isDragOver, setIsDragOver] = useState(false);
 
-  const [previewItem, setPreviewItem] = useState<AttachmentPreviewItem | null>(null);
+
   const [existingAttachments, setExistingAttachments] =
     useState<TaskAttachment[]>(() =>
       Array.isArray(task?.attachments)
@@ -132,17 +131,6 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
       .finally(() => { if (!cancelled) setLoadingStages(false); });
     return () => { cancelled = true; };
   }, [projectId]);
-
-  useEffect(() => {
-    const next: Record<string, string> = {};
-    files.forEach((file, index) => {
-      next[buildPendingFileKey(file, index)] = URL.createObjectURL(file);
-    });
-    setLocalFileUrls(next);
-    return () => {
-      Object.values(next).forEach((url) => URL.revokeObjectURL(url));
-    };
-  }, [files]);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(e.target.files || []);
@@ -679,14 +667,14 @@ export function useTaskEditorModel({ mode, task, initSt, initialStageId, parentT
 
   return {
     saving, mode, title, setTitle, descriptionBlocks,
-    setDescriptionBlocks, task, existingAttachments, setPreviewItem,
+    setDescriptionBlocks, task, existingAttachments,
     requestDeleteAttachment, deletingAttachmentId, fileInputRef, handleDragOver,
-    handleDragLeave, handleDrop, isDragOver, handleFileSelect, files, localFileUrls,
+    handleDragLeave, handleDrop, isDragOver, handleFileSelect, files,
     removeFile, projectId, setProjectId: changeProject, loadProjects, navigate, stageId, setStageId,
     projectStages, loadingStages, lockTicket, ticketId, setTicketId, loadTickets,
     baseTicket, requesterLabel, ticketStageName, ticketStageOrder, ticketLabel, setPri,
     pri, setSp, sp, estimatedHours, setEstimatedHours, plannedStart, setPlannedStart, dueDate, setDueDate, assigneeId,
-    setAssigneeId, loadUsers, setTodo, todo, submit, previewItem,
+    setAssigneeId, loadUsers, setTodo, todo, submit,
     deleteAttachmentIntent, setDeleteAttachmentIntent, deleteExistingAttachment,
   };
 }

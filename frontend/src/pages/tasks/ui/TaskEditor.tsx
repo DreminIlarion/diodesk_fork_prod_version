@@ -1,15 +1,14 @@
+import { AttachmentGallery } from '@/entities/attachment/AttachmentGallery';
 import { TaskSchedule } from './TaskSchedule';
 import { singleLine } from '@/shared/lib/displayText';
 import { ActionButton } from '@/shared/ui/ActionButton';
-import { Plus, Loader2, X, Check, File as FileIcon, Trash2 } from 'lucide-react';
+import { Plus, Loader2, Check, Trash2 } from 'lucide-react';
 import { TaskEditorSettings } from './TaskEditorSettings';
 import { TicketEditor } from '@/features/ticket-editor/TicketEditor';
 import { useTaskEditorModel } from '../model/useTaskEditorModel';
 import { EditorTaskLinks } from './TaskLinksPanel';
-import { TaskAttachmentItem } from './TaskAttachmentItem';
-import { getAttachmentName, buildPendingFileKey, isImageFile, getLocalFileTypeLabel,
-  formatFileSize } from '../lib/attachments';
-import { AttachmentPreviewModal } from './AttachmentPreviewModal';
+import { TaskAttachments } from './TaskAttachments';
+import { getAttachmentName, buildPendingFileKey } from '../lib/attachments';
 
 export function TaskEditor(props: Parameters<typeof useTaskEditorModel>[0] & {
   onRefresh: () => Promise<void>;
@@ -18,10 +17,10 @@ export function TaskEditor(props: Parameters<typeof useTaskEditorModel>[0] & {
   const model = useTaskEditorModel(props);
   const {
     saving, mode, title, setTitle, descriptionBlocks,
-    setDescriptionBlocks, task, existingAttachments, setPreviewItem,
+    setDescriptionBlocks, task, existingAttachments,
     requestDeleteAttachment, deletingAttachmentId, fileInputRef, handleDragOver,
-    handleDragLeave, handleDrop, isDragOver, handleFileSelect, files, localFileUrls,
-    removeFile, submit, previewItem,
+    handleDragLeave, handleDrop, isDragOver, handleFileSelect, files,
+    removeFile, submit,
     deleteAttachmentIntent, setDeleteAttachmentIntent, deleteExistingAttachment
   } = model;
 
@@ -91,17 +90,7 @@ export function TaskEditor(props: Parameters<typeof useTaskEditorModel>[0] & {
               <div>
                 <div className="text-xs font-medium text-[var(--text-primary)]/45 mb-2">Уже прикреплено</div>
                 {existingAttachments.length > 0 ? (
-                  <div className="space-y-2">
-                    {existingAttachments.map((att, i) => (
-                      <TaskAttachmentItem
-                        key={att.id ?? `${getAttachmentName(att)}-${i}`}
-                        attachment={att}
-                        onPreview={setPreviewItem}
-                        onDelete={requestDeleteAttachment}
-                        deleting={!!att.id && deletingAttachmentId === att.id}
-                      />
-                    ))}
-                  </div>
+                  <TaskAttachments files={existingAttachments} onDelete={requestDeleteAttachment} deleting={!!deletingAttachmentId}/>
                 ) : (
                   <div className="px-3 py-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--hover-1)] text-sm text-[var(--text-secondary)]">
                     У задачи пока нет вложений
@@ -143,51 +132,16 @@ export function TaskEditor(props: Parameters<typeof useTaskEditorModel>[0] & {
               </button>
             </div>
 
-            {files.length > 0 && (
-              <div className="space-y-2">
-                {files.map((f, i) => {
-                  const key = buildPendingFileKey(f, i);
-                  const fileUrl = localFileUrls[key];
-                  const isImg = isImageFile(f);
-                  const typeLabel = getLocalFileTypeLabel(f);
-                  return (
-                    <div key={key} className="flex items-center gap-3 px-3 py-2 rounded-xl bg-[var(--hover-2)] border border-[var(--border-color)]">
-                      <button
-                        type="button"
-                        onClick={() => fileUrl && setPreviewItem({ name: f.name, url: fileUrl, size: f.size, mimeType: f.type, extension: typeLabel, isImage: isImg })}
-                        className="flex items-center gap-3 min-w-0 flex-1 text-left"
-                      >
-                        {isImg && fileUrl ? (
-                          <img src={fileUrl} alt={f.name} className="w-10 h-10 rounded-lg object-cover border border-[var(--border-color)] shrink-0" />
-                        ) : (
-                          <div className="w-10 h-10 rounded-lg bg-[var(--hover-3)] border border-[var(--border-color)] flex items-center justify-center shrink-0">
-                            <FileIcon className="w-4 h-4 text-[var(--text-primary)]/40" />
-                          </div>
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <p className="text-sm text-[var(--text-primary)] truncate">{f.name}</p>
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[var(--hover-1)] text-[var(--text-primary)]/45 border border-[var(--border-color)] shrink-0">{typeLabel}</span>
-                          </div>
-                          <p className="text-[10px] text-[var(--text-primary)]/30">{formatFileSize(f.size)}</p>
-                        </div>
-                      </button>
-                      <button type="button" onClick={() => removeFile(i)} className="text-[var(--text-primary)]/40 hover:text-red-400 p-1 shrink-0">
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+            {files.length > 0 && <AttachmentGallery
+              files={files.map((file,index)=>({id:buildPendingFileKey(file,index),file}))}
+              remove={id=>removeFile(files.findIndex((file,index)=>buildPendingFileKey(file,index)===id))}
+            />}
           </section>
         </div>
         <TaskEditorSettings model={model} />
       </div>
 
-      {previewItem && (
-        <AttachmentPreviewModal item={previewItem} onClose={() => setPreviewItem(null)} />
-      )}
+
 
       {deleteAttachmentIntent && (
         <div className="fixed inset-0 z-[160] flex items-center justify-center p-4">

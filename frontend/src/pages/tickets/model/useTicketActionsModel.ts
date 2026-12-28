@@ -295,6 +295,7 @@ export function useTicketActionsModel({
       waiting: ['in_progress'],
       resolved: ['closed'],
       closed: ['reopened'],
+      canceled: ['reopened'],
       reopened: ['open'],
       rejected: ['closed'],
     };

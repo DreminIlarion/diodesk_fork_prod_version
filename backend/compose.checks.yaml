@@ -1,0 +1,50 @@
+# Run with docker compose -p diodesk-checks -f backend/compose.checks.yaml run --rm tests
+services:
+  checks-db:
+    image: postgres:18.6
+    environment:
+      POSTGRES_PASSWORD: local_checks_only
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  checks-cache:
+    image: redis:7-alpine
+    tmpfs:
+      - /data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+  checks-s3:
+    image: motoserver/moto:5.1.12@sha256:e1cf8b624019e6eba25cb5b37efdf95a463fc24691978540a1c7008b7d02fda0
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',5000),2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  tests:
+    image: diodesk-backend:local
+    environment:
+      DIO_ISOLATED_CHECKS: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      SECRET_KEY: "local-only-integration-checks-secret-not-for-deploy"
+    volumes:
+      - ./src:/app/src:ro
+      - ./tests:/app/tests:ro
+    depends_on:
+      checks-db:
+        condition: service_healthy
+      checks-cache:
+        condition: service_healthy
+      checks-s3:
+        condition: service_healthy
+    entrypoint: ["python", "-m", "pytest", "-p", "no:cacheprovider", "-q", "--tb=line", "--show-capture=no"]
+    command: ["tests/integration/iam/test_password_reset.py", "tests/integration/iam/test_login_rate_limit.py", "tests/integration/media"]
+networks:
+  default:
+    internal: true

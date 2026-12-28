@@ -9,6 +9,8 @@ export type TabType = 'info' | 'analytics' | 'members' | 'tickets' | 'contracts'
 export type UserOption = CounterpartyCustomer | SimpleUser;
 
 export type ProjectMember = {
+  display_name?: string | null;
+  avatar_url?: string | null;
   user_id: string;
   project_role: string;
   roles: string[];

@@ -1,3 +1,5 @@
+import { ProductOwners } from './ProductOwners';
+import { CopyValue } from '@/shared/ui/CopyValue';
 import { displayText } from '@/shared/lib/displayText';
 import { attributeValue } from '@/entities/product/attributeValues';
 import { useEffect, useRef, useState } from 'react';
@@ -23,9 +25,7 @@ const formatAttrValue = (key: string, v: unknown): string => {
   return attributeValue(key, String(v));
 };
 
-export function ProductModal({ product, onClose, onUpdated }: {
-  product: Product; onClose: () => void; onUpdated: (product: Product) => void;
-}) {
+export function ProductModal({product,onClose}:{product:Product;onClose:()=>void}) {
   const navigate=useNavigate();
   const client = useQueryClient();
   const canEdit = useAuthStore(s => s.user?.roles?.some(role =>
@@ -36,7 +36,7 @@ export function ProductModal({ product, onClose, onUpdated }: {
   const update = useMutation({
     mutationFn: (next: string) => productsApi.updateRegistrationNumber(product.id, next),
     onSuccess: updated => {
-      onUpdated(updated);
+      setValue(updated.registration_number ?? '');
       client.setQueryData(['products','detail',updated.id],updated);
       setEditing(false);
       void client.invalidateQueries({ queryKey: ['products', 'list'] });
@@ -82,9 +82,11 @@ export function ProductModal({ product, onClose, onUpdated }: {
         <button type="button" aria-label="Закрыть" disabled={update.isPending} onClick={cancel}><X size={20}/></button>
       </header>
       <div className="product-body">
+        <div className="product-overview"><h3>О продукте</h3>
         {canEdit && !editing && product.status!=='archived' && <ActionButton variant="edit" onClick={()=>navigate('/products/'+product.id+'/edit',{state:{fromCatalog:true}})}>
           <Pencil size={16}/>Редактировать продукт
         </ActionButton>}
+        </div>
         <dl className="product-facts">
           <div><dt>Вендор</dt><dd>{product.vendor || 'Не указан'}</dd></div>
           <div><dt>Версия</dt><dd>{product.version || 'Не указана'}</dd></div>
@@ -114,7 +116,7 @@ export function ProductModal({ product, onClose, onUpdated }: {
                   </form>
                 ) : (
                   <div className="flex items-center justify-between flex-wrap gap-2">
-                    <span>{product.registration_number || 'Не указан'}</span>
+                    {product.registration_number ? <CopyValue value={product.registration_number}>{product.registration_number}</CopyValue> : 'Не указан'}
                     {canEdit && <ActionButton type="button" variant="edit" aria-label="Изменить регистрационный номер"
                       onClick={() => { update.reset(); setValue(product.registration_number ?? ''); setEditing(true); }}>
                       <Pencil size={16}/>Изменить
@@ -126,6 +128,7 @@ export function ProductModal({ product, onClose, onUpdated }: {
           )}
         </dl>
         {product.description && <section><h3>Описание</h3><p>{product.description}</p></section>}
+        {canEdit && <ProductOwners id={product.id}/>}
         {entries.length > 0 && (
           <section>
             <h3>Характеристики</h3>

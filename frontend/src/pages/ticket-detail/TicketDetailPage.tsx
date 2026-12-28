@@ -5,7 +5,7 @@ import '@/shared/ui/ticketPage.css';
 import { ActionButton } from '@/shared/ui/ActionButton';
 import './ticket.css';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Clock, Loader2, File, Calendar, Pencil, Archive, Trash2 } from 'lucide-react';
+import { ArrowLeft, Clock, Loader2, Calendar, Pencil, Archive, Trash2 } from 'lucide-react';
 import { ConfirmModal } from '@/shared/ui/ConfirmModal';
 import { useTicketDetailModel } from './model/useTicketDetailModel';
 import { TicketTabs } from './ui/TicketTabs';
@@ -28,9 +28,7 @@ function TicketScreen() {
   const {
     loading, ticket, navigate, formatDate, canEdit, user, isStaff, openEditModal,
     setCommentToDelete, setShowDeleteConfirm,
-    handleDownload, imagePreviews,
     setShowArchiveConfirm, archiving,
-    previewFile, closePreview,
     showAssigneeModal, showEditModal, showDeleteConfirm, commentToDelete,
     handleDeleteComment, showArchiveConfirm, handleArchive
   } = model;
@@ -130,54 +128,6 @@ function TicketScreen() {
         </div>
         <TicketSidebar model={{ ...model, ticket }} />
       </div>
-
-      {/* Превью файла */}
-      {previewFile && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-[var(--bg-primary)]/95 p-4"
-          onClick={closePreview}
-        >
-          <div
-            className="bg-zinc-900 rounded-3xl w-full max-w-5xl max-h-[95vh] flex flex-col overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex justify-between items-center px-6 py-4 border-b border-[var(--border-color)]">
-              <div className="text-lg font-medium text-white truncate pr-8">
-                {previewFile.original_filename}
-              </div>
-              <button
-                onClick={closePreview}
-                className="text-white/50 hover:text-white/90 text-3xl"
-              >
-                ×
-              </button>
-            </div>
-
-            <div className="flex-1 flex items-center justify-center bg-[var(--bg-primary)] p-6 overflow-auto">
-              {previewFile.mime_type.startsWith('image/') ? (
-                <img
-                  src={imagePreviews[previewFile.id] || ''}
-                  alt=""
-                  className="max-h-[80vh] max-w-full object-contain rounded-2xl"
-                />
-              ) : (
-                <div className="text-center">
-                  <File className="w-24 h-24 mx-auto mb-6 text-[var(--text-primary)]/40" />
-                  <p className="text-2xl text-[var(--text-primary)] mb-3">
-                    Предпросмотр недоступен
-                  </p>
-                  <button
-                    onClick={() => handleDownload(previewFile.id)}
-                    className="mt-6 px-10 py-3.5 bg-[var(--accent)]/50 hover:bg-[var(--accent)]/80 rounded-2xl text-white font-medium"
-                  >
-                    Скачать
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
 
       {showAssigneeModal && <AssigneeDialog model={{...model, ticket}}/>}
 

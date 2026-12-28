@@ -4,18 +4,16 @@ import '@/shared/ui/detailPage.css';
 import './taskDetail.css';
 import { TaskContext } from './TaskContext';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Loader2, ChevronDown, Archive, ArrowLeft, CalendarDays, FileText,
+import { Loader2, ChevronDown, Archive, ArrowLeft, CalendarDays, FileText, Paperclip,
   UserCheck, Pencil } from 'lucide-react';
 import { tasksApi } from '@/entities/api/client';
 import { TicketDescriptionContent } from '@/entities/ticket/ui/TicketDescriptionContent';
 import { useDetailModel } from '../model/useDetailModel';
 import { ST_LABEL, CM } from '../model/config';
-import { TaskAttachmentItem } from './TaskAttachmentItem';
-import { getAttachmentName } from '../lib/attachments';
+import { TaskAttachments } from './TaskAttachments';
 import { TaskLinksPanel } from './TaskLinksPanel';
 import { TaskProperties } from './TaskProperties';
 import { SelectDD } from './SelectDD';
-import { AttachmentPreviewModal } from './AttachmentPreviewModal';
 
 export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
   const model = useDetailModel(props);
@@ -23,11 +21,11 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
   const navigate = useNavigate();
   const {
     t, cm, canEdit, onEdit,
-    attachments, setPreviewItem, tags, onNeedCreateSubtask, allowed,
+    attachments, tags, onNeedCreateSubtask, allowed,
     setShowSt, busy, showSt, chSt, canAssign, assignSectionRef, showAssign,
     setShowAssign, setShowRR, revealExpandedSection, aId, setAId, uOpts, act, canRR,
     users, reviewSectionRef, showRR, rvId, setRvId, rvOpts,
-    setShowArchive, showArchive, previewItem
+    setShowArchive, showArchive
   } = model;
 
 
@@ -104,7 +102,16 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
           )}
 
           <section id="task-description" tabIndex={-1} className="pd-panel">
-            <h2 className="pb-3"><FileText size={20} />Описание задачи</h2>
+            <div className="pd-between pb-3">
+              <h2><FileText size={20} />Описание задачи</h2>
+              {!!attachments.length && !!t.description && (
+                <button type="button" onClick={()=>{
+                  const files = document.getElementById('task-files');
+                  files?.focus({preventScroll:true});
+                  files?.scrollIntoView({block:'start'});
+                }}><Paperclip size={16}/>К файлам · {attachments.length}</button>
+              )}
+            </div>
             <div>
               {t.description ? (
                 <TicketDescriptionContent
@@ -117,43 +124,17 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
                 </div>
               )}
             </div>
+            {attachments.length > 0 && (
+              <section id="task-files" tabIndex={-1} className="mt-5 border-t border-[var(--border-color)] pt-4">
+                <h3 className="flex items-center gap-2 text-base font-semibold">
+                  <Paperclip size={17}/>Вложения · {attachments.length}
+                </h3>
+                <TaskAttachments files={attachments}/>
+              </section>
+            )}
           </section>
 
           <TaskLinksPanel key={t.subtasks?.join()} task={t} onCreate={onNeedCreateSubtask} onRefresh={props.onRefresh} />
-
-          {/* Attachments */}
-          {attachments.length > 0 && (
-            <section id="task-files" tabIndex={-1} className="pd-panel">
-              <div className="flex items-center justify-between pb-3">
-                <h3 className="text-lg font-bold text-[var(--text-primary)]">
-                  Вложения
-                </h3>
-
-                <span className="text-xs text-[var(--text-primary)]/35">
-                  {attachments.length}
-                </span>
-              </div>
-
-              <div className="grid md:grid-cols-2 gap-3">
-                {attachments.map(
-                  (att, i) => (
-                    <TaskAttachmentItem
-                      key={
-                        att.id ??
-                        `${getAttachmentName(
-                          att,
-                        )}-${i}`
-                      }
-                      attachment={att}
-                      onPreview={
-                        setPreviewItem
-                      }
-                    />
-                  ),
-                )}
-              </div>
-            </section>
-          )}
 
           {/* Tags */}
           {tags.length > 0 && (
@@ -439,14 +420,7 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
         </div>
       )}
 
-      {previewItem && (
-        <AttachmentPreviewModal
-          item={previewItem}
-          onClose={() =>
-            setPreviewItem(null)
-          }
-        />
-      )}
+
 
 
     </article>

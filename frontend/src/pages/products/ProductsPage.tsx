@@ -1,12 +1,15 @@
+import {companyDirectory} from '@/entities/api/directories';
+import {linkedProducts, matchesProduct} from '@/entities/product/linked';
 import {useEntryState} from '@/shared/hooks/useEntryState';
 import { useMutationState, useQuery } from '@tanstack/react-query';
 import { Pagination } from '@/shared/ui/Pagination';
-import { FilterTag } from '@/shared/ui/FilterTag';
+import { ProductIdentity } from '@/entities/product/ProductIdentity';
+import './directory.css';
 import { FilterDropdown, type DropdownOption as FilterOption } from '@/shared/ui/FilterDropdown';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
 import { useEffect, useState } from 'react';
 import {
-  LayoutGrid, List, Pencil, Loader2, Plus, RefreshCcw, Search, Package,
+  Building2, LayoutGrid, List, ArrowUpRight, Pencil, Loader2, Plus, RefreshCcw, Search, Package,
   X,
   Filter,
 } from 'lucide-react';
@@ -16,61 +19,20 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ActionButton } from '@/shared/ui/ActionButton';
 
 import { ProductCard, type Product } from '@/entities/product/ProductCard';
-import { CATEGORIES, STATUSES, catMeta, statusLabel, statusMeta } from '@/entities/product/presentation';
+import { CATEGORIES, STATUSES } from '@/entities/product/presentation';
 import { ProductModal } from './ProductModal';
-
-// ─── Active Filters ────
-
-function ActiveFilters({
-  category, status, onClearCategory, onClearStatus, onClearAll,
-}: {
-  category: string;
-  status: string;
-  onClearCategory: () => void;
-  onClearStatus: () => void;
-  onClearAll: () => void;
-}) {
-  if (!category && !status) return null;
-
-  const catInfo = catMeta(category);
-  const sInfo = statusMeta(status);
-
-  return (
-    <div className="flex items-center gap-2.5 flex-wrap">
-      <span className="text-base text-[var(--text-primary)]/40 flex items-center gap-1.5">
-        <Filter size={14} /> Фильтры:
-      </span>
-
-      {category && catInfo && (
-        <FilterTag label={catInfo.label} icon={<catInfo.icon size={14} className={catInfo.color} />}
-          onRemove={onClearCategory} />
-      )}
-      {status && sInfo && (
-        <FilterTag label={sInfo.label} icon={<span className={`size-2 rounded-full ${sInfo.dot}`} />}
-          onRemove={onClearStatus} />
-      )}
-
-      <button
-        onClick={onClearAll}
-        className="text-base text-[var(--accent)]/60 hover:text-[var(--accent)] transition-colors ml-1"
-      >
-        Сбросить
-      </button>
-    </div>
-  );
-}
-
-// ─── Main ─────────
 
 export default function ProductsPage() {
   const [params] = useSearchParams();
   return <ProductCatalog key={params.get('q') ?? ''}/>;
 }
 
+type CatalogItem = Product & {linkId?:string; serial?:string|null};
+
 function ProductCatalog() {
   const navigate = useNavigate();
 
-  const [view, setView] = useState(() => localStorage.getItem('desk.products.view') === 'grid' ? 'grid' : 'list');
+  const [view, setView] = useState(() => localStorage.getItem('desk.products.view') === 'list' ? 'list' : 'grid');
   const canEdit=useAuthStore(s=>s.user?.roles?.some(r=>['admin','support_manager','support_agent'].includes(r)));
   const [page, setPage] = useEntryState('catalog-page',1);
   const [url] = useSearchParams();
@@ -78,22 +40,43 @@ function ProductCatalog() {
   const [debouncedSearch, setDebouncedSearch] = useState(searchQuery);
   const [filterCategory, setFilterCategory] = useEntryState('catalog-category','');
   const [filterStatus, setFilterStatus] = useEntryState('catalog-status','');
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [openId,setOpenId] = useEntryState('catalog-open','');
+  const [company,setCompany] = useEntryState('catalog-company','');
+  const companyId = canEdit ? company : '';
+  const companies = useQuery({...companyDirectory,enabled:!!canEdit});
+  const linked = useQuery(linkedProducts(companyId));
 
   const params = {
     page, size: 30, category: filterCategory || undefined,
     status: filterStatus || undefined, query: debouncedSearch || undefined,
   };
   const catalog = useQuery<{ items: Product[]; total_items: number; total_pages: number }>({
+    enabled: !companyId,
     queryKey: ['products', 'list', params],
     queryFn: ({ signal }) => productsApi.getProducts(params, signal),
   });
-  const products = catalog.data?.items ?? [];
-  const totalPages = catalog.data?.total_pages ?? 1;
-  const count = catalog.data?.total_items;
-  const loading = catalog.isPending;
-  const error = catalog.isError ? 'Не удалось загрузить продукты' : null;
-  const loadProducts = () => void catalog.refetch();
+  const source = companyId ? linked : catalog;
+  const matches = companyId ? linked.data?.items.filter(link =>
+    (!filterCategory || link.product.category === filterCategory) &&
+    (!filterStatus || link.product.status === filterStatus) &&
+    matchesProduct(link,debouncedSearch)) : undefined;
+  const products: CatalogItem[] = companyId
+    ? (matches ?? []).slice((page-1)*params.size,page*params.size)
+      .map(link=>({...link.product,linkId:link.id,serial:link.serial_number}))
+    : catalog.data?.items ?? [];
+  const current = products.find(p=>(p.linkId ?? p.id)===openId);
+  // Keep the dialog open when editing a serial removes the row from a filtered catalog.
+  const [opened,setOpened] = useState<CatalogItem>();
+  useEffect(()=>{if(current) setOpened(current)},[current?.id,current?.linkId,openId]);
+  const selectedProduct = current ?? (openId ? opened : undefined);
+  const count = companyId ? matches?.length : catalog.data?.total_items;
+  const totalPages = companyId ? Math.max(1,Math.ceil((count ?? 0)/params.size)) : catalog.data?.total_pages ?? 1;
+  const loading = source.isPending;
+  const error = source.isError ? 'Не удалось загрузить продукты' : null;
+  const loadProducts = () => void source.refetch();
+  useEffect(()=>{
+    if (count !== undefined && page > totalPages) setPage(Math.max(1,totalPages));
+  },[count,page,totalPages]);
   const [pending] = useMutationState({
     filters: { mutationKey: ['products', 'create'], status: 'pending' },
     select: mutation => mutation.state.variables as Parameters<typeof productsApi.createProduct>[0],
@@ -114,6 +97,10 @@ function ProductCatalog() {
 
 
 
+  const chooseCategory = (value:string) => {
+    setFilterCategory(value);
+    setPage(1);
+  };
   const categoryOptions: FilterOption[] = CATEGORIES.map(c => ({
     value: c.value,
     label: c.label,
@@ -129,13 +116,13 @@ function ProductCatalog() {
   return (
     <div className="desk-section product-catalog">
       <SectionHeader title="Продукты" count={error ? undefined : count} subtitle="Справочник ПО и оборудования">
-        <button type="button" onClick={loadProducts} title="Обновить" aria-label="Обновить"><RefreshCcw size={18} className={catalog.isFetching ? "animate-spin" : ""}/></button>
-        <ActionButton disabled={!!pending} onClick={() => navigate('/products/new')}><Plus size={18}/>Добавить продукт</ActionButton>
+        <button type="button" onClick={loadProducts} title="Обновить" aria-label="Обновить"><RefreshCcw size={18} className={source.isFetching ? "animate-spin" : ""}/></button>
+        {canEdit && <ActionButton disabled={!!pending} onClick={() => navigate('/products/new')}><Plus size={18}/>Добавить продукт</ActionButton>}
       </SectionHeader>
 
       {/* ── Поиск + фильтры ── */}
-      <div className="flex flex-wrap items-center gap-2.5">
-        <div className="relative flex-1 min-w-[220px]">
+      <div className="pc-toolbar">
+        <div className="relative pc-search">
           <Search
             size={16}
             className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-primary)]/40 pointer-events-none"
@@ -144,7 +131,7 @@ function ProductCatalog() {
             value={searchQuery}
             aria-label="Поиск продуктов"
             onChange={e => setSearchQuery(e.target.value)}
-            placeholder="Поиск по названию, вендору..."
+            placeholder={companyId?'Название, вендор или серийный номер':'Поиск по названию, вендору…'}
             className="section-search"
           />
 
@@ -160,17 +147,17 @@ function ProductCatalog() {
           )}
         </div>
 
-        <FilterDropdown label="Категория"
-          value={filterCategory}
-          onChange={v => {
-            setFilterCategory(v);
-            setPage(1);
-          }}
-          options={categoryOptions}
-          placeholder="Категория"
-          icon={<Package size={16} />}
-        />
-
+        {canEdit && <div className="pc-company">
+          {companies.isError ? <button data-control onClick={()=>void companies.refetch()}>Загрузить контрагентов повторно</button> :
+            <FilterDropdown label="Контрагент" searchable loading={companies.isPending} icon={<Building2 size={17}/>}
+              options={(companies.data?.items ?? []).map(c=>({value:c.id,label:c.name}))}
+              value={companyId} placeholder="Все контрагенты"
+              onChange={v=>{setCompany(v);setPage(1)}}/>}
+        </div>}
+        <div className="pc-mobile">
+          <FilterDropdown label="Категория" value={filterCategory} onChange={chooseCategory}
+            options={categoryOptions} placeholder="Категория" icon={<Package size={16}/>}/>
+        </div>
         <FilterDropdown label="Статус"
           value={filterStatus}
           onChange={v => {
@@ -194,24 +181,19 @@ function ProductCatalog() {
         </div>
       </div>
 
-      {/* ── Активные фильтры ── */}
-      <ActiveFilters
-        category={filterCategory}
-        status={filterStatus}
-        onClearCategory={() => {
-          setFilterCategory('');
-          setPage(1);
-        }}
-        onClearStatus={() => {
-          setFilterStatus('');
-          setPage(1);
-        }}
-        onClearAll={() => {
-          setFilterCategory('');
-          setFilterStatus('');
-          setPage(1);
-        }}
-      />
+      <div className="pc-categories" role="group" aria-label="Категории продуктов">
+        <button onClick={()=>chooseCategory('')} aria-pressed={!filterCategory}>Все</button>
+        {CATEGORIES.map(({value,label,icon:Icon})=><button key={value} data-category={value}
+          onClick={()=>chooseCategory(filterCategory===value?'':value)} aria-pressed={filterCategory===value}>
+          <Icon size={16}/>{label}
+        </button>)}
+      </div>
+      {(companyId || filterCategory || filterStatus || debouncedSearch) && <div className="pc-results" role="status">
+        <span>{loading?'Ищем…':'Найдено · '+(count ?? 0)}</span>
+        <button onClick={()=>{setCompany('');chooseCategory('');setFilterStatus('');setSearchQuery('');setDebouncedSearch('')}}>
+          Сбросить всё <X size={15}/>
+        </button>
+      </div>}
 
       {pending && <div role="status" className="space-y-2">
         <span className="flex items-center gap-2"><Loader2 className="animate-spin" size={16}/>Добавляем продукт…</span>
@@ -245,29 +227,25 @@ function ProductCatalog() {
                 setPage(1);
               }}>Сбросить поиск и фильтры</button>
             </>
-          ) : 'В каталоге пока нет продуктов'}
+          ) : companyId ? 'У контрагента пока нет привязанных продуктов' : 'В каталоге пока нет продуктов'}
         </div>
       ) : (
         <div className="catalog-items products-gallery" data-view={view}>
-          {products.map(product => view==='list'?(
-            <article key={product.id} className="product-row">
-              <button className="product-read" onClick={()=>setSelectedProduct(product)} aria-haspopup="dialog">
-                <strong>{product.name}</strong>
-                <span className="product-caption">
-                  <b>{catMeta(product.category)?.label||product.category}</b>
-                  <span>{product.vendor}</span>
-                  {product.version&&<span>Версия {product.version}</span>}
-                  {product.registration_number&&<span>№ {product.registration_number}</span>}
+          {products.map(product => (
+            <article key={product.linkId ?? product.id} className="pc-record" data-category={product.category}>
+              <button className="pc-read" onClick={()=>setOpenId(product.linkId ?? product.id)} aria-haspopup="dialog">
+                <ProductIdentity product={product}/>
+                {view==='grid' && product.description && <span className="pc-description">{product.description}</span>}
+                <span className="pc-bottom">
+                  {product.linkId ? <span>Серийный № {product.serial || 'не указан'}</span> : product.registration_number && <span>№ {product.registration_number}</span>}
+                  <span className="pc-open">Подробнее <ArrowUpRight size={16}/></span>
                 </span>
               </button>
-              <span className={'catalog-status '+(statusMeta(product.status)?.color??'')}>{statusLabel(product.status)}</span>
-              {canEdit&&product.status!=='archived'&&<button className="product-change" aria-label={'Редактировать '+product.name}
+              {canEdit && product.status!=='archived' && <button className="pc-edit" aria-label={'Редактировать '+product.name}
                 title="Редактировать продукт" onClick={()=>navigate('/products/'+product.id+'/edit',{state:{fromCatalog:true}})}>
-                <Pencil size={17}/>
+                <Pencil size={16}/>
               </button>}
             </article>
-          ):(
-            <ProductCard key={product.id} product={product} onClick={() => setSelectedProduct(product)} />
           ))}
         </div>
       )}
@@ -278,8 +256,8 @@ function ProductCatalog() {
       {selectedProduct && (
         <ProductModal
           product={selectedProduct}
-          onUpdated={setSelectedProduct}
-          onClose={() => setSelectedProduct(null)}
+          key={selectedProduct.id}
+          onClose={() => setOpenId('')}
         />
       )}
     </div>

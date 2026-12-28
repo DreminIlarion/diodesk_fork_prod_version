@@ -12,7 +12,7 @@ class ContractOrm(EntityMixin,Base):
     __tablename__ = "contracts"
 
     counterparty_id: Mapped[UUID] = mapped_column(
-        ForeignKey("counterparties.id", ondelete="CASCADE"), nullable=False, index=True
+        ForeignKey("counterparties.id", ondelete="CASCADE"), nullable=False
     )
     name: Mapped[str] = mapped_column(String(512), nullable=False)
     date_start: Mapped[date] = mapped_column(nullable=False)
@@ -44,7 +44,7 @@ class ContractRateOrm(EntityMixin,Base):
     __tablename__ = "contract_rates"
 
     contract_id: Mapped[UUID] = mapped_column(
-        ForeignKey("contracts.id", ondelete="CASCADE"), nullable=False, index=True
+        ForeignKey("contracts.id", ondelete="CASCADE"), nullable=False
     )
     type_rate: Mapped[str] = mapped_column(String(64), nullable=False)
     rate: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)

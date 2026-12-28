@@ -11,7 +11,8 @@ import { ActionButton } from '@/shared/ui/ActionButton';
 import { type ProductForm, type ProductCategory } from './model/types';
 import { EMPTY_FORM, INPUT_CLASS, PRODUCT_CATEGORIES, PRODUCT_STATUSES, ATTRIBUTE_LABELS } from './model/config';
 import { getInitialAttributes, isAttributeFilled, cleanAttributes } from './lib/helpers';
-import { ProductCard, type Product } from '@/entities/product/ProductCard';
+import { ProductIdentity } from '@/entities/product/ProductIdentity';
+import type { Product } from '@/entities/product/ProductCard';
 import { catMeta, statusMeta } from '@/entities/product/presentation';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/shared/ui/select';
 import './create-product.css';
@@ -277,7 +278,7 @@ function ProductEditor({product,initialSchema}:{product?:Product;initialSchema?:
         <div className="product-fields">
           <section className="desk-surface">
             <h2>Основная информация</h2>
-            <div className="product-basics">
+            <div className="product-basics product-title-fields">
               <label>Название <em>*</em>
                 <textarea rows={2} required className={INPUT_CLASS} value={form.name} placeholder="Например, Бухгалтерия"
                   onChange={e => updateForm('name', singleLine(e.target.value))}/>
@@ -286,8 +287,6 @@ function ProductEditor({product,initialSchema}:{product?:Product;initialSchema?:
                 <input required className={INPUT_CLASS} value={form.vendor} placeholder="Название компании"
                   onChange={e => updateForm('vendor', singleLine(e.target.value))}/>
               </label>
-            </div>
-            <div className="product-basics">
               <div>
                 <label htmlFor="product-category">Категория <em>*</em></label>
                 <Select required value={form.category} onValueChange={value => {
@@ -309,10 +308,10 @@ function ProductEditor({product,initialSchema}:{product?:Product;initialSchema?:
                 <input className={INPUT_CLASS} value={form.version} placeholder="1.0.0"
                   onChange={e => updateForm('version', singleLine(e.target.value))}/>
               </label>
-            </div>
               {product&&<label>Регистрационный номер
                 <input className={INPUT_CLASS} value={registration} onChange={e=>setRegistration(e.target.value)}/>
               </label>}
+            </div>
               {product&&form.category!==product.category&&<p role="status">При сохранении характеристики прежней категории будут заменены.</p>}
               <fieldset>
                 <legend>Статус</legend>
@@ -346,7 +345,10 @@ function ProductEditor({product,initialSchema}:{product?:Product;initialSchema?:
         <aside className="product-side">
           <div className="product-preview">
           <h2>В каталоге</h2>
-          <ProductCard product={form}/>
+          <div className="pc-record editor-sample" data-category={form.category}>
+            <ProductIdentity product={{...form,id:product?.id ?? '',display_name:'Название продукта'}}/>
+            {form.description && <p>{form.description}</p>}
+          </div>
           </div>
         <div className="product-submit desk-surface">
           {form.category && schema && <button className="attr-jump" onClick={() =>
