@@ -94,15 +94,6 @@
   padding: clamp(14px, 3cqw, 23px);
 }
 .task-link-header h3 { margin-right: auto; font-size: 20px; font-weight: 700; }
-.task-link-header button {
-  background: var(--hover-2);
-  border-radius: 999px;
-  padding: 8px 13px;
-  font-size: 14px;
-  color: var(--text-primary);
-}
-.task-link-header button:last-child { background: var(--accent); color: white; }
-.task-link-header button:hover { filter: brightness(1.14); }
 .task-relation {
   --relation-color: var(--status-new-text);
   display: grid;

@@ -79,3 +79,8 @@
   .hd .hd-grid .hd-changes {order:1}
   .hd .hd-grid .hd-shortcuts {order:2}
 }
+
+.hq-staff{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px;font-size:14px}
+.hq-staff .hq-running{padding:8px 12px;border:var(--hd-border);border-radius:10px;font-weight:600;background:var(--hover-1)}
+.hq-staff .hq-running[aria-pressed=true]{background:var(--text-primary);color:var(--bg-card)}
+.hq-staff a:hover{text-decoration:underline}

@@ -105,13 +105,17 @@ class TicketQueryService:
         )
 
         def mapper(ticket: Ticket) -> TicketViewResponse:
-            return map_ticket_to_view_response(
+            result = map_ticket_to_view_response(
                 ticket=ticket,
                 reporter=relations.users.get(ticket.reporter_id),
                 assignee=relations.users.get(ticket.assignee_id),
                 counterparty=relations.counterparties.get(ticket.counterparty_id),
                 project=relations.projects.get(ticket.project_id),
             )
+
+            if current_subject and current_subject.has_any_role(["admin", "support_agent", "support_manager"]):
+                result.my_work_seconds = ticket.work_by_assignee.get(str(current_subject.id), 0)
+            return result
 
         return page.to_response(mapper)
 

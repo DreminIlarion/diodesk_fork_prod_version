@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useTicketStatus } from '@/entities/ticket/queries';
 import { useState, useCallback, useMemo } from 'react';
 import { ticketsApi } from '@/entities/api/client';
@@ -69,12 +70,15 @@ export function useTicketActions({
     }
   }, [availableStatuses, updatingStatus, ticket, toast, changeStatus, setTicket]);
 
+  const cache=useQueryClient();
   const handleAssign = useCallback(async (aid: string | null) => {
     if (!ticket) return;
     setUpdatingAssignee(true);
     try {
       const updated = await ticketsApi.assignTicket(ticket.id, aid);
       setTicket({ ...ticket, ...updated, history: ticket.history });
+      void cache.invalidateQueries({queryKey:['tickets','detail',ticket.number]});
+      void cache.invalidateQueries({queryKey:['tickets','directory']});
       if (aid) {
         const found = supportUsers.find(u => u.id === aid);
         if (found) {
@@ -91,7 +95,7 @@ export function useTicketActions({
     } finally {
       setUpdatingAssignee(false);
     }
-  }, [ticket, supportUsers, loadActorNames, toast]);
+  }, [cache, ticket, supportUsers, loadActorNames, toast]);
 
   const handleArchive = useCallback(async () => {
     if (!ticket) return;

@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Path, status
 
-from src.iam.dependencies import get_current_user, require_role
+from src.iam.dependencies import CurrentUserDep, get_current_user, require_role
 from src.iam.domain.vo import UserRole
 from src.iam.mappers import map_user_to_response
 from src.iam.schemas import UserResponse
@@ -199,14 +199,20 @@ async def link_counterparty_product(
     path="/{counterparty_id}/products",
     status_code=status.HTTP_200_OK,
     response_model=Page[CounterpartyProductResponse],
-    dependencies=[Depends(get_current_user)],
     summary="Получение программных продуктов контрагента"
 )
 async def get_counterparty_products(
         counterparty_id: UUID,
         pagination: PaginationDep,
-        repository: CounterpartyRepoDep
+        repository: CounterpartyRepoDep,
+        current_user: CurrentUserDep,
 ) -> Page[CounterpartyProductResponse]:
+    roles = set(current_user.roles)
+    if roles & UserRole.customer_roles():
+        if current_user.counterparty_id != counterparty_id:
+            raise NotFoundError("Counterparty not found")
+    elif not roles & UserRole.staff_roles():
+        raise NotFoundError("Counterparty not found")
     page = await repository.get_products(counterparty_id, pagination)
     return page.to_response(map_counterparty_product_to_response)
 

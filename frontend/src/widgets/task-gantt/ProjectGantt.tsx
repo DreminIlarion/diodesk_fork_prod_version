@@ -1,3 +1,6 @@
+import { useMemo } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { GanttExport } from './GanttExport';
 import { useStageBranches } from './useStageBranches';
 import { useEntryState } from '@/shared/hooks/useEntryState';
 import { Link } from 'react-router-dom';
@@ -12,11 +15,12 @@ type UsersMap=Record<string,{full_name?:string|null}>;
 import { makeScale } from './StageScale';
 import './projectGantt.css';
 
-type Props={projectId:string; stages:Stage[]; tasks:Task[]; users:UsersMap; onView?:(task:Task)=>void};
+type Props={sections?:{label:string;items:Task[]}[];projectId:string; stages:Stage[]; tasks:Task[]; users:UsersMap; onView?:(task:Task)=>void};
 const short=(s:string)=>dateText(s).slice(0,5);
 const period=(a:string,b:string)=>a&&b?short(a)+' – '+short(b):a?'С '+short(a):b?'До '+short(b):'Без дат';
 
-export function ProjectGantt({projectId,stages,tasks,users,onView}:Props){
+export function ProjectGantt({sections,projectId,stages,tasks,users,onView}:Props){
+  const projectName=useQueryClient().getQueryData<{name:string}>(['projects','detail',projectId])?.name;
   const [selected,select]=useEntryState<string|null>('gantt-selected-'+projectId,null);
   const [onlyRisk,filter]=useEntryState('gantt-risks-'+projectId,false);
   const {fold,save,toggle,lift,dragProps,target,plus,bar:transfer}=useStageBranches(tasks,projectId,onView?'board-gantt':'gantt');
@@ -27,12 +31,12 @@ export function ProjectGantt({projectId,stages,tasks,users,onView}:Props){
     if(!groups.has(id))groups.set(id,[]);
     groups.get(id)!.push(t);
   }
-  const overview=makeScale(stages,tasks,today);
-  const active=selected!==null && groups.has(selected)?selected:groups.size===1?[...groups.keys()][0]:null;
+  const overview=useMemo(()=>makeScale(stages,tasks,today),[stages,tasks,today]);
+  const active=sections?null:selected!==null && groups.has(selected)?selected:groups.size===1?[...groups.keys()][0]:null;
   const stage=stages.find(s=>s.id===active);
   const list=active===null?[]:groups.get(active)!;
   const risks=list.filter(t=>conflict(t,stage,today));
-  const detail=makeScale(stage?[stage]:[],list,today);
+  const detail=active===null?overview:makeScale(stage?[stage]:[],list,today);
   const rows=taskTree(onlyRisk?risks:list,onlyRisk?new Set():fold).rows;
   function axis(scale:typeof overview,item?:Stage|Task,window?:Stage){
     const {at,ticks}=scale;
@@ -61,8 +65,23 @@ export function ProjectGantt({projectId,stages,tasks,users,onView}:Props){
   function header(scale:typeof overview,label:string){
     return <div className="pg-row pg-header"><strong>{label}</strong>{axis(scale)}</div>;
   }
+  if(sections)return <div className="pg">
+    <div className="pg-legend"><strong>Сроки задач</strong><span>План</span><span>Факт</span><small>Сегодня · {dateText(today)}</small></div>
+    <div className="pg-scroll"><div className="pg-grid">
+      {header(overview,'Задачи по проектам')}
+      {sections.map(({label,items})=><details open key={items[0].project_id||'none'}>
+        <summary className="cursor-pointer p-3 font-semibold bg-[var(--hover-2)]">{label} · {items.length}</summary>
+        {[...items].sort((a,b)=>(a.due_date||'Z').localeCompare(b.due_date||'Z')).map(t=>
+          <button type="button" className="pg-row pg-stage" key={t.id} onClick={()=>onView?.(t)}>
+            <div><strong>{t.title}</strong><small>{t.number} · {ST_LABEL[t.status]} · {t.assignee_id && users[t.assignee_id]?.full_name || 'Без исполнителя'}</small></div>
+            {t.planned_start||t.started_at||t.due_date?axis(overview,t):<small>Нет дат</small>}
+          </button>)}
+      </details>)}
+    </div></div>
+  </div>;
   return <div className="pg">
-    <div className="pg-legend"><strong>Сроки проекта</strong><span>План</span><span>Факт</span><span>За рамками этапа</span><small>Сегодня · {dateText(today)}</small></div>
+    <div className="pg-top"><div className="pg-legend"><strong>Сроки проекта</strong><span>План</span><span>Факт</span><span>За рамками этапа</span><small>Сегодня · {dateText(today)}</small></div>
+    <div className="pg-export"><GanttExport stages={stages} tasks={tasks} users={users} project={projectName}/></div></div>
     <div className="pg-scroll pg-overview"><div className="pg-grid">
       {header(overview,'Выберите этап для разбора')}
       {[...groups].map(([id,items])=>{

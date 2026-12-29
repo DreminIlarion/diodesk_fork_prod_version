@@ -70,7 +70,19 @@ export function useProjectStagesModel() {
       return result;
     },
   });
-  const users = directory.data ?? {};
+  const team = useQuery({
+    queryKey:['projects','members',projectId],
+    enabled:!!projectId && !!project && !canViewTasks(user),
+    queryFn:()=>projectsApi.getMembers(projectId!),
+    select:members=>{
+      const result:UsersMap={};
+      for(const m of members)if(m.is_active && m.display_name){
+        result[m.user_id]={id:m.user_id,full_name:m.display_name,email:'',avatar_url:m.avatar_url};
+      }
+      return result;
+    },
+  });
+  const users = (canViewTasks(user) ? directory.data : team.data) ?? {};
   useEffect(() => {
     if (detail.isError) push('Не удалось загрузить проект', 'error');
     if (directory.isError) push('Не удалось загрузить сотрудников', 'error');

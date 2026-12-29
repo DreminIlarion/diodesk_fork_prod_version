@@ -145,6 +145,12 @@ class TicketPreview(BaseModel):
 
 
 class TicketViewResponse(BaseModel):
+    working_since: datetime | None = None
+    first_worked_at: datetime | None = None
+    work_seconds: float = 0
+    work_partial: bool = False
+    my_work_seconds: float | None = None
+
     """
     Облегчённая модель данных для представления тикета
     """
@@ -178,6 +184,11 @@ class TicketViewResponse(BaseModel):
 
 
 class TicketResponse(TicketBase):
+    working_since: datetime | None = None
+    first_worked_at: datetime | None = None
+    work_seconds: float = 0
+    work_partial: bool = False
+
     """API схема ответа тикета"""
 
     id: UUID = Field(..., description="Уникальный ID тикета")
@@ -194,6 +205,11 @@ class TicketResponse(TicketBase):
     attachments: list[AttachmentResponse] = Field(
         default_factory=list, description="Прикреплённые файлы"
     )
+
+
+class TicketDetailResponse(TicketResponse):
+    # Completed intervals only. Live time belongs to the current assignee.
+    work_breakdown: dict[UUID, float] | None = None
 
 
 class TicketCreate(TicketBase):

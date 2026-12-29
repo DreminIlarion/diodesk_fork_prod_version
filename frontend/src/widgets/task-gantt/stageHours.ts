@@ -2,9 +2,10 @@ import type { ProjectStageResponse as Stage } from '@/entities/types';
 import type { TaskViewItem as Task } from '@/entities/task/view';
 import { stageWorkdays } from './workdays';
 
+const hourFormat = new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
 export const dateKey=(v?:string|null)=>!v?'':v.length===10?v:new Date(v).toLocaleDateString('sv-SE');
 export const dateText=(v?:string|null)=>dateKey(v).split('-').reverse().join('.') || '—';
-export const hours=(v:number)=>v.toLocaleString('ru-RU',{maximumFractionDigits:2});
+export const hours=(v:number)=>hourFormat.format(v);
 export function spent(t:Task,now:number) {
   const running=t.status==='in_progress' && t.working_since ? Math.max(0,now-Date.parse(t.working_since))/3600000 : 0;
   return Number(t.actual_hours || 0)+running;

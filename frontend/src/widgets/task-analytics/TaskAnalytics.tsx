@@ -21,7 +21,7 @@ export function TaskAnalytics(props: Parameters<typeof useTaskAnalyticsModel>[0]
     loading, error, load, analytics, refreshing, tasks, onTaskOpen
   } = useTaskAnalyticsModel({...props,tasks:filtered});
 
-  const [selection,select] = useState<TaskStatus|'all'|'late'|'missed'|'extra'|'timer'|'hours'|'free'|null>(null);
+  const [selection,select] = useState<TaskStatus|'all'|'late'|'missed'|'extra'|'timer'|'hours'|'free'|'unassignedLate'|null>(null);
   const [limit,setLimit] = useState(8);
   function changePeriod(next:Period) {
     setRange(next);
@@ -77,13 +77,13 @@ export function TaskAnalytics(props: Parameters<typeof useTaskAnalyticsModel>[0]
   const late = tasks.filter(isCurrentlyOverdue);
   const extra = a.tasksWithVariance.filter(row=>row.variance>0).map(row=>row.task);
   const free = tasks.filter(t=>!t.assignee_id && !['done','cancelled'].includes(t.status));
-  const groups = {
+  const groups = {unassignedLate:late.filter(t=>!t.assignee_id),
     all: tasks, late, free, extra,
     missed: tasks.filter(wasCompletedLate),
     timer: tasks.filter(t=>t.working_since && t.status==='in_progress'),
     hours: a.tasksWithVariance.map(row=>row.task),
   };
-  const labels = {
+  const labels = {unassignedLate:'Просрочено без исполнителя',
     all:'Все задачи', late:'Просрочено', free:'Без исполнителя', extra:'Сверх плана',
     missed:'Сданы с опозданием', timer:'Активные таймеры', hours:'План и факт',
     ...STATUS_LABEL,
@@ -132,9 +132,12 @@ export function TaskAnalytics(props: Parameters<typeof useTaskAnalyticsModel>[0]
     {tab==='desk' ? <TaskDesk tasks={filtered} names={new Map([...props.users].map(([id,u])=>[id,u.full_name||u.username]))}/> : tab==='charts' ? <TaskCharts {...props} range={range}/> : tab==='team' ? <TeamReport {...props} range={range}/> : !tasks.length ? <p>По выбранным условиям задач нет. Измените фильтры или поиск.</p> : <>
       <div className="ta-metrics">
         {cards.map(([key,count,caption])=><button key={key} aria-pressed={active===key} onClick={()=>choose(key)}>
-          {labels[key]}<strong className={count ? 'ta-'+key : ''}>{count}</strong><small>{caption}</small>
+          <span>{labels[key]}</span><strong className={count ? 'ta-'+key : ''}>{count}</strong><small>{caption}</small>
         </button>)}
       </div>
+      {late.some(t=>!t.assignee_id)&&<button className="ta-attention" onClick={()=>choose('unassignedLate')}>
+        Просрочено без исполнителя · {late.filter(t=>!t.assignee_id).length} — посмотреть задачи →
+      </button>}
       <div className="ta-grid">
         <aside>
           <div className="ta-panel">

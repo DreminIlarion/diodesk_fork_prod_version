@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ContactLink } from '@/shared/ui/CopyValue';
+import { CopyField } from '@/shared/ui/CopyValue';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
 // pages/ProfilePage.tsx
 
@@ -10,15 +10,15 @@ import {
 } from 'react';
 
 import {
-  User, ArrowRight,
+  ArrowRight,
   Camera,
   Loader2,
-  Mail,
+
   Calendar,
-  Shield,
+
   AtSign,
   Info,
-  Check,
+  Bell, Mail,
   Building2,
 } from 'lucide-react';
 
@@ -106,11 +106,11 @@ function InfoRow({
           shrink-0
         "
       >
-        <Icon className="w-4 h-4 text-[var(--text-primary)]/45" />
+        <Icon className="w-4 h-4 text-[var(--text-secondary)]" />
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="text-sm text-[var(--text-primary)]/40">
+        <p className="text-sm text-[var(--text-secondary)]">
           {label}
         </p>
 
@@ -140,7 +140,7 @@ function ProfileSection({
       className="
         desk-surface rounded-2xl
         border border-[var(--border-color)]
-        bg-[var(--hover-1)]
+        bg-[var(--bg-card)]
         overflow-hidden
       "
     >
@@ -150,7 +150,7 @@ function ProfileSection({
         </h2>
 
         {description && (
-          <p className="mt-1 text-sm text-[var(--text-primary)]/40">
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
             {description}
           </p>
         )}
@@ -303,7 +303,7 @@ export default function ProfilePage() {
         className="
           desk-surface rounded-2xl
           border border-[var(--border-color)]
-          bg-[var(--hover-1)]
+          bg-[var(--bg-card)]
           p-6 sm:p-8
         "
       >
@@ -372,29 +372,11 @@ export default function ProfilePage() {
           {/* USER INFO */}
           <div className="min-w-0 flex-1">
 
-            <h2 className="font-bold text-[var(--text-primary)] break-words">
+            <h2 className="text-2xl font-bold text-[var(--text-primary)] break-words">
               {displayName}
             </h2>
 
-            {profile?.email && (
-              <div className="mt-2">
-                <ContactLink
-                  href={`mailto:${profile.email}`}
-                  className="
-                    inline-flex items-center gap-2
-                    text-base
-                    text-[var(--text-primary)]/50
-                    hover:text-[var(--accent)]
-                    transition-colors
-                    break-all
-                  "
-                >
-                  <Mail className="w-4 h-4 shrink-0" />
-                  {profile.email}
-                </ContactLink>
-              </div>
-            )}
-
+            {profile?.username && <p className="text-sm text-[var(--text-secondary)] mt-1 break-all">@{profile.username}</p>}
             {/* ROLES */}
             {roles.length > 0 && (
               <div className="flex flex-wrap gap-2 mt-4">
@@ -448,23 +430,9 @@ export default function ProfilePage() {
             {profile?.avatar_url && <button type="button" disabled={uploading} onClick={() => void saveAvatar()} className="ml-3 text-[var(--error)]">Удалить фото</button>}
           </div>
 
-          {/* ACCOUNT STATUS */}
-          <div className="hidden lg:flex flex-col items-end self-start">
-            <span
-              className="
-                inline-flex items-center gap-2
-                px-3 py-1.5
-                rounded-lg
-                bg-emerald-500/10
-                border border-emerald-500/20
-                text-sm font-medium
-                text-emerald-500
-              "
-            >
-              <Check className="w-4 h-4" />
-              Учётная запись
-            </span>
-          </div>
+          <Link to="/notifications" className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-color)] px-4 py-3 hover:bg-[var(--hover-2)] transition-colors">
+            <Bell size={18}/> Уведомления <ArrowRight size={16}/>
+          </Link>
         </div>
       </section>
 
@@ -475,42 +443,23 @@ export default function ProfilePage() {
 
         {/* PERSONAL INFO */}
         <ProfileSection
-          title="Личная информация"
-          description="Основные данные пользователя"
+          title="Данные для входа"
+          description="Войти можно по логину или электронной почте"
         >
-          <InfoRow
-            icon={User}
-            label="Полное имя"
-            value={profile?.full_name}
-          />
-
           <InfoRow
             icon={AtSign}
             label="Имя пользователя"
-            value={profile?.username}
+            value={profile?.username?<CopyField value={profile.username}/>:undefined}
           />
 
-          <InfoRow
-            icon={Mail}
-            label="Электронная почта"
-            value={
-              profile?.email ? (
-                <ContactLink
-                  href={`mailto:${profile.email}`}
-                  className="hover:text-[var(--accent)] transition-colors break-all"
-                >
-                  {profile.email}
-                </ContactLink>
-              ) : undefined
-            }
-          />
+          <InfoRow icon={Mail} label="Электронная почта"
+            value={profile?.email?<CopyField value={profile.email}/>:undefined}/>
         </ProfileSection>
 
         {/* ACCOUNT */}
         <div className="space-y-5">
           <ProfileSection
             title="Учётная запись"
-            description="Системная информация"
           >
             <InfoRow
               icon={Calendar}
@@ -518,15 +467,6 @@ export default function ProfilePage() {
               value={formatDate(profile?.created_at)}
             />
 
-            <InfoRow
-              icon={Shield}
-              label="Роли в системе"
-              value={
-                roles.length > 0
-                  ? roles.map(getRoleLabel).join(', ')
-                  : 'Не назначены'
-              }
-            />
           </ProfileSection>
 
           {/* COMPANY */}
@@ -538,7 +478,7 @@ export default function ProfilePage() {
                 flex items-center justify-between gap-4
                 desk-surface rounded-2xl
                 border border-[var(--border-color)]
-                bg-[var(--hover-1)]
+                bg-[var(--bg-card)]
                 p-5
                 hover:bg-[var(--hover-2)]
                 hover:border-[var(--border-hover)]
@@ -555,7 +495,7 @@ export default function ProfilePage() {
                     Контрагент
                   </p>
 
-                  <p className="mt-0.5 text-xs text-[var(--text-primary)]/40">
+                  <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
                     Перейти к данным организации
                   </p>
                 </div>
@@ -571,13 +511,13 @@ export default function ProfilePage() {
               flex items-start gap-3
               rounded-xl
               border border-[var(--border-color)]
-              bg-[var(--hover-1)]
+              bg-[var(--bg-card)]
               p-4
             "
           >
             <Info className="w-4 h-4 text-[var(--text-primary)]/35 shrink-0 mt-0.5" />
 
-            <p className="text-sm leading-relaxed text-[var(--text-primary)]/45">
+            <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
               Для изменения личных данных или ролей обратитесь к администратору системы.
             </p>
           </div>

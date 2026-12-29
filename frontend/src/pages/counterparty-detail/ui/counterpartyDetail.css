@@ -133,3 +133,9 @@
   .cp-feed .cp-meta {display:grid;grid-template-columns:1fr auto;justify-items:start}
   .cp-feed .cp-meta>*:last-child {justify-self:end}
 }
+
+.cp-detail .cp-insights{margin:12px 0;border:1px solid var(--border-color);border-radius:14px;background:var(--bg-card)}
+.cp-insights summary{cursor:pointer;font-weight:600;padding:14px 18px}
+.cp-detail .pd-tabs{display:flex;flex-wrap:wrap;gap:5px;margin-block:16px}
+.cp-detail .pd-tabs button{flex:none;padding:10px 12px}
+.cp-detail .pd-tabs button[aria-pressed=true]{background:var(--hover-2);font-weight:650}

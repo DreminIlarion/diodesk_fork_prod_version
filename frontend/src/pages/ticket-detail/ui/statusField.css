@@ -3,7 +3,7 @@
 .ts-row .ts-field > p { margin-top:7px; }
 .ts-trigger,.ts-option,.ts-save,.ts-reset { display:flex; align-items:center; gap:10px; }
 .ts-trigger { width:100%; min-height:46px; padding:7px 12px; border:1px solid var(--border-strong); border-radius:11px; background:var(--hover-1); text-align:left; transition:background .16s,border-color .16s; }
-.ts-trigger > span:first-of-type { flex:1; min-width:0; overflow-wrap:anywhere; }
+.ts-trigger:not(.ts-assignee) > span:first-of-type,.ts-assignee > span:nth-child(2) { flex:1; min-width:0; overflow-wrap:anywhere; }
 .ts-trigger svg { flex:none; color:var(--text-secondary); }
 .ts-trigger:hover,.ts-trigger[data-state=open] { background:var(--hover-2); }
 .ts-trigger[data-state=open] svg { transform:rotate(180deg); }
@@ -24,3 +24,7 @@
   .ts-row { grid-template-columns:minmax(0,1fr); gap:8px; }
   .ts-save .btn-action { padding-inline:10px; }
 }
+
+.ts-assignee {min-width:0;max-width:100%}
+.ts-assignee > span:first-child {flex:0 0 28px;width:28px;height:28px;overflow:hidden}
+.ts-assignee > span:nth-child(2) {white-space:normal;line-height:1.35}

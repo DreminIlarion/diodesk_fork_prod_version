@@ -95,7 +95,7 @@
 }
 
 .kc-heading {
-  position:relative; z-index:12; transform:translateY(var(--kc-offset,0px));
+  position:relative; z-index:12; transform:translateY(0);
   border-radius:10px 10px 0 0; border-bottom:1px solid var(--border-color);
   background:linear-gradient(var(--hover-1),var(--hover-1)),var(--bg-primary);
 }

@@ -6,7 +6,9 @@ import { ContactLink, CopyField } from '@/shared/ui/CopyValue';
 import { ProfilePhoto } from '@/shared/ui/ProfilePhoto';
 import './company.css';
 import { ActionButton, ActionLink } from '@/shared/ui/ActionButton';
-import { collectPages } from '@/shared/lib/pagination';
+import { linkedProducts } from '@/entities/product/linked';
+import { ProductIdentity } from '@/entities/product/ProductIdentity';
+import { CopyValue } from '@/shared/ui/CopyValue';
 import { SectionHeader } from '@/shared/ui/SectionHeader';
 import { useEntryState } from '@/shared/hooks/useEntryState';
 // pages/MyCompanyPage.tsx
@@ -172,11 +174,9 @@ export default function MyCompanyPage() {
     queryKey: ['counterparties', 'detail', id, 'customers'],
     queryFn: () => counterpartiesApi.getCustomers(id), enabled: enabled && canViewEmployees,
   });
-  const { data: products = [], isLoading: loadingProducts } = useQuery({
-    queryKey: ['counterparties', 'detail', id, 'products', 'all'], enabled,
-    queryFn: async () => (await collectPages<any>((page, size) =>
-      counterpartiesApi.getProducts(id, page, size))).items,
-  });
+  const productQuery = useQuery({...linkedProducts(id), enabled:enabled && !!id});
+  const products = productQuery.data?.items ?? [];
+  const loadingProducts = productQuery.isPending;
   const { data: feed, isLoading: loadingTickets } = useQuery({
     queryKey: ['tickets', 'my-company', id, ticketsPage], enabled,
     queryFn: ({ signal }) => ticketsApi.getAll(ticketsPage, 10, {}, signal),
@@ -531,6 +531,8 @@ export default function MyCompanyPage() {
                   <div className="flex justify-center py-16">
                     <Loader2 className="w-8 h-8 animate-spin text-[var(--text-primary)]/20" />
                   </div>
+                ) : productQuery.isError ? (
+                  <button data-control onClick={()=>void productQuery.refetch()}>Не удалось загрузить продукты. Повторить</button>
                 ) : products.length === 0 ? (
                   <div className="text-center py-16">
                     <Package size={36} className="text-[var(--text-primary)]/15 mx-auto mb-4" />
@@ -538,24 +540,20 @@ export default function MyCompanyPage() {
                     <p className="text-[var(--text-primary)]/40 text-sm">Продукты появятся после привязки вашим менеджером</p>
                   </div>
                 ) : (
-                  <div className="divide-y divide-[var(--border-color)]">
-                    {products.map((product: any) => (
-                      <div key={product.id} className="flex items-center gap-4 py-4 px-2">
-                        <div className="w-10 h-10 rounded-xl bg-[var(--hover-1)] flex items-center justify-center flex-shrink-0">
-                          <Package className="w-5 h-5 text-[var(--text-primary)]/40" />
+                  <div className="grid gap-4 min-w-0">
+                    {products.map(({id,product,serial_number}) => (
+                      <article key={id} className="pc-record grid gap-3 p-4" data-category={product.category}
+                        style={{gridTemplateColumns:'minmax(0,1fr) auto',gridTemplateAreas:'"kind status" "title title" "meta meta" "numbers numbers"'}}>
+                        <ProductIdentity product={product}/>
+                        <div style={{gridArea:'numbers'}} className="flex flex-wrap gap-4 border-t border-[var(--border-color)] pt-3">
+                          <div className="min-w-0"><small className="block">Серийный номер</small>
+                            {serial_number?<CopyValue value={serial_number}>{serial_number}</CopyValue>:'Не указан'}
+                          </div>
+                          {product.registration_number && <div className="min-w-0"><small className="block">Регистрационный номер</small>
+                            <CopyValue value={product.registration_number}>{product.registration_number}</CopyValue>
+                          </div>}
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-base font-semibold text-[var(--text-primary)] truncate">
-                            {product.display_name || product.name}
-                          </p>
-                          <p className="text-sm text-[var(--text-primary)]/40 truncate">{product.vendor}</p>
-                        </div>
-                        {product.environment && (
-                          <span className="px-2.5 py-1 rounded-lg text-sm font-medium bg-[var(--hover-1)] border border-[var(--border-color)] text-[var(--text-primary)]/60 flex-shrink-0">
-                            {product.environment}
-                          </span>
-                        )}
-                      </div>
+                      </article>
                     ))}
                   </div>
                 )}

@@ -16,7 +16,7 @@
 .ins-link,.ins-scope>a{font-weight:550;text-decoration:underline;text-underline-offset:4px;margin-right:12px}
 .ins-scope input{border:1px solid var(--border-color);padding:9px 12px;border-radius:9px;background:var(--bg-card);max-width:170px}
 .ins-metrics,.ins-pair{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
-.ins-metrics a{display:flex;flex-direction:column;justify-content:space-between;gap:12px;border:1px solid var(--border-color);background:var(--bg-card);border-radius:14px;padding:15px;color:var(--text-secondary);font-size:14px}
+.ins-metrics > :is(a,div){display:flex;flex-direction:column;justify-content:space-between;gap:12px;border:1px solid var(--border-color);background:var(--bg-card);border-radius:14px;padding:15px;color:var(--text-secondary);font-size:14px}
 .ins-metrics b{color:var(--text-primary);font-size:26px}
 .ins-pair{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
 .ins-pair .pf-chart>div>div{height:150px}

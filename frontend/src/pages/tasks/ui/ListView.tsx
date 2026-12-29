@@ -1,7 +1,7 @@
 import { GripVertical } from 'lucide-react';
 import { useStageBranches } from '@/widgets/task-gantt/useStageBranches';
 import { BoardGantt } from './BoardGantt';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useEntryState } from '@/shared/hooks/useEntryState';
 import { ChevronDown, ChevronRight, Layers } from 'lucide-react';
 import type { SimpleUser, CounterpartyCustomer, TaskStatus } from '@/entities/types';
@@ -21,6 +21,9 @@ type RowProps = {
   onView: (task: TaskViewItem) => void;
 };
 
+const shortDue = new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short'});
+const fullDue = new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',year:'numeric'});
+
 function TaskRow({ movers,task, umap, onView, depth = 0, guides = [], summary, count, toggle, folded, now }: RowProps & {
   movers?:ReturnType<typeof useStageBranches>;task: TaskViewItem; now: number; depth?: number; guides?: boolean[]; summary?: {count:number;done:number}; count?: number; folded?: boolean; toggle?: () => void;
 }) {
@@ -36,10 +39,9 @@ function TaskRow({ movers,task, umap, onView, depth = 0, guides = [], summary, c
   const late = overdue(task);
   const date = due == null ? null : new Date(due);
   const today = date?.toDateString() === new Date().toDateString();
-  const label = date?.toLocaleDateString('ru-RU', {
-    day: 'numeric', month: 'short',
-    year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
-  });
+  const label = date && Number.isFinite(date.getTime())
+    ? (date.getFullYear() === new Date().getFullYear() ? shortDue : fullDue).format(date)
+    : undefined;
 
   return (
     <>
@@ -124,7 +126,7 @@ export function ListView({ columns, more, moreCol, ...rowProps }: RowProps & {
   moreCol: TaskStatus | null;
 }) {
   const [collapsed,setCollapsed] = useEntryState<TaskStatus[]>('collapsed-task-statuses', []);
-  const tasks = columns.flatMap(column => column.tasks.items);
+  const tasks = useMemo(()=>columns.flatMap(column => column.tasks.items),[columns]);
   const [mode, setMode] = useEntryState<'tree'|'status'|'gantt'>('tasks-list-mode', 'tree');
   const tree = mode !== 'status';
   const movers=useStageBranches(tasks,'','task-list');
@@ -132,7 +134,9 @@ export function ListView({ columns, more, moreCol, ...rowProps }: RowProps & {
   const setFolded=(next:Set<string>)=>movers.save([...next]);
   const timers = tasks.filter(task=>task.status==='in_progress' && task.working_since).length;
   const now = useWorkClock(timers>0);
-  const { rows, branches } = taskTree(tasks, folded);
+  const fullTree = useMemo(()=>taskTree(mode==='tree'?tasks:[],new Set()),[tasks,mode]);
+  const {rows:allRows,branches}=fullTree;
+  const rows=mode==='tree' && folded.size?taskTree(tasks,folded).rows:allRows;
   const families: (typeof rows)[] = [];
   if (mode === 'tree') {
     for (const row of rows) {
@@ -140,7 +144,7 @@ export function ListView({ columns, more, moreCol, ...rowProps }: RowProps & {
       families[families.length-1].push(row);
     }
   }
-  const allRows = folded.size ? taskTree(tasks,new Set()).rows : rows;
+
   const totals = new Map<string,{count:number; done:number}>();
   let root = '';
   for (const row of allRows) {

@@ -181,7 +181,8 @@ async def test_archive_stops_timer_and_persists_worked_hours(
         assert stored.working_since is None
         assert stored.assignee_id is None
         assert stored.reviewer_id is None
-        assert stored.actual_hours == Decimal(1)
+        # A stale timer on a blocked task must not count as work.
+        assert stored.actual_hours == (Decimal(1) if status == TaskStatus.IN_PROGRESS else Decimal(0))
 
 
 async def test_repeated_archive_does_not_duplicate_history_or_cancel_reopened_child(

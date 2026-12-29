@@ -1,40 +1,55 @@
-import { Link } from 'react-router-dom';
-import { useTaskPages } from '@/entities/task/useTaskPages';
-import { useEntryState } from '@/shared/hooks/useEntryState';
+import {Link} from 'react-router-dom';
+import {useTaskPages} from '@/entities/task/useTaskPages';
+import {useEntryState} from '@/shared/hooks/useEntryState';
+import type {TaskViewItem} from '@/entities/task/view';
+import {ST_LABEL} from '@/entities/task/labels';
+import {workTime,useMinuteClock} from '@/entities/ticket/ui/WorkTime';
+import {spent,dateKey,dateText} from '@/widgets/task-gantt/stageHours';
 
-export function PersonalDeadlines() {
-  const board = useTaskPages({type:'my'},{size:20},true,true);
-  const [selected,select] = useEntryState('home-deadline',-1);
-  const [limit,setLimit] = useEntryState('home-deadline-limit',3);
-  const now = new Date();
-  const day = Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
-  const tasks = board.data?.pages.flatMap(page=>page.columns.flatMap(col=>col.tasks.items))
-    .filter(t=>t.due_date && !['done','cancelled'].includes(t.status))
-    .map(t=>({...t,days:(Date.parse(t.due_date!.slice(0,10))-day)/86400000}))
-    .filter(t=>t.days<=7).sort((a,b)=>a.days-b.days) ?? [];
-  const groups = [tasks.filter(t=>t.days<0),tasks.filter(t=>!t.days),tasks.filter(t=>t.days>0)];
-  const items = groups[selected] || tasks;
-  return <section className="hd-panel hd-deadlines">
-    <header><h2>Мои сроки</h2><Link to="/tasks?view=list">Все задачи</Link></header>
-    {board.isError ? <button onClick={()=>void board.refetch()}>Повторить загрузку задач</button> :
-      board.isPending || board.hasNextPage ? <p>Проверяем сроки…</p> : !tasks.length ?
-      <p>Нет просроченных задач и сроков на ближайшие 7 дней.</p> : <>
-      <div className="hd-days" aria-label="Сроки задач">{['Просрочено','Сегодня','След. 7 дней'].map((title,i)=>
-        <button key={title} aria-pressed={i===selected} onClick={()=>{select(i===selected?-1:i);setLimit(3)}}>
-          <span>{title}</span><b>{groups[i].length}</b>
-
-        </button>)}</div>
-      {!items.length && <p>В этой группе нет задач.</p>}
-      {items.slice(0,limit).map(t=><Link className="hd-mini" state={{fromDashboard:true}} key={t.id} to={'/tasks/'+t.id}>
-        <time dateTime={t.due_date!.slice(0,10)} data-late={t.days<0}>
-          <b>{Number(t.due_date!.slice(8,10))}</b>
-          {new Date(t.due_date!.slice(0,10)+'T12:00:00').toLocaleDateString('ru-RU',{month:'short'}).replace('.','')}
-        </time>
-        <span>{t.title}<small>{t.project?.name || t.number}</small></span>
-      </Link>)}
-      {items.length>3 && <button className="hd-more" onClick={()=>setLimit(limit<items.length?limit+5:3)}>
-        {limit<items.length ? 'Показать ещё · '+(items.length-limit) : 'Свернуть'}
-      </button>}
+export function PersonalDeadlines({uid}:{uid:string}) {
+  const board=useTaskPages({type:'my'},{size:20},true,true);
+  const [selected,select]=useEntryState('daily-tasks-'+uid,0);
+  const [limit,setLimit]=useEntryState('daily-limit-'+uid,3);
+  const now=useMinuteClock(true);
+  const today=dateKey(new Date(now).toISOString());
+  const tasks:TaskViewItem[]=board.data?.pages.flatMap(page=>page.columns.flatMap(col=>col.tasks.items))
+    .filter(t=>t.assignee_id===uid&&!['done','cancelled'].includes(t.status))??[];
+  const items=tasks.map(t=>{
+    const plan=Number(t.estimated_hours)||0;
+    const fact=spent(t,now);
+    const due=dateKey(t.due_date);
+    return {t,plan,fact,due,late:!!due&&due<today,over:plan>0&&fact>plan};
+  }).sort((a,b)=>Number(b.late)-Number(a.late)||(a.due||'Z').localeCompare(b.due||'Z'));
+  const groups=[items.filter(i=>i.t.status==='in_progress'),items.filter(i=>i.late),
+    items.filter(i=>i.over),items.filter(i=>i.due===today),items];
+  const index=groups[selected]?.length?selected:4;
+  const rows=groups[index];
+  const estimated=items.filter(i=>i.plan>0);
+  const total=estimated.reduce((sum,i)=>sum+i.plan,0);
+  const actual=estimated.reduce((sum,i)=>sum+i.fact,0);
+  return <section className="hd-panel day-tasks">
+    <header><h2>Мои задачи</h2><Link to="/tasks?view=list">К списку ↗</Link></header>
+    {board.isError?<button onClick={()=>void board.refetch()}>Повторить загрузку</button>:
+    board.isPending||board.hasNextPage?<p>Проверяем сроки…</p>:!items.length?<p>Нет открытых задач на вас.</p>:<>
+      {!!total&&<div className="day-budget">
+        <div><strong>{workTime(actual*3600)}</strong> из {workTime(total*3600)} по плану</div>
+        <progress value={Math.min(actual,total)} max={total} aria-label="Расход запланированного времени"/>
+        <small>Открытые задачи с оценкой · {estimated.length} из {items.length}</small>
+      </div>}
+      <div className="day-filters">
+        {['В работе','Просрочено','Сверх плана','Сегодня','Все'].map((name,i)=>
+          <button key={name} disabled={!groups[i].length} aria-pressed={index===i}
+            onClick={()=>{select(i);setLimit(3)}}>{name} <b>{groups[i].length}</b></button>)}
+      </div>
+      {rows.slice(0,limit).map(({t,plan,fact,due,late,over})=>
+        <Link key={t.id} className="day-task" to={'/tasks/'+t.id} state={{fromDashboard:true}}>
+          <small>{[t.project?.name||t.number,t.stage_name].filter(Boolean).join(' · ')}</small>
+          <strong>{t.title}</strong>
+          <small data-risk={late}>{ST_LABEL[t.status]}{due?' · '+(late?'Срок прошёл ':'до ')+dateText(due):' · Без срока'}</small>
+          <small data-risk={over}>Факт {workTime(fact*3600)}{plan?' / план '+workTime(plan*3600):' · Без оценки'}</small>
+        </Link>)}
+      {rows.length>3&&<button className="hd-more" onClick={()=>setLimit(limit<rows.length?limit+5:3)}>
+        {limit<rows.length?'Показать ещё':'Свернуть'}</button>}
     </>}
   </section>;
 }

@@ -10,6 +10,7 @@ from alembic import context
 from src.core.settings import settings
 from ddf.infra.database.sqlalchemy import Base
 
+from src.employee_work import tables as employee_work_tables  # noqa: F401
 from src.crm.infra.models import CounterpartyOrm
 from src.feedbacks.infra.models import FeedbackOrm
 from src.iam.infra.models import InvitationOrm, UserOrm

@@ -105,6 +105,8 @@ export function StageDetail({readOnly, stage, stages, users, currentUserId, busy
           <strong>{stage.started_at?formatDate(stage.started_at):'Нет даты начала'}{stage.completed_at?' — '+formatDate(stage.completed_at):''}</strong>
           {stage.started_at&&!stage.completed_at&&<span>{stage.status==='skipped'?'Этап пропущен':'Ещё не завершён'}</span>}
         </div>
+        {readOnly && stage.responsible_id && users[stage.responsible_id]?.full_name &&
+          <div><small>Ответственный</small><strong>{users[stage.responsible_id].full_name}</strong></div>}
         {!readOnly && <>
           <div><small>Ответственный</small>
             <ResponsibleField key={stage.id+(stage.responsible_id??'')} users={users} value={stage.responsible_id??''} busy={busy} onSave={onAssign}/>
@@ -117,7 +119,7 @@ export function StageDetail({readOnly, stage, stages, users, currentUserId, busy
           </div>
         </>}
       </section>
-      {hasScope ? <details className="sd-criteria" key={stage.id}>
+      {hasScope ? <details open={readOnly || undefined} className="sd-criteria" key={stage.id}>
         <summary>Описание и критерии приёмки{stage.completion_criteria?.length?' · '+stage.completion_criteria.length:''}</summary>
         {stage.description&&<p className="whitespace-pre-wrap">{stage.description}</p>}
         {!!stage.completion_criteria?.length&&<ol>{stage.completion_criteria.map((c,i)=><li key={i}>{c}</li>)}</ol>}

@@ -1,4 +1,4 @@
-import {useEffect,useState,useRef} from 'react';
+import {memo,useCallback,useEffect,useMemo,useState,useRef} from 'react';
 import {Link,useLocation} from 'react-router-dom';
 import {useQueryClient,useMutation} from '@tanstack/react-query';
 import './branchMove.css';
@@ -11,7 +11,7 @@ import {useEntryState} from '@/shared/hooks/useEntryState';
 
 export function useStageBranches(tasks:Task[],projectId:string,view:string,initial:string[]=[]){
   const [ids,save]=useEntryState<string[]>('branches-'+view,initial);
-  const fold=new Set(ids);
+  const fold=useMemo(()=>new Set(ids),[ids]);
   function toggle(id:string){save(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id])}
   const [notice,setNotice]=useState<{id:string;old:string|null;label:string;undo:boolean}>();
 
@@ -22,7 +22,7 @@ export function useStageBranches(tasks:Task[],projectId:string,view:string,initi
     return ()=>window.clearTimeout(timer);
   },[flash]);
   const client=useQueryClient();
-  const byId=new Map(tasks.map(t=>[t.id,t]));
+  const byId=useMemo(()=>new Map(tasks.map(t=>[t.id,t])),[tasks]);
   const {key:entry}=useLocation();
   const storage='stage-anchor-'+entry;
   useEffect(()=>{
@@ -113,39 +113,20 @@ export function useStageBranches(tasks:Task[],projectId:string,view:string,initi
     state.node=node;
     state.parent=id??null;
   }
-  function relocate(task:Task,parent:string|null){
-    if(move.isPending)return;
+  const {mutate,isPending}=move;
+  const relocate=useCallback((task:Task,parent:string|null)=>{
+    if(isPending)return;
     setNotice(undefined);
-    move.mutate({id:task.id,parent,old:parentIdOf(task)??null});
-    if(parent && fold.has(parent))toggle(parent);
-  }
+    mutate({id:task.id,parent,old:parentIdOf(task)??null});
+    if(parent)save(old=>old.includes(parent)?old.filter(x=>x!==parent):old);
+  },[isPending,mutate,save]);
   function lift(task:Task){
     const old=parentIdOf(task);
     if(!old)return null;
     const current=byId.get(old);
     const next=current && parentIdOf(current);
-    const destination=next && byId.get(next);
-    const allowed=destination && canCreateSubtask(destination) && destination.stage_id===task.stage_id && destination.project_id===task.project_id;
-    const label='Изменить уровень '+task.number;
-    return <Menu.Root modal={false}>
-      <Menu.Trigger className="bm-lift" disabled={move.isPending} title="Поднять на уровень или сделать самостоятельной" aria-label={label}
-        onClick={e=>e.stopPropagation()}><CornerLeftUp size={16}/></Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Content className="bm-levels" align="start" sideOffset={5} collisionPadding={8}
-          onClick={e=>e.stopPropagation()} onCloseAutoFocus={e=>e.preventDefault()}>
-          <Menu.Label>{task.number} · Изменить уровень</Menu.Label>
-          {(!current || next) && <Menu.Item disabled={!allowed} onSelect={()=>{if(next && allowed)relocate(task,next)}}>
-            Поднять на один уровень
-            <small>{allowed && destination?'Новый родитель — '+destination.number+' · '+destination.title:
-              destination?'Нельзя вложить в '+destination.number:'Родитель вне текущего списка'}</small>
-          </Menu.Item>}
-          <Menu.Item onSelect={()=>relocate(task,null)}>
-            Сделать самостоятельной
-            <small>{task.stage_id?'Верхний уровень этого этапа':'Верхний уровень без родителя'}</small>
-          </Menu.Item>
-        </Menu.Content>
-      </Menu.Portal>
-    </Menu.Root>;
+    return <LevelMenu task={task} current={current} destination={next?byId.get(next):undefined}
+      pending={isPending} relocate={relocate}/>;
   }
   const dragProps=(task:Task)=>({
     draggable:false,
@@ -189,3 +170,34 @@ export function useStageBranches(tasks:Task[],projectId:string,view:string,initi
   </div>:null;
   return {fold,save,toggle,lift,dragProps,target,plus,bar,byId};
 }
+
+
+// Keep menus of unaffected branches mounted when folding a sibling.
+const LevelMenu = memo(function LevelMenu({task,current,destination,pending,relocate}:{
+  task:Task; current?:Task; destination?:Task; pending:boolean;
+  relocate:(task:Task,parent:string|null)=>void;
+}){
+    const next=current && parentIdOf(current);
+
+    const allowed=destination && canCreateSubtask(destination) && destination.stage_id===task.stage_id && destination.project_id===task.project_id;
+    const label='Изменить уровень '+task.number;
+    return <Menu.Root modal={false}>
+      <Menu.Trigger className="bm-lift" disabled={pending} title="Поднять на уровень или сделать самостоятельной" aria-label={label}
+        onClick={e=>e.stopPropagation()}><CornerLeftUp size={16}/></Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Content className="bm-levels" align="start" sideOffset={5} collisionPadding={8}
+          onClick={e=>e.stopPropagation()} onCloseAutoFocus={e=>e.preventDefault()}>
+          <Menu.Label>{task.number} · Изменить уровень</Menu.Label>
+          {(!current || next) && <Menu.Item disabled={!allowed} onSelect={()=>{if(next && allowed)relocate(task,next)}}>
+            Поднять на один уровень
+            <small>{allowed && destination?'Новый родитель — '+destination.number+' · '+destination.title:
+              destination?'Нельзя вложить в '+destination.number:'Родитель вне текущего списка'}</small>
+          </Menu.Item>}
+          <Menu.Item onSelect={()=>relocate(task,null)}>
+            Сделать самостоятельной
+            <small>{task.stage_id?'Верхний уровень этого этапа':'Верхний уровень без родителя'}</small>
+          </Menu.Item>
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>;
+});

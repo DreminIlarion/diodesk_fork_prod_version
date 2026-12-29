@@ -69,6 +69,10 @@ def map_ticket_to_view_response(
     )
 
     return TicketViewResponse(
+        working_since=ticket.working_since,
+        first_worked_at=ticket.first_worked_at,
+        work_seconds=ticket.work_seconds,
+        work_partial=ticket.work_partial,
         id=ticket.id,
         approved_at=ticket.approved_at,
         resolved_at=ticket.resolved_at,
@@ -134,6 +138,10 @@ def map_comment_with_reactions_to_response(
 
 def map_ticket_to_response(ticket: Ticket) -> TicketResponse:
     return TicketResponse(
+        working_since=ticket.working_since,
+        first_worked_at=ticket.first_worked_at,
+        work_seconds=ticket.work_seconds,
+        work_partial=ticket.work_partial,
         id=ticket.id,
         created_at=ticket.created_at,
         updated_at=ticket.updated_at,
