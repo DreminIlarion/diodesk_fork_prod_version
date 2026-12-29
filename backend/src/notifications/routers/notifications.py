@@ -15,9 +15,12 @@ from ...iam.security import check_token_version, validate_token
 from ...shared.dependencies import PaginationDep, sse_manager
 from ...shared.schemas import Page, Pagination
 from ..dependencies import NotificationRepoDep, NotificationServiceDep, get_notification_repo
+from ..domain.vo import NotificationType
 from ..mappers import map_notification_to_response
 from ..preferences import router as preferences_router
 from ..schemas import NotificationResponse, UnreadCountOut
+
+TypeFilter = Annotated[list[NotificationType] | None, Query(alias="type")]
 
 logger = logging.getLogger(__name__)
 
@@ -41,11 +44,12 @@ async def get_my_notifications(
         repository: NotificationRepoDep,
         pagination: PaginationDep,
         counterparty_id: UUID | None = None,
+        types: TypeFilter = None,
         unread_only: Annotated[
             bool, Query(..., description="Учитывать только непрочитанные")
         ] = False,
 ) -> Page[NotificationResponse]:
-    page = await repository.get_by_user(current_user.id, pagination, unread_only, counterparty_id)
+    page = await repository.get_by_user(current_user.id, pagination, unread_only, counterparty_id, types)
     return page.to_response(map_notification_to_response)
 
 
@@ -56,9 +60,10 @@ async def get_my_notifications(
     summary="Получение количества непрочитанных уведомлений",
 )
 async def get_unread_count(
-        current_user: CurrentUserDep, repository: NotificationRepoDep, counterparty_id: UUID | None = None
+        current_user: CurrentUserDep, repository: NotificationRepoDep, counterparty_id: UUID | None = None,
+        types: TypeFilter = None,
 ) -> UnreadCountOut:
-    return {"unread_count": await repository.get_unread_count(current_user.id, counterparty_id)}
+    return {"unread_count": await repository.get_unread_count(current_user.id, counterparty_id, types)}
 
 
 @router.patch(
@@ -78,9 +83,10 @@ async def mark_as_read(
 
 @router.patch("/read-all", status_code=status.HTTP_204_NO_CONTENT)
 async def mark_all_as_read(
-        current_user: CurrentUserDep, service: NotificationServiceDep, counterparty_id: UUID | None = None
+        current_user: CurrentUserDep, service: NotificationServiceDep, counterparty_id: UUID | None = None,
+        types: TypeFilter = None,
 ) -> None:
-    await service.mark_all_as_read(current_user.id, counterparty_id)
+    await service.mark_all_as_read(current_user.id, counterparty_id, types)
 
 
 @broker_router.subscriber(

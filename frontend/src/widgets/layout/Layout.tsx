@@ -56,7 +56,7 @@ export default function Layout() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)]">
+    <div className="desk-shell min-h-screen">
       <div className="flex">
         <Sidebar isOpen={sidebarOpen} onClose={closeMenu} collapsed={collapsed} />
 
@@ -66,7 +66,7 @@ export default function Layout() {
             else setSidebarOpen(true);
           }} />
 
-          <main id="main-content" className="flex-1 p-3 md:p-3 lg:p-3 bg-[var(--bg-primary)] min-w-0">
+          <main id="main-content" className="shell-workspace flex-1 min-w-0">
             <Outlet />
           </main>
         </div>

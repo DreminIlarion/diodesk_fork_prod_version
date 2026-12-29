@@ -282,7 +282,7 @@ export function RoadmapView({
 
                   {responsible && (
                     <div className="mt-3 flex items-center gap-2 border-t border-[var(--border-color)] pt-3">
-                      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] text-[9px] font-bold text-white">
+                      <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg person-fallback text-[9px] font-bold">
                         <ProfilePhoto src={responsible.avatar_url}>{getInitials(responsible.full_name)}</ProfilePhoto>
                       </div>
                       <span className="truncate text-xs text-[var(--text-secondary)]">

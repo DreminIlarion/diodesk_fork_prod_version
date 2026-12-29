@@ -40,6 +40,7 @@ export default function ProjectDetailPage() {
     loading,
     project,
     canEdit,
+    canCreateTicket,
     statusMenuRef,
     setStatusMenuOpen,
     changingStatus,
@@ -156,27 +157,31 @@ export default function ProjectDetailPage() {
                   )}
                 </div>
               </div>
-              {canEdit && isActive && (
+              {canCreateTicket && isActive && (
                 <div className="pd-actions">
                   <ActionLink className="pd-create" state={{ticketOrigin:true}} to={`/tickets/new?project_id=${project.id}`}>
                     <Plus size={16}/>Создать заявку
                   </ActionLink>
-                  <ActionButton variant="edit"
-                    type="button"
-                    onClick={() => setShowEditProjectModal(true)}
-                    title="Редактировать проект"
-                    aria-label="Редактировать проект"
-                  >
-                    <Pencil size={16} /><span>Редактировать</span>
-                  </ActionButton>
-                  <button
-                    type="button"
-                    onClick={() => setShowArchiveModal(true)}
-                    title="Архивировать проект"
-                    aria-label="Архивировать проект"
-                  >
-                    <Archive size={17} />
-                  </button>
+                  {canEdit && (
+                    <>
+                      <ActionButton variant="edit"
+                        type="button"
+                        onClick={() => setShowEditProjectModal(true)}
+                        title="Редактировать проект"
+                        aria-label="Редактировать проект"
+                      >
+                        <Pencil size={16} /><span>Редактировать</span>
+                      </ActionButton>
+                      <button
+                        type="button"
+                        onClick={() => setShowArchiveModal(true)}
+                        title="Архивировать проект"
+                        aria-label="Архивировать проект"
+                      >
+                        <Archive size={17} />
+                      </button>
+                    </>
+                  )}
                 </div>
               )}
             </div>

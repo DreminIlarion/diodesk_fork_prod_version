@@ -27,7 +27,7 @@ def customer_can_view(subject, ticket) -> bool:
     return bool(
         subject.counterparty_id
         and subject.counterparty_id == ticket.counterparty_id
-        and (UserRole.CUSTOMER_ADMIN in subject.roles or subject.id == ticket.reporter_id)
+        and (UserRole.CUSTOMER_ADMIN in subject.roles or subject.id in (ticket.reporter_id, getattr(ticket, 'assignee_id', None)))
     )
 
 
@@ -40,8 +40,12 @@ class TicketAuthZService:
             subject: Subject,
             counterparty_id: UUID | None = None,
             project_id: UUID | None = None,
+            project_owner_id: UUID | None = None,
     ) -> PermissionResult:
         rules = [IsAdminRule(subject), SameCounterpartyRule(subject, counterparty_id)]
+
+        if project_id and project_owner_id == subject.id:
+            return PermissionResult(True)
 
         if project_id:
             member = await self.member_repo.find(project_id, subject.id)
@@ -118,7 +122,10 @@ class TicketAuthZService:
     @staticmethod
     def can_edit_ticket(subject: Subject, ticket: Ticket) -> PermissionResult:
         if subject.has_any_role(UserRole.customer_roles()):
-            return PermissionResult(customer_can_view(subject, ticket), "Ticket outside customer scope")
+            return PermissionResult(
+                customer_can_view(subject, ticket) and (subject.has_role(UserRole.CUSTOMER_ADMIN) or subject.id == ticket.reporter_id),
+                "Ticket outside customer scope",
+            )
         rules = [
             IsAdminRule(subject),
             IsTicketReporterRule(subject, ticket),
@@ -166,7 +173,7 @@ class TicketAuthZService:
         return (
             (isinstance(subject, CurrentUser) or subject.is_user)
             and bool({UserRole.CUSTOMER, UserRole.CUSTOMER_ADMIN}.intersection(subject.roles))
-            and subject.id in (ticket.reporter_id, ticket.created_by)
+            and subject.id in (ticket.reporter_id, getattr(ticket, 'assignee_id', None))
         )
 
     async def can_reopen_ticket(self, subject: Subject, ticket: Ticket) -> PermissionResult:

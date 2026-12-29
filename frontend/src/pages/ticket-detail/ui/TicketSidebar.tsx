@@ -26,8 +26,8 @@ export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDet
         {ticket.assignee_id ? (
           <div className="td-assignee">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-red-700 to-red-800 flex items-center justify-center shadow-sm">
-                <ProfilePhoto src={model.getAvatar(ticket.assignee_id)}><User className="w-6 h-6 text-white" /></ProfilePhoto>
+              <div className="w-12 h-12 rounded-full person-fallback flex items-center justify-center shadow-sm">
+                <ProfilePhoto src={model.getAvatar(ticket.assignee_id)}><User className="w-6 h-6" /></ProfilePhoto>
               </div>
               <div>
                 <p className="font-semibold text-[var(--text-primary)] text-base">
@@ -149,8 +149,8 @@ export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDet
 
             return (
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-[var(--accent)] flex items-center justify-center">
-                  <ProfilePhoto src={model.getAvatar(reporterId || createdById)}><User className="w-6 h-6 text-white" /></ProfilePhoto>
+                <div className="w-12 h-12 rounded-xl person-fallback flex items-center justify-center">
+                  <ProfilePhoto src={model.getAvatar(reporterId || createdById)}><User className="w-6 h-6" /></ProfilePhoto>
                 </div>
                 <div>
                   <p className="font-semibold text-[var(--text-primary)] text-base">
@@ -177,8 +177,8 @@ export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDet
           if (fallbackName) {
             return (
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-[var(--accent)] flex items-center justify-center">
-                  <ProfilePhoto src={model.getAvatar(fallbackId)}><User className="w-6 h-6 text-white" /></ProfilePhoto>
+                <div className="w-12 h-12 rounded-xl person-fallback flex items-center justify-center">
+                  <ProfilePhoto src={model.getAvatar(fallbackId)}><User className="w-6 h-6" /></ProfilePhoto>
                 </div>
                 <div>
                   <p className="font-semibold text-[var(--text-primary)] text-base">
@@ -192,8 +192,8 @@ export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDet
           if (createdById === user?.id) {
             return (
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-[var(--accent)] flex items-center justify-center">
-                  <ProfilePhoto src={user?.avatar_url}><User className="w-6 h-6 text-white" /></ProfilePhoto>
+                <div className="w-12 h-12 rounded-xl person-fallback flex items-center justify-center">
+                  <ProfilePhoto src={user?.avatar_url}><User className="w-6 h-6" /></ProfilePhoto>
                 </div>
                 <div>
                   <p className="font-semibold text-[var(--text-primary)] text-base">

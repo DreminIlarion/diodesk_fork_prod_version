@@ -1,36 +1,13 @@
+import { useState, useEffect, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CopyField } from '@/shared/ui/CopyValue';
-import { SectionHeader } from '@/shared/ui/SectionHeader';
-// pages/ProfilePage.tsx
-
-import {
-  useState,
-  useEffect,
-  useRef,
-} from 'react';
-
-import {
-  ArrowRight,
-  Camera,
-  Loader2,
-
-  Calendar,
-
-  AtSign,
-  Info,
-  Bell, Mail,
-  Building2,
-} from 'lucide-react';
-
 import { Link } from 'react-router-dom';
-
+import { ArrowUpRight, Camera, Loader2, CalendarDays, AtSign, Bell, Mail, Building2, Trash2, ShieldCheck, Phone } from 'lucide-react';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { authApi } from '@/entities/api/client';
+import { companyDetail } from '@/entities/api/directories';
+import { CopyField, ContactLink } from '@/shared/ui/CopyValue';
 import { useToast } from '@/shared/ui/use-toast';
-
-/* ═══════════════════════════════════════════════════════════════════
-   ROLES
-   ═══════════════════════════════════════════════════════════════════ */
+import './profile.css';
 
 const ROLE_LABELS: Record<string, string> = {
   customer: 'Клиент',
@@ -75,98 +52,6 @@ function formatDate(date?: string | null): string {
   });
 }
 
-/* ═══════════════════════════════════════════════════════════════════
-   INFO ROW
-   ═══════════════════════════════════════════════════════════════════ */
-
-function InfoRow({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: React.ElementType;
-  label: string;
-  value?: React.ReactNode;
-}) {
-  return (
-    <div
-      className="
-        flex items-start gap-3
-        py-4
-        border-b border-[var(--border-color)]
-        last:border-b-0
-      "
-    >
-      <div
-        className="
-          w-9 h-9
-          rounded-lg
-          bg-[var(--hover-2)]
-          flex items-center justify-center
-          shrink-0
-        "
-      >
-        <Icon className="w-4 h-4 text-[var(--text-secondary)]" />
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <p className="text-sm text-[var(--text-secondary)]">
-          {label}
-        </p>
-
-        <div className="mt-1 text-base font-medium text-[var(--text-primary)] break-words">
-          {value || 'Не указано'}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════════════
-   SECTION
-   ═══════════════════════════════════════════════════════════════════ */
-
-function ProfileSection({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section
-      className="
-        desk-surface rounded-2xl
-        border border-[var(--border-color)]
-        bg-[var(--bg-card)]
-        overflow-hidden
-      "
-    >
-      <div className="px-6 py-5 border-b border-[var(--border-color)]">
-        <h2 className="text-lg font-semibold text-[var(--text-primary)]">
-          {title}
-        </h2>
-
-        {description && (
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            {description}
-          </p>
-        )}
-      </div>
-
-      <div className="px-6">
-        {children}
-      </div>
-    </section>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════════════
-   PROFILE PAGE
-   ═══════════════════════════════════════════════════════════════════ */
-
 export default function ProfilePage() {
   const { user, setUser } = useAuthStore();
   const { toast } = useToast();
@@ -179,20 +64,20 @@ export default function ProfilePage() {
     queryFn: () => authApi.getMyProfile(),
   });
   const profile = result.data ?? user;
-  const loading = result.isLoading;
+  const loading = result.isLoading && !profile;
   const [uploading, setUploading] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const roles: string[] = profile?.roles ?? [];
+  const roles: string[] = profile?.roles?.length ? profile.roles : profile?.role ? [profile.role] : [];
 
   const isCustomer =
     roles.includes('customer') ||
     roles.includes('customer_admin');
 
-  /* ═══════════════════════════════════════════════════════════════
-     LOAD PROFILE
-     ═══════════════════════════════════════════════════════════════ */
+  const companyId = isCustomer ? profile?.counterparty_id || '' : '';
+  const company = useQuery({ ...companyDetail(companyId), enabled: !!companyId });
+  const org = company.data;
 
   useEffect(() => {
     if (result.data && result.data.id === uid) setUser(result.data);
@@ -200,10 +85,6 @@ export default function ProfilePage() {
       title: 'Ошибка', description: 'Не удалось загрузить данные профиля', variant: 'destructive',
     });
   }, [result.data, result.isError, uid, toast, setUser]);
-
-  /* ═══════════════════════════════════════════════════════════════
-     AVATAR UPLOAD
-     ═══════════════════════════════════════════════════════════════ */
 
   const handleAvatarUpload = async (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -271,10 +152,6 @@ export default function ProfilePage() {
     }
   };
 
-  /* ═══════════════════════════════════════════════════════════════
-     LOADING
-     ═══════════════════════════════════════════════════════════════ */
-
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
@@ -288,241 +165,64 @@ export default function ProfilePage() {
     profile?.username ||
     'Пользователь';
 
-  /* ═══════════════════════════════════════════════════════════════
-     RENDER
-     ═══════════════════════════════════════════════════════════════ */
-
-  return (
-    <div className="desk-section">
-      <SectionHeader title="Профиль" subtitle="Информация о вашей учётной записи"/>
-      {/* 
-
-      PROFILE HERO
-      ========================================================= */}
-      <section
-        className="
-          desk-surface rounded-2xl
-          border border-[var(--border-color)]
-          bg-[var(--bg-card)]
-          p-6 sm:p-8
-        "
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center gap-6">
-
-          {/* AVATAR */}
-          <div className="relative shrink-0 self-start">
-            <div
-              className="
-                size-[84px] sm:size-28
-                rounded-2xl
-                overflow-hidden
-                border border-[var(--border-color)]
-                bg-[var(--accent)]
-                flex items-center justify-center
-              "
-            >
-              {profile?.avatar_url ? (
-                <img
-                  src={profile.avatar_url}
-                  alt="Фотография профиля"
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <span className="text-3xl font-semibold text-white">
-                  {getInitials(displayName)}
-                </span>
-              )}
-            </div>
-
-            {/* UPLOAD BUTTON */}
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
-              title="Изменить фотографию"
-              className="
-                absolute -bottom-2 -right-2
-                w-9 h-9
-                rounded-xl
-                bg-[var(--accent)]
-                hover:bg-[var(--accent-hover)]
-                border-2 border-[var(--bg-primary)]
-                flex items-center justify-center
-                shadow-md
-                transition-colors
-                disabled:opacity-50
-              "
-            >
-              {uploading ? (
-                <Loader2 className="w-4 h-4 text-white animate-spin" />
-              ) : (
-                <Camera className="w-4 h-4 text-white" />
-              )}
+  return <div className="desk-section account-page">
+    <header className="account-title">
+      <h1>Мой профиль</h1>
+      <Link to="/notifications"><Bell size={17}/>Уведомления</Link>
+    </header>
+    <div className="account-grid">
+      <section className="account-panel account-person">
+        <div className="account-portrait">
+          {profile?.avatar_url ? <img src={profile.avatar_url} alt=""/> : getInitials(displayName)}
+        </div>
+        <div>
+          <h2>{displayName}</h2>
+          <ul aria-label="Роли">{roles.map(role => <li key={role}>{getRoleLabel(role)}</li>)}</ul>
+          <p><CalendarDays size={15}/>Регистрация · {formatDate(profile?.created_at)}</p>
+        </div>
+        <div className="account-photo">
+          <input hidden ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarUpload}/>
+          <div>
+            <button disabled={uploading} onClick={()=>fileInputRef.current?.click()}>
+              {uploading ? <Loader2 className="animate-spin" size={17}/> : <Camera size={17}/>}
+              {profile?.avatar_url ? 'Изменить фото' : 'Добавить фото'}
             </button>
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={handleAvatarUpload}
-              className="hidden"
-            />
+            {profile?.avatar_url && <button title="Удалить фото" aria-label="Удалить фото" disabled={uploading}
+              onClick={()=>void saveAvatar()}><Trash2 size={17}/></button>}
           </div>
-
-          {/* USER INFO */}
-          <div className="min-w-0 flex-1">
-
-            <h2 className="text-2xl font-bold text-[var(--text-primary)] break-words">
-              {displayName}
-            </h2>
-
-            {profile?.username && <p className="text-sm text-[var(--text-secondary)] mt-1 break-all">@{profile.username}</p>}
-            {/* ROLES */}
-            {roles.length > 0 && (
-              <div className="flex flex-wrap gap-2 mt-4">
-                {roles.map(role => (
-                  <span
-                    key={role}
-                    className="
-                      inline-flex items-center
-                      px-3 py-1.5
-                      rounded-lg
-                      bg-[var(--hover-2)]
-                      border border-[var(--border-color)]
-                      text-sm font-medium
-                      text-[var(--text-primary)]/65
-                    "
-                  >
-                    {getRoleLabel(role)}
-                  </span>
-                ))}
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
-              className="
-                mt-5
-                inline-flex items-center gap-2
-                px-4 py-2.5
-                rounded-xl
-                border border-[var(--border-color)]
-                bg-[var(--hover-2)]
-                hover:bg-[var(--hover-3)]
-                text-sm font-medium
-                text-[var(--text-primary)]/70
-                transition-colors
-                disabled:opacity-50
-              "
-            >
-              {uploading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Camera className="w-4 h-4" />
-              )}
-
-              {uploading
-                ? 'Загрузка...'
-                : 'Изменить фотографию'}
-            </button>
-            {profile?.avatar_url && <button type="button" disabled={uploading} onClick={() => void saveAvatar()} className="ml-3 text-[var(--error)]">Удалить фото</button>}
-          </div>
-
-          <Link to="/notifications" className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-color)] px-4 py-3 hover:bg-[var(--hover-2)] transition-colors">
-            <Bell size={18}/> Уведомления <ArrowRight size={16}/>
-          </Link>
+          <small>JPEG, PNG или WebP до 5 МБ</small>
         </div>
       </section>
 
-      {/* =========================================================
-          DETAILS GRID
-      ========================================================= */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
+      <div className="account-details">
+      <section className="account-panel account-login">
+        <h2><ShieldCheck size={20}/>Данные для входа</h2>
+        <p>Для входа подойдёт логин или электронная почта.</p>
+        <dl>
+          <div><dt><AtSign size={16}/>Логин</dt><dd>{profile?.username ? <CopyField value={profile.username}/> : 'Не указан'}</dd></div>
+          <div><dt><Mail size={16}/>Электронная почта</dt><dd>{profile?.email ? <CopyField value={profile.email}/> : 'Не указана'}</dd></div>
+        </dl>
+      </section>
 
-        {/* PERSONAL INFO */}
-        <ProfileSection
-          title="Данные для входа"
-          description="Войти можно по логину или электронной почте"
-        >
-          <InfoRow
-            icon={AtSign}
-            label="Имя пользователя"
-            value={profile?.username?<CopyField value={profile.username}/>:undefined}
-          />
+      {isCustomer && <section className="account-panel account-company">
+        <h2><Building2 size={20}/>Мой контрагент</h2>
+        {!companyId ? <p>К профилю пока не привязан контрагент. Обратитесь к администратору.</p>
+          : org ? <>
+            <h3>{org.name}</h3>
+            {org.legal_name && org.legal_name !== org.name && <p>{org.legal_name}</p>}
+            <dl className="account-codes">
+              {org.inn && <div><dt>ИНН</dt><dd><CopyField value={String(org.inn)}/></dd></div>}
+              {org.kpp && <div><dt>КПП</dt><dd><CopyField value={String(org.kpp)}/></dd></div>}
+            </dl>
+            {org.phone && <div><ContactLink href={'tel:'+org.phone}><Phone size={16}/>{org.phone}</ContactLink></div>}
+            {org.email && <div><ContactLink href={'mailto:'+org.email}><Mail size={16}/>{org.email}</ContactLink></div>}
+            <Link to="/my-company">Карточка контрагента <ArrowUpRight size={17}/></Link>
+          </> : company.isError ? <div role="alert">Не удалось загрузить контрагента. <button onClick={()=>void company.refetch()}>Повторить</button></div>
+          : <p role="status">Загружаем данные организации…</p>}
+      </section>}
 
-          <InfoRow icon={Mail} label="Электронная почта"
-            value={profile?.email?<CopyField value={profile.email}/>:undefined}/>
-        </ProfileSection>
-
-        {/* ACCOUNT */}
-        <div className="space-y-5">
-          <ProfileSection
-            title="Учётная запись"
-          >
-            <InfoRow
-              icon={Calendar}
-              label="Дата регистрации"
-              value={formatDate(profile?.created_at)}
-            />
-
-          </ProfileSection>
-
-          {/* COMPANY */}
-          {isCustomer && profile?.counterparty_id && (
-            <Link
-              to="/my-company"
-              className="
-                group
-                flex items-center justify-between gap-4
-                desk-surface rounded-2xl
-                border border-[var(--border-color)]
-                bg-[var(--bg-card)]
-                p-5
-                hover:bg-[var(--hover-2)]
-                hover:border-[var(--border-hover)]
-                transition-colors
-              "
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[var(--hover-2)] flex items-center justify-center">
-                  <Building2 className="w-5 h-5 text-[var(--text-primary)]/50" />
-                </div>
-
-                <div>
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">
-                    Контрагент
-                  </p>
-
-                  <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-                    Перейти к данным организации
-                  </p>
-                </div>
-              </div>
-
-              <ArrowRight className="w-4 h-4 text-[var(--text-primary)]/30 group-hover:text-[var(--accent)] group-hover:translate-x-0.5 transition-all" />
-            </Link>
-          )}
-
-          {/* HELP */}
-          <div
-            className="
-              flex items-start gap-3
-              rounded-xl
-              border border-[var(--border-color)]
-              bg-[var(--bg-card)]
-              p-4
-            "
-          >
-            <Info className="w-4 h-4 text-[var(--text-primary)]/35 shrink-0 mt-0.5" />
-
-            <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-              Для изменения личных данных или ролей обратитесь к администратору системы.
-            </p>
-          </div>
-        </div>
+        <p className="account-help">Чтобы изменить личные данные или роли, обратитесь к администратору системы.</p>
       </div>
     </div>
-  );
+  </div>;
 }

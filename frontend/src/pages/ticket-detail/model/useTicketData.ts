@@ -1,3 +1,4 @@
+import { isCustomerParticipant } from '@/entities/ticket/customer';
 import { directories, companyDetail, projectDetail } from '@/entities/api/directories';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { cachedTicket, usePendingStatuses } from '@/entities/ticket/queries';
@@ -98,7 +99,7 @@ export function useTicketData() {
   const isStaff = hasAnyRole(userRoles, ['admin', 'support_agent', 'support_manager']);
   const canConfirm = ticket?.status === 'resolved' && !!user?.id &&
     userRoles.some(role=>['customer','customer_admin'].includes(role)) &&
-    (ticket.reporter_id===user.id || ticket.created_by===user.id);
+    isCustomerParticipant(ticket,user.id);
   const canChangeStatus = canConfirm || hasRole(userRoles, 'admin') ||
     (ticket?.status && STATUS_PERMISSIONS[ticket.status]?.some(role => hasRole(userRoles, role))) || false;
   const canShowManage = isStaff;

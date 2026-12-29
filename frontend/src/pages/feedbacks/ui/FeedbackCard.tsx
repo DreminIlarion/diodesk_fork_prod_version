@@ -65,7 +65,7 @@ export function FeedbackCard({
               className="h-11 w-11 shrink-0 rounded-full object-cover"
             />
           ) : (
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--hover-3)] text-sm font-semibold text-[var(--text-primary)]">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full person-fallback text-sm font-semibold">
               {initials(authorName)}
             </div>
           )}

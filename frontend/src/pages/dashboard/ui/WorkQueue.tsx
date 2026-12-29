@@ -1,7 +1,7 @@
 import { WorkTime } from '@/entities/ticket/ui/WorkTime';
-import { ArrowUpRight, ChevronRight, MessageCircle } from 'lucide-react';
+import { Inbox, ArrowUpRight, ChevronRight, MessageCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { STATUS_MAP } from '@/entities/ticket/presentation';
+import { TicketBadge } from '@/entities/ticket/ui/TicketBadge';
 import type { TicketListItem } from '@/entities/types';
 import { useEntryState } from '@/shared/hooks/useEntryState';
 import { elapsed } from '../model/homeQueue';
@@ -30,11 +30,11 @@ export function WorkQueue({tickets, uid, staff, support}: Props) {
   const rows = recent ? [...filtered].sort((a,b)=>Date.parse(b.updated_at)-Date.parse(a.updated_at)) : staff && filter===0 ? [...filtered].sort((a,b)=>workingFirst(b)-workingFirst(a)) : filtered;
   const choose = (index:number) => setView({filter:filter===index ? -1 : index,limit:3});
 
-  return <section className="hd-panel hq" data-team={staff}>
-    <header>
-      <h2>{staff?'Очередь поддержки':'Открытые заявки'}</h2>
+  const content = <>
+    {staff && <header>
+      <h2><Inbox/>Очередь поддержки</h2>
       <Link to="/tickets">Все заявки <ArrowUpRight size={15}/></Link>
-    </header>
+    </header>}
     {!tickets.length ? <p>{staff?'В очереди нет активных заявок.':'Открытых заявок пока нет.'}</p> : <>
       {staff&&<div className="hq-staff">
         {!!running.length&&<button className="hq-running" aria-pressed={filter===3} onClick={()=>choose(3)}>У меня в работе · {running.length}</button>}
@@ -73,22 +73,24 @@ export function WorkQueue({tickets, uid, staff, support}: Props) {
         const reply = !staff && t.status==='waiting';
         const check = !staff && t.status==='resolved';
         const context = staff ? t.counterparty?.name || t.project?.name : t.project?.name;
-        const action = reply?'Ответить':check?'Проверить':support && !t.assignee && ['open','waiting','in_progress','reopened','resolved'].includes(t.status)?'Назначить':'Открыть';
-        const target = reply?'?tab=chat':support?'?tab=manage':'';
+        const resume = staff && t.assignee?.id===uid && t.status==='in_progress';
+        const action = resume?'Продолжить':reply?'Ответить':check?'Проверить':support && !t.assignee && ['open','waiting','in_progress','reopened','resolved'].includes(t.status)?'Назначить':'Открыть';
+        const target = reply?'?tab=chat':support && !resume ?'?tab=manage':'';
         return <Link key={t.id} className="hq-row" to={'/tickets/'+encodeURIComponent(t.number)+target}
           state={{fromDashboard:true}}>
           <span>
-            <small className="hq-context">{staff && t.priority==='critical' && <b>Критическая</b>}{context || '#'+t.number}</small>
+            <small className="hq-context">{staff && t.priority==='critical' && <b>Критическая</b>}<span>#{t.number}</span>{context && ' · '+context}</small>
             <strong>{t.title}</strong>
-            <small className="hq-info">{STATUS_MAP[t.status]?.label} · Обновлено {elapsed(t.updated_at)} назад</small>
+            <small className="hq-info"><TicketBadge kind="status" value={t.status} compact/><span>Обновлено {elapsed(t.updated_at)} назад</span></small>
             <WorkTime ticket={t} compact mine={staff && t.assignee?.id===uid?t.my_work_seconds:null}/>
           </span>
-          <span className="hq-action" data-attention={reply||check}>{reply && <MessageCircle size={15}/>}{action}<ChevronRight size={15}/></span>
+          <span className="hq-action" data-attention={resume||reply||check||action==='Назначить'}>{reply && <MessageCircle size={15}/>}{action}<ChevronRight size={15}/></span>
         </Link>;
       })}
       {rows.length>3 && <button className="hd-more" onClick={()=>setView({filter,limit:view.limit<rows.length?view.limit+5:3})}>
         {view.limit<rows.length?'Показать ещё · '+(rows.length-view.limit):'Свернуть'}
       </button>}
     </>}
-  </section>;
+  </>;
+  return staff ? <section className="hd-panel hq" data-team="true">{content}</section> : content;
 }

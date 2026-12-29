@@ -1,3 +1,5 @@
+import { useAuthStore } from '@/entities/session/model/authStore';
+import { isCustomerParticipant } from '@/entities/ticket/customer';
 import { directories } from '@/entities/api/directories';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -23,6 +25,9 @@ export function TicketSelect({
   disabled?: boolean;
   placeholder?: string;
 }) {
+  const user = useAuthStore(s=>s.user);
+  const uid = user?.id || user?.user_id || '';
+  const customer = user?.roles?.some(r=>r==='customer'||r==='customer_admin');
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [options, setOptions] = useState<TicketOption[]>([]);
@@ -59,7 +64,7 @@ export function TicketSelect({
         const response = await directories.tickets();
 
         const closed = response.items.filter(
-          (ticket: any) => ticket.status === 'closed',
+          ticket => ticket.status === 'closed' && (!customer || isCustomerParticipant(ticket,uid)),
         );
 
         const query = search.trim().toLowerCase();
@@ -89,7 +94,7 @@ export function TicketSelect({
     const timer = setTimeout(load, search ? 250 : 0);
 
     return () => clearTimeout(timer);
-  }, [open, search]);
+  }, [open, search, customer, uid]);
 
   useEffect(() => {
     if (open) {

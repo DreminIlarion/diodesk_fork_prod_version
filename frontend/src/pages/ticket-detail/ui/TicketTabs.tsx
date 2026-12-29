@@ -1,3 +1,4 @@
+import { isCustomerParticipant } from '@/entities/ticket/customer';
 import { AttachmentGallery } from '@/entities/attachment/AttachmentGallery';
 import './nextStep.css';
 import { TicketProcess } from './TicketProcess';
@@ -20,8 +21,10 @@ export function TicketTabs({ model }: { model: ReturnType<typeof useTicketDetail
   } = model;
 
   const [decision, decide] = useState('');
-  const canRate = (status: string) => model.user?.roles?.some(r => ['admin','customer','customer_admin'].includes(r)) && status === 'closed' && model.user?.id &&
-    (ticket.created_by === model.user.id || ticket.reporter_id === model.user.id);
+  const uid = model.user?.id || model.user?.user_id || '';
+  const customer = model.user?.roles?.some(r=>r==='customer'||r==='customer_admin');
+  const closed = ticket.status==='closed';
+  const canRate = customer && closed && isCustomerParticipant(ticket,uid);
 
   return (
     <div className="td-tabs">
@@ -31,7 +34,7 @@ export function TicketTabs({ model }: { model: ReturnType<typeof useTicketDetail
             <Icon size={17}/>{label}{!!count && <b>{count}</b>}
           </button>)}
       </div>
-      {!model.isStaff && activeTab==='details' && !ticket.is_archived && <section className="td-next">
+      {customer && !closed && activeTab==='details' && !ticket.is_archived && <section className="td-next">
         {ticket.status==='resolved' && model.availableStatuses.includes('closed') ? <>
           <strong>Поддержка предложила решение. Всё работает?</strong>
           <div><button onClick={()=>decide('closed')}>Да, закрыть и оценить</button>
@@ -42,6 +45,9 @@ export function TicketTabs({ model }: { model: ReturnType<typeof useTicketDetail
           <strong>Поддержка ждёт вашего ответа</strong>
           <button onClick={()=>setActiveTab('chat')}>Ответить в чате</button>
         </> : <span>{({
+          resolved:'Решение предложено. Ожидается подтверждение инициатора.',
+          canceled:'Заявка отменена.',
+          rejected:'Заявка отклонена.',
           new:'Заявка получена. Поддержка проверит данные.',
           pending_approval:'Заявка на согласовании у поддержки. От вас пока ничего не требуется.',
           open:'Заявка согласована. Поддержка готовится начать работу.',
@@ -50,9 +56,9 @@ export function TicketTabs({ model }: { model: ReturnType<typeof useTicketDetail
           reopened:'Заявка возвращена поддержке. Напишите в чате, что осталось исправить.',
         } as Record<string,string>)[ticket.status]}</span>}
       </section>}
-      {model.user && canRate(ticket.status) &&
-        <TicketFeedback key={ticket.id + model.user.id} ticketId={ticket.id} authorId={model.user.id}
-          visible={activeTab === 'details'}/>}
+      {canRate &&
+        <TicketFeedback key={ticket.id + uid} ticketId={ticket.id} authorId={uid}
+          closedAt={ticket.closed_at}/>}
       <div className="td-panel">
         <TicketChat model={model}/>
         {/* Details */}

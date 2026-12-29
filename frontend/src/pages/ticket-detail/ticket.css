@@ -32,8 +32,7 @@
 .tc-message { padding:14px; border-radius:14px; border:1px solid var(--border-color); background:var(--bg-primary); }
 .tc-message[data-own=true] { background:var(--hover-1); }
 .tc-message[data-private=true],.tc-compose[data-private=true] { background:#e9a4260c; border-color:#e9a42660; }
-.tc-avatar { display:grid; place-items:center; width:32px; height:32px; flex:none; border-radius:50%; font-weight:600; background:var(--hover-3); }
-.tc-message[data-own=true] .tc-avatar { background:var(--accent); color:white; }
+.tc-avatar { display:grid; place-items:center; width:32px; height:32px; flex:none; border-radius:50%; font-weight:600; background:var(--person-bg); color:var(--person-ink); }
 .tc-author span { color:var(--text-secondary); font-size:13px; }
 .tc-author span:first-child { color:var(--text-primary); font-size:15px; font-weight:650; }
 .tc-author .tc-private,.tc-hint { color:var(--ticket-gold); font-size:14px; }

@@ -22,7 +22,7 @@ export function workTime(seconds:number) {
 }
 
 export function WorkTime({ticket,compact=false,mine,names}:{
-  ticket: TicketWork & {status:string;assignee_id?:string|null;work_breakdown?:Record<string,number>|null};
+  ticket: TicketWork & {status:string; created_at?:string; closed_at?:string|null; resolved_at?:string|null; assignee_id?:string|null;work_breakdown?:Record<string,number>|null};
   compact?:boolean; mine?:number|null; names?:(id:string)=>string;
 }){
   const start=Date.parse(ticket.working_since||'');
@@ -40,10 +40,26 @@ export function WorkTime({ticket,compact=false,mine,names}:{
     {mine!=null && (partial || mine!==(ticket.work_seconds??0)) && ' · На мне '+workTime(mine+live)}
     {stamp && ' · Старт '+stamp}
   </small>;
+  const closed = ticket.status==='closed';
+  const createdAt = Date.parse(ticket.created_at ?? '');
+  const resolvedAt = Date.parse(ticket.resolved_at ?? '');
+  const closedAt = Date.parse(ticket.closed_at ?? '');
+  const hasResolution = resolvedAt>=createdAt && (!Number.isFinite(closedAt) || resolvedAt<=closedAt);
+  const elapsed = ((hasResolution ? resolvedAt : closedAt)-createdAt)/1000;
   const byPerson={...ticket.work_breakdown};
   if(running && ticket.assignee_id)byPerson[ticket.assignee_id]=(byPerson[ticket.assignee_id]??0)+live;
   const other=total-Object.values(byPerson).reduce((sum,n)=>sum+n,0);
   return <section className="rounded-xl border border-[var(--border-color)] bg-[var(--bg-card)] p-5">
+    {closed ? <>
+      <h3 className="flex items-center gap-2 font-semibold"><Timer size={18}/>Сроки заявки</h3>
+      {elapsed>=0 && <div className="mt-3">
+        <p className="text-sm text-[var(--text-secondary)]">{hasResolution?'От создания до решения':'От создания до закрытия'}</p>
+        <strong className="text-xl tabular-nums">{workTime(elapsed)}</strong>
+      </div>}
+      <p className="mt-2 text-sm text-[var(--text-secondary)]">В статусе «В работе»</p>
+      <strong>{total>0 || first ? time : 'Время не зафиксировано'}</strong>
+      {partial && <p className="text-sm text-[var(--text-secondary)]">История работы неполная.</p>}
+    </> : <>
     <h3 className="flex items-center gap-2 font-semibold"><Timer size={18}/>Время работы</h3>
     <div className="mt-2 text-xl font-semibold tabular-nums">{time}</div>
     <p className="text-sm text-[var(--text-secondary)]">{stamp?'Взяли в работу '+stamp:!partial?'Ещё не брали в работу':null}</p>
@@ -51,6 +67,7 @@ export function WorkTime({ticket,compact=false,mine,names}:{
       {running?'Таймер идёт':'Таймер остановлен'} · Учитывается только статус «В работе».
       {partial && ' Для этой заявки доступна только часть истории.'}
     </p>
+    </>}
     {names&&ticket.work_breakdown&&total>0&&<details className="mt-3 border-t border-[var(--border-color)] pt-3 text-sm">
       <summary className="cursor-pointer font-medium">По исполнителям</summary>
       {Object.entries(byPerson).map(([id,value])=><div key={id} className="flex items-start justify-between gap-2 mt-2">

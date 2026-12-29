@@ -63,8 +63,9 @@ export function useProjectDetailModel() {
   const [memberError, setMemberError] = useState(false);
   const ownRoles = members.find(member => member.user_id === user?.id)?.roles ?? [];
   const admin = user?.roles?.includes('admin');
-  const manageMembers = admin || ownRoles.some(role => role === 'owner' || role === 'manager');
-  const assignableRoles = PROJECT_ROLES.filter(({value}) => value !== 'owner' && (
+  const customer = user?.roles?.some(r=>r==='customer'||r==='customer_admin');
+  const manageMembers = !customer && (admin || ownRoles.some(role => role === 'owner' || role === 'manager'));
+  const assignableRoles = PROJECT_ROLES.filter(({value}) => !customer && value !== 'owner' && (
     manageMembers ||
     (ownRoles.includes('contributor') && ['viewer','customer','contributor'].includes(value)) ||
     (ownRoles.includes('customer_manager') && ['customer','customer_manager'].includes(value))
@@ -75,7 +76,7 @@ export function useProjectDetailModel() {
   const isSupportOrHigher =
     user?.roles?.some((role) => ['admin', 'support_manager', 'support_agent'].includes(role)) ?? false;
 
-  const canEdit = isSupportOrHigher || Boolean(user?.id && project?.owner_id === user.id);
+  const canEdit = !customer && (isSupportOrHigher || Boolean(user?.id && project?.owner_id === user.id));
 
   const isActive = project?.status === 'active';
 
@@ -389,6 +390,10 @@ export function useProjectDetailModel() {
     project,
     navigate,
     canEdit,
+    canCreateTicket: canEdit || Boolean(customer && user?.counterparty_id && project && (
+      project.counterparty_id === user.counterparty_id || project.owner_id === user.id ||
+      members.some(member => member.user_id === user.id)
+    )),
     statusMenuRef,
     setStatusMenuOpen,
     changingStatus,

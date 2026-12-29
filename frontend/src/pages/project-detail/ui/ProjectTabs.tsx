@@ -26,7 +26,8 @@ export function ProjectTabs({
     project,
     members,
     projectTickets,
-    canEdit,
+    canCreateTicket,
+    isActive,
     setShowAddModal,
     loadingMembers,
     resolveDisplay,
@@ -155,7 +156,7 @@ export function ProjectTabs({
               <p className="mt-1 text-sm text-[var(--text-muted)]">{projectTickets.length} заявок</p>
             </div>
 
-            {canEdit && (
+            {canCreateTicket && isActive && (
               <ActionLink
                 state={{ ticketOrigin: true }} to={`/tickets/new?project_id=${project.id}`}
               >

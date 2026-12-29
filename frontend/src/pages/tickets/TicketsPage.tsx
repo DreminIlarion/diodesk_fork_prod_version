@@ -78,7 +78,7 @@ function TicketCatalog() {
         <button className="tl-report" onClick={()=>setReport(!report)}>
           {report ? <><Ticket size={17}/>К заявкам</> : <><BarChart3 size={17}/>Аналитика</>}
         </button>
-        <ActionButton onClick={() => navigate('/tickets/new', { state: { ticketOrigin: true } })}>
+        <ActionButton className="desk-green" onClick={() => navigate('/tickets/new', { state: { ticketOrigin: true } })}>
           <Plus size={18}/>Создать заявку
         </ActionButton>
       </SectionHeader>

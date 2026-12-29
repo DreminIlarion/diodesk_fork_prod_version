@@ -1,3 +1,4 @@
+import { canViewTasks } from '@/entities/session/model/taskAccess';
 import { Pagination } from '@/shared/ui/Pagination';
 import { NotificationSettings } from './NotificationSettings';
 import { Settings2 } from 'lucide-react';
@@ -16,6 +17,7 @@ import { useNotificationFeed } from './useNotificationFeed';
 import './notifications.css';
 
 const kinds: Record<string, [typeof Bell, string, string]> = {
+  system: [Bell, 'Системное уведомление', 'gold'],
   task_assigned: [UserPlus, 'Вам назначили задачу', 'purple'],
   task_review_requested: [Bell, 'Ждёт вашей проверки', 'gold'],
   task_approved: [Check, 'Задачу приняли', 'green'],
@@ -29,6 +31,14 @@ const kinds: Record<string, [typeof Bell, string, string]> = {
   ticket_resolved: [Check, 'Решение заявки', 'green'],
   ticket_closed: [Check, 'Закрытие заявки', 'green'],
 };
+
+const events = [
+  ['ticket_created','Новые заявки'], ['ticket_assigned','Назначение заявки'],
+  ['ticket_status_changed','Изменения статуса заявки'], ['comment_added','Комментарии'],
+  ['task_assigned','Назначение задачи'], ['task_review_requested','Запросы на проверку'],
+  ['task_approved','Приёмка задач'], ['task_returned','Возврат на доработку'],
+  ['task_testing','Тестирование'], ['system','Системные уведомления'],
+];
 
 function dayLabel(value: string) {
   const date = new Date(value);
@@ -81,14 +91,18 @@ export default function NotificationsPage() {
   const [scope,setScope] = useEntryState('notifications-scope-'+(user?.id ?? user?.user_id),'');
   const company = support ? scope : '';
   const [settings,showSettings] = useState(false);
-  return <NotificationView settings={settings} showSettings={showSettings} key={company} company={company} setScope={setScope} support={support}/>;
+  return <NotificationView settings={settings} showSettings={showSettings} company={company} setScope={setScope} support={support}/>;
 }
 
 function NotificationView({company,setScope,support,settings,showSettings}:{settings:boolean;showSettings:(next:boolean)=>void;company:string;setScope:(id:string)=>void;support:boolean}) {
   const companies = useQuery({...companyDirectory,enabled:support});
 
   const names = new Map(companies.data?.items.map(c=>[c.id,c.name]));
-  const feed = useNotificationFeed(company);
+  const tasks = useAuthStore(state=>canViewTasks(state.user));
+  const [chosen,setChosen] = useEntryState<string[]>('notification-types',[]);
+  const options = events.filter(([type])=>tasks || !type.startsWith('task_'));
+  const types = options.map(([type])=>type).filter(type=>chosen.includes(type));
+  const feed = useNotificationFeed(company,types);
   const {items, page, pages, loading, busy, unread, unreadCount, failed} = feed;
   return <div className="desk-section nf-page">
     <SectionHeader title="Уведомления" subtitle={support ? 'Заявки, задачи и результаты проверки' : 'Заявки и сообщения'}>
@@ -98,17 +112,26 @@ function NotificationView({company,setScope,support,settings,showSettings}:{sett
       </button>
       <ActionButton variant="save" onClick={() => feed.mark()} disabled={!unreadCount || !!busy || loading}>
         {busy === 'all' ? <Loader2 className="animate-spin" size={17}/> : <CheckCheck size={18}/>}
-        {company ? 'Прочитать по контрагенту' : 'Прочитать все'}
+        {types.length ? 'Прочитать по фильтру' : company ? 'Прочитать по контрагенту' : 'Прочитать все'}
       </ActionButton></>}
     </SectionHeader>
-    {settings ? <NotificationSettings scope={company} setScope={setScope}/> : <>
-    {support && <div className="flex items-center gap-3 flex-wrap">
+    {settings ? <NotificationSettings key={company} scope={company} setScope={setScope}/> : <>
+    <div className="nf-filters">
+      <strong>События</strong>
+      <FilterDropdown multiple label="Все типы событий" value={types} onChange={setChosen}
+        options={options.map(([value,label])=>{
+          const Icon = kinds[value][0];
+          return {value,label,icon:<Icon size={16}/>};
+        })}/>
+      {support && <>
       <strong>Контрагент</strong><FilterDropdown searchable label="Все контрагенты" placeholder="Все контрагенты"
         value={company} loading={companies.isPending}
         options={(companies.data?.items ?? []).map(c=>({value:c.id,label:c.name}))}
         onChange={setScope}/>
       {companies.isError && <button onClick={()=>void companies.refetch()}>Повторить загрузку контрагентов</button>}
-    </div>}
+      </>}
+      {(!!company || !!types.length) && <button className="nf-read" onClick={()=>{setChosen([]);setScope('');}}>Сбросить фильтры</button>}
+    </div>
     <div role="group" aria-label="Показать уведомления" className="nf-tabs">
       {[false,true].map(value => <button key={String(value)} aria-pressed={unread === value}
         disabled={!!busy} onClick={() => unread !== value && feed.select(value)}>
@@ -121,8 +144,8 @@ function NotificationView({company,setScope,support,settings,showSettings}:{sett
         <button className="nf-read" onClick={feed.refresh}>Попробовать снова</button></div> :
         !items.length ? <div className="nf-empty" role="status">{loading ?
           <><Loader2 className="animate-spin"/>Загружаем уведомления…</> :
-          unread ? <><CheckCheck/>Все уведомления прочитаны<button className="nf-read" onClick={() => feed.select(false)}>Показать все</button></> :
-          <><Bell/>Пока нет уведомлений</>}</div> :
+          unread ? <><CheckCheck/>{types.length || company ? 'Нет непрочитанных по фильтру' : 'Все уведомления прочитаны'}<button className="nf-read" onClick={() => feed.select(false)}>Показать все</button></> :
+          <><Bell/>{types.length || company ? 'По фильтру нет уведомлений' : 'Пока нет уведомлений'}</>}</div> :
         items.map((item,index) => {
           const day = dayLabel(item.created_at);
           return <Fragment key={item.id}>

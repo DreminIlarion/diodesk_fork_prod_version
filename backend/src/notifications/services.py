@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..shared.domain.exceptions import NotFoundError
 from .domain.entities import Notification
-from .domain.vo import ChannelType
+from .domain.vo import ChannelType, NotificationType
 from .domain.exceptions import NotificationSendingFailedError
 from .domain.repos import NotificationRepository
 from .resolvers import ChannelResolver
@@ -70,8 +70,10 @@ class NotificationService:
             logger.warning("Notification with ID %s already marked as read", notification_id)
         return notification
 
-    async def mark_all_as_read(self, read_by: UUID, counterparty_id: UUID | None = None) -> None:
-        if counterparty_id is None:
+    async def mark_all_as_read(self, read_by: UUID, counterparty_id: UUID | None = None, types: list[NotificationType] | None = None) -> None:
+        if types:
+            await self.repository.mark_all_as_read(read_by, counterparty_id, types)
+        elif counterparty_id is None:
             await self.repository.mark_all_as_read(read_by)
         else:
             await self.repository.mark_all_as_read(read_by, counterparty_id)

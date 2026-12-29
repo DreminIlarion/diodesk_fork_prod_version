@@ -48,3 +48,6 @@
   .tb-context div { grid-template-columns:80px minmax(0,1fr); }
   .tb-popup .tb-group > button { min-height:44px; }
 }
+
+.tb-popup-head strong { overflow-wrap:anywhere; min-width:0; }
+.tb-popup .tb-group > button > svg { flex:none; }

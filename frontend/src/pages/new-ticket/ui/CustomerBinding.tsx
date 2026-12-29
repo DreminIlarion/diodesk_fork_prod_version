@@ -6,9 +6,9 @@ import type {useNewTicketModel} from '../model/useNewTicketModel';
 
 export function CustomerBinding({model:m}:{model:ReturnType<typeof useNewTicketModel>}){
   const projects=useQuery(myProjectDirectory(m.currentUserId));
-  const options=(projects.data?.items??[]).filter(p=>
-    p.counterparty_id===m.user?.counterparty_id && !!p.counterparty_id);
   const selected=m.selectedProject;
+  const available=projects.data?.items??[];
+  const options=selected && !available.some(p=>p.id===selected.id) ? [selected,...available] : available;
   function choose(id:string){
     const project=options.find(p=>p.id===id)??null;
     if((selected?.id??'')===id)return;

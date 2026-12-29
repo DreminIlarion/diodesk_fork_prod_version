@@ -1,5 +1,7 @@
 [data-theme="light"] {
   color-scheme: light;
+  --person-bg: #efe6e7;
+  --person-ink: #644d51;
 
   --workspace-bg: #f3f3f4;
   --rating-active: #047454;
@@ -136,9 +138,7 @@
 }
 
 [data-theme="light"] {
-  & #main-content, & .shell-side, & .shell-drawer, & .shell-header {
-    background:var(--workspace-bg);
-  }
+  & .shell-drawer { background:var(--workspace-bg); }
   & .shell-caption { color:var(--text-muted); font-weight:650; }
   & .shell-nav a[aria-current=page] { background:var(--accent-soft); color:var(--accent-dark); font-weight:700; }
   & .shell-nav a[aria-current=page]::before { background:var(--accent); }

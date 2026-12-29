@@ -337,13 +337,9 @@ export function useTicketForm() {
 
   const canSelectReporter = !isCustomer;
 
-  const workTypeCounterpartyId =
-    selectedProject?.counterparty_id ||
-    (ticketViewType === 'company'
-      ? DIO_COMPANY_ID
-      : isCustomer
-        ? customerCounterparty?.id
-        : selectedCounterparty?.id);
+  const workTypeCounterpartyId = isCustomer
+    ? user?.counterparty_id ?? customerCounterparty?.id
+    : selectedProject?.counterparty_id || (ticketViewType === 'company' ? DIO_COMPANY_ID : selectedCounterparty?.id);
 
   const hasDescription = descriptionBlocks.some(
     (block) =>

@@ -11,7 +11,7 @@
   display:grid;grid-template-columns:clamp(112px,28cqi,158px) minmax(0,1fr);
   align-items:center;gap:clamp(18px,6cqi,52px);
   padding:16px clamp(12px,4cqi,30px);margin-bottom:20px;
-  background:linear-gradient(115deg,color-mix(in srgb,var(--home-tone) 7%,transparent),var(--hover-1));
+  background:var(--hover-1);
   border-radius:16px;border:var(--hd-border);
 }
 .hq-ring {position:relative;display:flex;flex-direction:column;justify-content:center;align-items:center;aspect-ratio:1;border-radius:50%;font-variant-numeric:tabular-nums}
@@ -34,6 +34,7 @@
 .hq-tools,.hq-tools div,.hq-row,.hq-action {display:flex;align-items:center;gap:8px}
 .hq-tools,.hq-row {justify-content:space-between}
 .hq-tools {flex-wrap:wrap;font-size:14px}
+.hq-tools { margin-bottom:6px; }
 .hq-tools div {gap:2px;background:var(--hover-1);border:var(--hd-border);border-radius:12px;padding:3px}
 .hq-tools button {border-radius:9px;color:var(--text-secondary);padding:6px 12px;font-weight:550;transition:color .16s}
 .hq-tools button[aria-pressed=true] {color:var(--text-primary);background:var(--bg-card);box-shadow:0 1px 5px #0002}
@@ -41,7 +42,12 @@
 .hq-tools .hq-reset {text-decoration:underline;text-underline-offset:3px}
 .hq-row {padding:15px 0;overflow-wrap:anywhere;gap:14px}
 .hq-row+.hq-row,.hq-projects {border-top:var(--hd-border)}
-.hq-row strong {display:block;margin:4px 0;font-weight:600;line-height:1.36;font-size:16px}
+.hq-row strong { display:block; margin:4px 0 8px; font-weight:650; line-height:1.36; font-size:17px; }
+.hq-row:hover strong { text-decoration:underline; text-underline-offset:3px; }
+.hd .hq-row .hq-info { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; }
+.hq-context span { font-weight:600; font-variant-numeric:tabular-nums; }
+.hq-row>span:first-child { min-width:0; }
+.hq-action[data-attention=true] { color:var(--rating-active,#52c6a2); font-weight:600; }
 .hd .hq-row small {font-size:13px}
 .hq-context b {display:inline-block;font-size:12px;color:var(--warning);margin-right:8px;font-weight:600}
 .hq-context b:before {content:'';display:inline-block;vertical-align:middle;width:7px;height:7px;border-radius:50%;background:#df9747;margin-right:6px}

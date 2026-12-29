@@ -5,7 +5,7 @@ import { CopyValue } from '@/shared/ui/CopyValue';
 import { canViewTasks } from '@/entities/session/model/taskAccess';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { Plus, ChevronRight, Loader2, User, X, ChevronDown, Check, FolderOpen, UserCheck,
-  MoreVertical, Archive, Copy, Trash2 } from 'lucide-react';
+  MoreVertical, Archive, FilePlus2, Link2, Hash, Trash2 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useTicketActionsModel } from '../model/useTicketActionsModel';
 
@@ -75,12 +75,15 @@ export function TicketActions(props: Parameters<typeof useTicketActionsModel>[0]
             }}
           >
             <div className="tb-popup-head">
-              <CopyValue value={ticket.number} label="Скопировать номер заявки">#{ticket.number}</CopyValue>
+              <strong>Заявка #{ticket.number}</strong>
               <button type="button" aria-label="Закрыть меню" onClick={()=>{closeMenu();buttonRef.current?.focus({preventScroll:true});}}><X size={17}/></button>
             </div>
             <div className="tb-group">
-              <CopyValue value={window.location.origin+'/tickets/'+ticket.number} label="Скопировать ссылку">Скопировать ссылку</CopyValue>
-              <button type="button" onClick={handleCopyTicket}><Copy size={17}/>Создать копию заявки</button>
+              <CopyValue icon={<Hash size={17}/>} value={ticket.number} label="Скопировать номер заявки">Скопировать номер</CopyValue>
+              <CopyValue icon={<Link2 size={17}/>} value={window.location.origin+'/tickets/'+encodeURIComponent(ticket.number)} label="Скопировать ссылку">Скопировать ссылку</CopyValue>
+            </div>
+            <div className="tb-group">
+              <button type="button" onClick={handleCopyTicket}><FilePlus2 size={17}/>Новая заявка по образцу</button>
               {!canTransition && ticket.status==='resolved' &&
                 <button type="button" onClick={()=>{closeMenu();navigate('/tickets/'+ticket.number);}}><Check size={17}/>Посмотреть решение</button>}
             </div>

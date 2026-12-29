@@ -22,7 +22,7 @@ async function copyText(value:string) {
   }
 }
 
-export function CopyValue({value,children,className='',label:caption}:{value:string;label?:string;children?:ReactNode;className?:string}) {
+export function CopyValue({value,children,className='',label:caption,icon}:{value:string;icon?:ReactNode;label?:string;children?:ReactNode;className?:string}) {
   const [state,set] = useState<'idle'|'done'|'error'>('idle');
   useEffect(()=>{
     if (state==='idle') return;
@@ -33,7 +33,7 @@ export function CopyValue({value,children,className='',label:caption}:{value:str
   return <button type="button" className={'copy-value '+(children ? 'copy-labeled ' : 'copy-icon ')+className} title={label} aria-label={label}
     onClick={async e=>{e.stopPropagation();try {await copyText(value);set('done')} catch {set('error')}}}>
     {children && <span className="copy-label">{children}</span>}
-    <span className="copy-symbol">{state==='done'?<Check size={16} className="copy-ok"/>:state==='error'?<AlertCircle size={16} className="text-red-500"/>:<Copy size={15}/>}</span>
+    <span className="copy-symbol">{state==='done'?<Check size={16} className="copy-ok"/>:state==='error'?<AlertCircle size={16} className="text-red-500"/>:icon ?? <Copy size={15}/>}</span>
     <span className="sr-only" role="status">{state!=='idle'?label:''}</span>
   </button>
 }

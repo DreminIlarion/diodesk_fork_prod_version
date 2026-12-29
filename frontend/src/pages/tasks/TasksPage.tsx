@@ -179,7 +179,7 @@ function TasksBoard() {
                     className="h-12 w-12 rounded-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--accent)]/15 text-[var(--accent)]">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full person-fallback">
                     <User className="h-6 w-6" />
                   </div>
                 )}

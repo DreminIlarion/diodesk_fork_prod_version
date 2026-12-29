@@ -45,7 +45,7 @@ class SqlNotificationRepository(SqlAlchemyRepository[Notification, NotificationO
     model = NotificationOrm
     model_mapper = NotificationMapper
 
-    def _scope(self, user_id: UUID, counterparty_id: UUID | None):
+    def _scope(self, user_id: UUID, counterparty_id: UUID | None, types: list[NotificationType] | None = None):
         from sqlalchemy import String, cast, exists, or_
         from src.iam.infra.models import UserOrm
         from src.tickets.infra.models import TicketOrm
@@ -66,19 +66,21 @@ class SqlNotificationRepository(SqlAlchemyRepository[Notification, NotificationO
         ))
         if counterparty_id is not None:
             condition &= self.model.data["counterparty_id"].astext == str(counterparty_id)
+        if types:
+            condition &= self.model.notification_type.in_(types)
         return condition
 
-    async def mark_all_as_read(self, user_id: UUID, counterparty_id: UUID | None = None) -> None:
+    async def mark_all_as_read(self, user_id: UUID, counterparty_id: UUID | None = None, types: list[NotificationType] | None = None) -> None:
         await self.session.execute(
             update(self.model)
-            .where(self._scope(user_id, counterparty_id), self.model.read.is_(False))
+            .where(self._scope(user_id, counterparty_id, types), self.model.read.is_(False))
             .values(read=True, updated_at=func.now())
         )
 
-    async def get_unread_count(self, user_id: UUID, counterparty_id: UUID | None = None) -> int:
+    async def get_unread_count(self, user_id: UUID, counterparty_id: UUID | None = None, types: list[NotificationType] | None = None) -> int:
         # Формирование запроса
         stmt = select(self.model).where(
-            self._scope(user_id, counterparty_id) & self.model.read.is_(False)
+            self._scope(user_id, counterparty_id, types) & self.model.read.is_(False)
         )
         count_stmt = select(func.count()).select_from(stmt.subquery())
 
@@ -86,9 +88,9 @@ class SqlNotificationRepository(SqlAlchemyRepository[Notification, NotificationO
 
     async def get_by_user(
             self, user_id: UUID, pagination: Pagination, unread_only: bool = False,
-            counterparty_id: UUID | None = None,
+            counterparty_id: UUID | None = None, types: list[NotificationType] | None = None,
     ) -> Page[Notification]:
-        stmt = select(self.model).where(self._scope(user_id, counterparty_id))
+        stmt = select(self.model).where(self._scope(user_id, counterparty_id, types))
 
         if unread_only:
             stmt = stmt.where(self.model.read.is_(False))

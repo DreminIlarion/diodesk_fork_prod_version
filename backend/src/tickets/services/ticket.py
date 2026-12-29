@@ -1,6 +1,6 @@
 import inspect
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from uuid import UUID
 
 from src.activity_logs.recorder import ActivityLogRecorder
@@ -33,6 +33,7 @@ class TicketCreationContext:
     """
 
     project_id: UUID | None = None
+    project_owner_id: UUID | None = None
     project_key: ProjectKey | None = None
     counterparty_id: UUID | None = None
     counterparty_name: str | None = None
@@ -85,6 +86,7 @@ class TicketService:
                 project_id=data.project_id,
                 stage_id=data.stage_id,
                 project_key=project.key,
+                project_owner_id=project.owner_id,
                 counterparty_id=project.counterparty_id,
                 counterparty_name=None,
             )
@@ -115,19 +117,28 @@ class TicketService:
 
         context = await self._determine_creation_context(data)
 
-        if current_subject.has_any_role(UserRole.customer_roles()):
-            if not current_subject.counterparty_id or context.counterparty_id != current_subject.counterparty_id:
-                raise PermissionDeniedError("Ticket outside customer scope")
-            if not current_subject.has_role(UserRole.CUSTOMER_ADMIN) and data.reporter_id != current_subject.id:
+        customer = current_subject.has_any_role(UserRole.customer_roles())
+        if customer:
+            if not current_subject.counterparty_id:
+                raise PermissionDeniedError("Customer must be associated with a counterparty")
+            own_company = context.counterparty_id == current_subject.counterparty_id
+            if data.reporter_id != current_subject.id and (
+                not own_company or not current_subject.has_role(UserRole.CUSTOMER_ADMIN)
+            ):
                 raise PermissionDeniedError("Customers can only submit their own tickets")
 
+        # Check the original project scope before deriving the ticket's company.
         permission = await self.ticket_authz_service.can_create_ticket(
             subject=current_subject,
             counterparty_id=context.counterparty_id,
             project_id=context.project_id,
+            project_owner_id=context.project_owner_id,
         )
         if not permission.allowed:
             raise PermissionDeniedError(permission.reason)
+
+        if customer and context.project_id:
+            context = replace(context, counterparty_id=current_subject.counterparty_id)
 
         total = await self.ticket_repo.get_total(
             project_id=data.project_id, counterparty_id=data.counterparty_id

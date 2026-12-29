@@ -153,7 +153,7 @@ export function ContactsTab({ counterpartyId, persons, onRefresh }: {
             {persons.map(p=>(
               <div key={p.id} className="flex items-start justify-between gap-4 py-4 px-2 hover:bg-[var(--hover-1)] rounded-xl">
                 <div className="flex gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-full bg-[var(--accent)]/15 flex items-center justify-center text-[var(--accent)] font-bold flex-shrink-0">{p.full_name?.[0] || '?'}</div>
+                  <div className="w-10 h-10 rounded-full person-fallback flex items-center justify-center font-bold flex-shrink-0">{p.full_name?.[0] || '?'}</div>
                   <div className="min-w-0">
                     <p className="font-semibold text-[var(--text-primary)] truncate">{p.full_name} {p.user_id && <span className="ml-2 text-xs px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/20">привязан</span>}</p>
                     {p.position && <p className="text-sm text-[var(--text-primary)]/50">{p.position} {p.extension && `• доб. ${p.extension}`}</p>}

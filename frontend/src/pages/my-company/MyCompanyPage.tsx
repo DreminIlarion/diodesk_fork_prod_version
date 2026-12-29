@@ -109,8 +109,8 @@ function getInitials(name?: string | null): string {
 function Avatar({ name, src, size = 'md' }: { name?: string | null; src?: string | null; size?: 'sm' | 'md' | 'lg' }) {
   const cls = { sm: 'w-8 h-8 text-xs', md: 'w-10 h-10 text-sm', lg: 'w-14 h-14 text-base' }[size];
   return (
-    <div className={`${cls} rounded-full bg-gradient-to-br from-red-800 to-red-700
-                    flex items-center justify-center font-bold text-white flex-shrink-0 select-none`}>
+    <div className={`${cls} rounded-full person-fallback
+                    flex items-center justify-center font-bold flex-shrink-0 select-none`}>
       <ProfilePhoto src={src}>{getInitials(name)}</ProfilePhoto>
     </div>
   );

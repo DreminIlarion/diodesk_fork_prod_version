@@ -83,8 +83,7 @@
   border-radius: 50%;
   font-size: 16px;
   font-weight: 650;
-  color: var(--iv-quiet);
-  background: var(--hover-2);
+  background:var(--person-bg); color:var(--person-ink);
 }
 .iv-person strong, .iv-client strong, .iv-dialog legend, .iv-dialog label[for] { font-weight: 600; }
 .iv-row small, .iv-roles small, .iv-picker small {

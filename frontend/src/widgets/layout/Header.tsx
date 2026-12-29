@@ -1,15 +1,15 @@
 import { GlobalSearch } from './GlobalSearch';
-import { useNotifications } from '@/entities/notification/model/NotificationsContext';
+import { NotificationBell } from './NotificationBell';
+import * as Tools from '@radix-ui/react-dropdown-menu';
 import { AccountMenu } from './AccountMenu';
 import { navigation } from './navigation';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, Menu, PanelLeftClose, PanelLeftOpen, Bell, ChevronRight,
-  Moon, Sun, X, Maximize2, Minimize2, ExternalLink, MessageCircle,
+  ArrowLeft, Menu, PanelLeftClose, PanelLeftOpen, LayoutGrid, ChevronRight,
+  X, Maximize2, Minimize2, ExternalLink, MessageCircle,
 } from 'lucide-react';
 import { useAuthStore } from '@/entities/session/model/authStore';
-import { useTheme } from '@/shared/theme/ThemeContext';
 
 interface HeaderProps {
   collapsed: boolean;
@@ -71,14 +71,11 @@ export default function Header({ onMenuClick, collapsed }: HeaderProps) {
     window.addEventListener('focus', refresh);
     return () => window.removeEventListener('focus', refresh);
   }, []);
-  const { unreadCount } = useNotifications();
   const { pathname, search, state } = useLocation();
   const navigate = useNavigate();
   const [, section, id, action] = pathname.split('/');
   const current = navigation(user).find(item => item.to === '/' + section);
   const params = new URLSearchParams(search);
-  const { theme, toggleTheme } = useTheme();
-  const themeLabel = theme === 'dark' ? 'Светлая тема' : 'Тёмная тема';
   const compactLabel = collapsed ? 'Развернуть меню' : 'Свернуть меню';
 
 
@@ -196,28 +193,21 @@ export default function Header({ onMenuClick, collapsed }: HeaderProps) {
             </>}
           </nav>
           <GlobalSearch key={user?.id ?? user?.user_id}/>
-          <button className="shell-ai"  aria-pressed={showDios} onClick={() => setShowDios(value => !value)}
-            aria-label="DIOS AI" title={showDios ? 'Скрыть DIOS AI' : 'Открыть DIOS AI'}>
-            <DiosLogo size={21}/>
-          </button>
-          <a
-            className="shell-ai inline-flex items-center gap-1.5 px-2.5"
-            href={DIO_CHAT_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="DIO Chat"
-            title="Открыть DIO Chat"
-          >
-            <MessageCircle size={20} />
-            <span className="hidden sm:inline text-sm font-medium whitespace-nowrap">DIO Chat</span>
-          </a>
-          <button className="shell-tool" onClick={toggleTheme} title={themeLabel} aria-label={themeLabel}>
-            {theme === 'dark' ? <Sun size={20}/> : <Moon size={20}/>}
-          </button>
-          <Link className="shell-tool shell-bell" to="/notifications" title="Уведомления"
-            aria-label={'Уведомления, непрочитанных ' + unreadCount}>
-            <Bell size={20}/>{unreadCount > 0 && <b>{unreadCount > 99 ? '99+' : unreadCount}</b>}
-          </Link>
+          <Tools.Root modal={false}>
+            <Tools.Trigger className="shell-tool" title="Сервисы DIO" aria-label="Сервисы DIO"><LayoutGrid size={20}/></Tools.Trigger>
+            <Tools.Portal>
+              <Tools.Content className="shell-pop" align="end" sideOffset={10} collisionPadding={10}>
+                <Tools.Label>Сервисы DIO</Tools.Label>
+                <Tools.Item onSelect={()=>setShowDios(value=>!value)}>
+                  <DiosLogo size={19} withWordmark={false}/>{showDios?'Скрыть DIOS AI':'Открыть DIOS AI'}
+                </Tools.Item>
+                <Tools.Item asChild><a href={DIO_CHAT_URL} target="_blank" rel="noopener noreferrer">
+                  <MessageCircle size={18}/>DIO Chat <ExternalLink size={14}/>
+                </a></Tools.Item>
+              </Tools.Content>
+            </Tools.Portal>
+          </Tools.Root>
+          <NotificationBell key={user?.id ?? user?.user_id}/>
           <AccountMenu/>
         </div>
       </header>

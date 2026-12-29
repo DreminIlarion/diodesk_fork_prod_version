@@ -1,12 +1,14 @@
+import { useTheme } from '@/shared/theme/ThemeContext';
 import { singleLine } from '@/shared/lib/displayText';
 import { accountRoles } from './navigation';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronDown, CircleHelp, LogOut, User } from 'lucide-react';
+import { Sun, Moon, ChevronDown, CircleHelp, LogOut, User } from 'lucide-react';
 import { useAuthStore } from '@/entities/session/model/authStore';
 
 export function AccountMenu() {
   const {user,logout} = useAuthStore();
+  const {theme,toggleTheme} = useTheme();
   const navigate = useNavigate();
   const name = singleLine(user?.full_name || user?.username || user?.email || 'Пользователь');
   const initials = name.trim().split(/\s+/).slice(0,2).map(part => part[0]).join('').toUpperCase();
@@ -30,6 +32,9 @@ export function AccountMenu() {
         <Menu.Label>{name}<small>{user?.email}</small></Menu.Label>
         <Menu.Item asChild><Link to="/profile"><User size={18}/>Профиль</Link></Menu.Item>
         <Menu.Item asChild><Link to="/support"><CircleHelp size={18}/>Поддержка</Link></Menu.Item>
+        <Menu.Item onSelect={toggleTheme}>
+          {theme==='dark'?<><Sun size={18}/>Светлая тема</>:<><Moon size={18}/>Тёмная тема</>}
+        </Menu.Item>
         <Menu.Item className="shell-exit" onSelect={() => { logout(); navigate('/login'); }}>
           <LogOut size={18}/>Выйти
         </Menu.Item>

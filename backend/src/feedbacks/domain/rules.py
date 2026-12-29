@@ -56,10 +56,10 @@ class IsTicketReporterRule:
         self.ticket = ticket
     
     def check(self) -> PermissionResult:
-        if self.subject.id in (self.ticket.reporter_id, self.ticket.created_by):
+        if self.subject.id in (self.ticket.reporter_id, getattr(self.ticket, 'assignee_id', None)):
             return PermissionResult(True)
         
-        return PermissionResult(False, "Only ticket reporter can leave feedback")
+        return PermissionResult(False, "Only the customer reporter or assignee can leave feedback")
     
 
 class IsTicketClosedRule:

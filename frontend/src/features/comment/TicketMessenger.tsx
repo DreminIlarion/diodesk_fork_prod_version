@@ -32,7 +32,7 @@ function ConversationPicker({ choices, selected, onSelect }: {
         return (
           <button key={item.id} type="button" aria-pressed={checked} onClick={() => onSelect(item)}
             className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-[var(--hover-1)] ${checked ? 'bg-[var(--hover-2)]' : ''}`}>
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--hover-2)] text-sm font-medium">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full person-fallback text-sm font-medium">
               {item.type === 'group' ? <Users size={17} /> : item.name.slice(0, 1).toUpperCase()}
             </span>
             <span className="min-w-0 flex-1">

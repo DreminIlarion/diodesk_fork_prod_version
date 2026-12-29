@@ -158,7 +158,7 @@ export default function FeedbacksPage() {
   return (
     <div className="desk-section">
       <SectionHeader title="Отзывы" count={loading ? undefined : totalItems} subtitle="Оценки качества работы по закрытым заявкам">
-        {(isClient || isAdmin) && <ActionButton type="button" onClick={() => setShowCreate(true)}><Plus size={18}/>Оставить отзыв</ActionButton>}
+        {(isClient || isAdmin) && <ActionButton className="desk-green" type="button" onClick={() => setShowCreate(true)}><Plus size={18}/>Оставить отзыв</ActionButton>}
       </SectionHeader>
 
       <section aria-label="Фильтры отзывов" className="grid items-center gap-5 desk-surface rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)] p-4 text-[var(--text-primary)] sm:grid-cols-[auto_1fr] lg:grid-cols-[auto_1fr_minmax(250px,32%)] sm:p-5">

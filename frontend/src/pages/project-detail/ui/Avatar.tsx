@@ -16,7 +16,7 @@ export function Avatar({
 
   return (
     <div
-      className={`${sizes[size]} rounded-xl bg-[var(--accent)] flex items-center justify-center font-semibold text-white shrink-0 select-none`}
+      className={`${sizes[size]} rounded-xl person-fallback flex items-center justify-center font-semibold shrink-0 select-none`}
     >
       <ProfilePhoto src={src}>{getInitials(name)}</ProfilePhoto>
     </div>

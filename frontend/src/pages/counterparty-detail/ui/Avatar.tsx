@@ -15,7 +15,7 @@ export function Avatar({
 
   return (
     <div
-      className={`${cls} rounded-full bg-[var(--accent)] flex items-center justify-center font-bold text-white flex-shrink-0 select-none`}
+      className={`${cls} rounded-full person-fallback flex items-center justify-center font-bold flex-shrink-0 select-none`}
     >
       {getInitials(name)}
     </div>

@@ -345,6 +345,7 @@ export interface TicketWork {
 }
 
 export interface Ticket extends TicketWork {
+  resolved_at?: string | null;
   work_breakdown?: Record<string,number> | null;
   updated_at: string;
   work_type?: string | null;

@@ -76,3 +76,8 @@
 }
 
 .nf-event strong {overflow-wrap:anywhere;unicode-bidi:isolate;overflow:hidden;min-width:0;max-width:100%}
+
+.nf-filters { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.nf-filters strong { font-size:14px; font-weight:550; color:var(--text-secondary); }
+.nf-filters .desk-filter { min-width:0; max-width:100%; }
+@container feed (max-width:560px) { .nf-filters .desk-filter { width:100%; } }

@@ -20,7 +20,7 @@ export function useTicketSubmission({
   priority,
   type,
   tags,
-  actualReporter,
+  actualReporter, currentUserId,
   selectedProject,
   selectedStage,
   ticketViewType,
@@ -48,8 +48,8 @@ export function useTicketSubmission({
   const handleSubmit = async () => {
     if (submitting) return;
 
-    if (isCustomer && (!user?.counterparty_id || (selectedProject && selectedProject.counterparty_id!==user.counterparty_id))) {
-      setSubmitError('Выберите проект своего контрагента или отправьте заявку без проекта.');
+    if (isCustomer && !user?.counterparty_id) {
+      setSubmitError('Профиль не привязан к контрагенту. Обратитесь в поддержку.');
       return;
     }
     if (selectionType === 'project' && !selectedProject) {
@@ -79,7 +79,7 @@ export function useTicketSubmission({
           color: tag.color || '#64748b',
         })),
 
-        reporter_id: actualReporter?.id,
+        reporter_id: isCustomer ? currentUserId : actualReporter?.id,
       };
 
       if (selectedProject) {

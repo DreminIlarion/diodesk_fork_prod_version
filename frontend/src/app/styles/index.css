@@ -9,6 +9,8 @@
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
+  --person-bg: #494143;
+  --person-ink: #f3e8e9;
 
   /* Фоны */
   --bg-primary:    #232323;
@@ -680,15 +682,18 @@ a {
   background: var(--accent);
 }
 
+.person-fallback, .avatar {
+  background: var(--person-bg);
+  color: var(--person-ink);
+}
+
 .avatar {
   width: 40px;
   height: 40px;
   border-radius: var(--radius-sm);
-  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-dark) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: white;
   font-weight: 700;
   font-size: var(--text-sm);
   flex-shrink: 0;
@@ -1340,4 +1345,16 @@ html.dios-resizing .app-content-shift {
 :where(#main-content, [role="dialog"], dialog) :where(input,textarea,[contenteditable=true]) {
   min-width:0;
   max-width:100%;
+}
+
+/* Ticket creation and rating use the same green as the feedback stars. */
+:root body .btn-action:is(.desk-green,a[href="/tickets/new"],a[href^="/tickets/new?"])[data-action],
+:root body .btn-action:is(.desk-green,a[href="/tickets/new"],a[href^="/tickets/new?"])[data-action]:hover {
+  --action-trace:var(--rating-active,#10b981);
+  color:var(--action-trace);
+  background:color-mix(in srgb,var(--action-trace) 10%,var(--bg-card));
+  border-color:color-mix(in srgb,var(--action-trace) 50%,transparent);
+}
+:root body .btn-action:is(.desk-green,a[href="/tickets/new"],a[href^="/tickets/new?"])[data-action]:hover {
+  background:color-mix(in srgb,var(--action-trace) 18%,var(--bg-card));
 }

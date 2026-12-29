@@ -145,7 +145,7 @@ export function AuthorSelect({
                     }}
                     className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left hover:bg-[var(--hover-2)]"
                   >
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-xs font-semibold text-white">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full person-fallback text-xs font-semibold">
                       {initials(name)}
                     </div>
 

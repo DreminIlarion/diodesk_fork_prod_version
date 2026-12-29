@@ -10,7 +10,7 @@ export function AssigneeAvatars({ ids = [], users, max = 3 }: {
     <div className="flex items-center gap-2" title={ids.map(id => users[id]?.full_name ?? id).join(', ')}>
       <div className="flex -space-x-2">
         {ids.slice(0, max).map(id => (
-          <div key={id} className="relative w-8 h-8 rounded-full border-2 border-[var(--bg-card)] bg-[var(--accent)] flex items-center justify-center text-[10px] font-bold text-white">
+          <div key={id} className="relative w-8 h-8 rounded-full border-2 border-[var(--bg-card)] person-fallback flex items-center justify-center text-[10px] font-bold">
             <ProfilePhoto src={users[id]?.avatar_url}>{getInitials(users[id]?.full_name)}</ProfilePhoto>
           </div>
         ))}

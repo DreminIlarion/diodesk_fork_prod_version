@@ -1,3 +1,4 @@
+import {ListChecks, CalendarDays, Clock} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import {useTaskPages} from '@/entities/task/useTaskPages';
 import {useEntryState} from '@/shared/hooks/useEntryState';
@@ -28,11 +29,14 @@ export function PersonalDeadlines({uid}:{uid:string}) {
   const total=estimated.reduce((sum,i)=>sum+i.plan,0);
   const actual=estimated.reduce((sum,i)=>sum+i.fact,0);
   return <section className="hd-panel day-tasks">
-    <header><h2>Мои задачи</h2><Link to="/tasks?view=list">К списку ↗</Link></header>
+    <header><h2><ListChecks/>Мои задачи</h2><div className="day-links"><Link to="/tasks/new">+ Создать задачу</Link><Link to="/tasks?view=list">К списку ↗</Link></div></header>
     {board.isError?<button onClick={()=>void board.refetch()}>Повторить загрузку</button>:
     board.isPending||board.hasNextPage?<p>Проверяем сроки…</p>:!items.length?<p>Нет открытых задач на вас.</p>:<>
       {!!total&&<div className="day-budget">
-        <div><strong>{workTime(actual*3600)}</strong> из {workTime(total*3600)} по плану</div>
+        <div className="day-totals">
+          <div>Потрачено<strong>{workTime(actual*3600)}</strong></div>
+          <div>По плану<strong>{workTime(total*3600)}</strong></div>
+        </div>
         <progress value={Math.min(actual,total)} max={total} aria-label="Расход запланированного времени"/>
         <small>Открытые задачи с оценкой · {estimated.length} из {items.length}</small>
       </div>}
@@ -45,8 +49,8 @@ export function PersonalDeadlines({uid}:{uid:string}) {
         <Link key={t.id} className="day-task" to={'/tasks/'+t.id} state={{fromDashboard:true}}>
           <small>{[t.project?.name||t.number,t.stage_name].filter(Boolean).join(' · ')}</small>
           <strong>{t.title}</strong>
-          <small data-risk={late}>{ST_LABEL[t.status]}{due?' · '+(late?'Срок прошёл ':'до ')+dateText(due):' · Без срока'}</small>
-          <small data-risk={over}>Факт {workTime(fact*3600)}{plan?' / план '+workTime(plan*3600):' · Без оценки'}</small>
+          <div className="day-meta"><span>{ST_LABEL[t.status]}</span><small data-risk={late}><CalendarDays size={14}/>{due?(late?'Срок прошёл ':'до ')+dateText(due):'Без срока'}</small></div>
+          <small data-risk={over}><Clock size={14}/>Факт {workTime(fact*3600)}{plan?' / план '+workTime(plan*3600):' · Без оценки'}</small>
         </Link>)}
       {rows.length>3&&<button className="hd-more" onClick={()=>setLimit(limit<rows.length?limit+5:3)}>
         {limit<rows.length?'Показать ещё':'Свернуть'}</button>}

@@ -35,7 +35,7 @@ export function TicketNavigation({ model }: { model: ReturnType<typeof useNewTic
       ) : step === 2 ? (
         <ActionButton type="button" onClick={goToNextStep}>К проверке<ArrowRight size={18}/></ActionButton>
       ) : (
-        <ActionButton type="button" disabled={submitting} onClick={handleSubmit}>
+        <ActionButton className="desk-green" type="button" disabled={submitting} onClick={handleSubmit}>
           {submitting ? <><Loader2 size={18} className="animate-spin"/>Создаём…</> :
             <><FileText size={18}/>Создать заявку</>}
         </ActionButton>

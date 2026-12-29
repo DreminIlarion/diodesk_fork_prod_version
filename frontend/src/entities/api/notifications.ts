@@ -65,16 +65,16 @@ function parseNotificationStreamData(raw: string): NotificationStreamPayload | n
 }
 const NOTIFICATIONS_BASE = '/api/v1';
 export const notificationsApi = {
-  getAll: async (page = 1, size = 20, unreadOnly = false, signal?: AbortSignal, company?: string) => {
+  getAll: async (page = 1, size = 20, unreadOnly = false, signal?: AbortSignal, company?: string, types?:string[]) => {
     const response = await api.get<PaginatedResponse<Notification>>(`${NOTIFICATIONS_BASE}/notifications`, {
       signal,
-      params: { page, size, unread_only: unreadOnly, counterparty_id:company || undefined },
+      params: { page, size, unread_only: unreadOnly, ...params(company ?? "", types) }, paramsSerializer:{indexes:null},
     });
     return response.data;
   },
 
-  getUnreadCount: async (signal?: AbortSignal, company?:string): Promise<number> => {
-    const response = await api.get(`${NOTIFICATIONS_BASE}/notifications/unread-count`, { signal, params:params(company ?? "") });
+  getUnreadCount: async (signal?: AbortSignal, company?:string, types?:string[]): Promise<number> => {
+    const response = await api.get(`${NOTIFICATIONS_BASE}/notifications/unread-count`, { signal, params:params(company ?? "", types), paramsSerializer:{indexes:null} });
     return response.data.unread_count;
   },
 
@@ -83,8 +83,8 @@ export const notificationsApi = {
     return response.data;
   },
 
-  markAllAsRead: async (company?:string) => {
-    await api.patch(`${NOTIFICATIONS_BASE}/notifications/read-all`, null, {params:params(company ?? "")});
+  markAllAsRead: async (company?:string, types?:string[]) => {
+    await api.patch(`${NOTIFICATIONS_BASE}/notifications/read-all`, null, {params:params(company ?? "", types), paramsSerializer:{indexes:null}});
   },
 
   // SSE stream
@@ -149,7 +149,7 @@ export type DeliveryRules = Record<EventKind,Delivery[]>;
 export type Preferences = {channels:DeliveryRules; inherited:boolean};
 
 const preferencesUrl = NOTIFICATIONS_BASE+'/notifications/preferences';
-const params = (company:string) => ({counterparty_id:company || undefined});
+const params = (company:string,types?:string[]) => ({counterparty_id:company || undefined, type:types?.length ? types : undefined});
 export const preferenceApi = {
   read: async (company:string,signal:AbortSignal) =>
     (await api.get<Preferences>(preferencesUrl,{params:params(company),signal})).data,

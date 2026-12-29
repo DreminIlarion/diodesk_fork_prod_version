@@ -19,7 +19,7 @@ export function EmptyState({ hasFilters, hasSearch, onCreateClick, onReset }: {
             : 'Создайте первую заявку, чтобы начать работу'}
       </p>
       {hasFilters || hasSearch ? <ActionButton onClick={onReset}>Показать все заявки</ActionButton> : (
-        <ActionButton onClick={onCreateClick}>
+        <ActionButton className="desk-green" onClick={onCreateClick}>
           <Plus size={18} /> Создать заявку
         </ActionButton>
       )}

@@ -27,15 +27,12 @@
 
 
 @media (max-width:760px) {
-  .tl-page { --section-gap:12px; }
   .tl-page .section-subtitle { display:none; }
   .tl-page .tl-quick { overflow-x:auto; flex-wrap:nowrap; padding-bottom:5px; }
   .tl-page .tl-quick button { white-space:nowrap; padding:8px 10px; }
-  .tl-page .section-heading { gap:8px; }
 }
 
 
-.tl-page { --section-gap:16px; }
 .tl-state .ticket-badge { white-space:nowrap; }
 .tl-topic .ticket-badge { font-weight:500; }
 .tl-controls { display:grid; min-width:0; grid-template-columns:minmax(0,1fr); gap:10px; }
@@ -49,13 +46,12 @@
 .tl-grid .tl-company { display:flex; align-items:center; gap:6px; min-width:0; }
 .tl-company svg { color:var(--text-secondary); }
 .tl-people { grid-template-columns:auto minmax(0,1fr); gap:3px 9px; align-items:center; }
-.tl-people>i { display:grid; place-items:center; border-radius:50%; font-size:14px; font-style:normal; font-weight:650; width:32px; height:32px; grid-row:1/3; background:var(--hover-2); color:var(--text-primary); }
+.tl-people>i { display:grid; place-items:center; border-radius:50%; font-size:14px; font-style:normal; font-weight:650; width:32px; height:32px; grid-row:1/3; background:var(--person-bg); color:var(--person-ink); }
 .tl-people>span { grid-column:2; font-size:13px; color:var(--text-secondary); }
 .tl-people .tl-owner { font-weight:600; color:var(--text-primary); font-size:14px; }
 .tl-people .tl-owner em { display:block; font-weight:400; margin:0; }
 
 @media (max-width:760px) {
-  .tl-page { --section-gap:12px; }
   .tl-controls { gap:10px; }
   .tl-summary { display:none; }
   .tl-controls .section-search { padding-right:8px; }
@@ -84,13 +80,6 @@
   .tl-controls > div:first-child > div:first-child { flex-basis:100%; }
 }
 
-/* The inbox can use the whole work area even on a wide monitor. */
-.desk-section.tl-page {
-  max-width:none;
-  --section-edge:clamp(0px, .7vw, 14px);
-  --section-gap:13px;
-  padding-top:10px;
-}
 .tl-page .tl-controls { margin-bottom:4px; }
 .ticket-table .tl-results { display:grid; gap:9px; grid-template-columns:minmax(0,1fr); }
 .ticket-table .tl-grid {
@@ -126,7 +115,6 @@
 .ticket-table .tl-reference .ticket-badge { border:0; background:none; padding:0; font-weight:550; }
 .ticket-table .tl-account span { overflow-wrap:anywhere; white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
 .ticket-table .tl-account small,.ticket-table .tl-people > span { font-size:14px; }
-.ticket-table .tl-people > i { background:var(--hover-2); color:var(--text-secondary); }
 .ticket-table .tl-people .tl-owner em { font-size:13px; line-height:1.25; }
 .ticket-table .tl-state { gap:7px; }
 .ticket-table .tl-state [data-kind=priority] { border:0; background:none; padding:0 5px; }

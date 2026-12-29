@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
-import {ChevronDown} from 'lucide-react';
+import {ChevronDown, FolderOpen} from 'lucide-react';
 import {projectDetail} from '@/entities/api/directories';
 import type {TicketListItem} from '@/entities/types';
 import {dateText} from '@/widgets/task-gantt/stageHours';
@@ -41,10 +41,10 @@ export function ProjectPulse({tickets,uid,staff}:{tickets:TicketListItem[];uid:s
   if(!projects.size)return null;
   const rows=[...projects].sort((a,b)=>b[1].mine-a[1].mine||b[1].count-a[1].count);
   return <section className="hd-panel day-projects">
-    <header><h2>Проекты с заявками</h2><Link to="/projects">Все проекты ↗</Link></header>
+    <header><h2><FolderOpen/>Проекты с заявками</h2><Link to="/projects">Все проекты ↗</Link></header>
     {rows.slice(0,all?rows.length:3).map(([id,item])=><div key={id}>
       <button onClick={()=>pick(picked===id?'':id)} aria-expanded={picked===id}>
-        <span>{item.name}<small>{staff&&item.company?item.company.name+' · ':''}Открыто {item.count}{staff?' · На мне '+item.mine:''}</small></span>
+        <span>{item.name}<small>{staff&&item.company?item.company.name+' · ':''}Открыто <b>{item.count}</b>{staff&&<> · На мне <b>{item.mine}</b></>}</small></span>
         <ChevronDown size={16}/>
       </button>
       {picked===id&&<>

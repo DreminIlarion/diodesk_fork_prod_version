@@ -69,6 +69,7 @@ def map_ticket_to_view_response(
     )
 
     return TicketViewResponse(
+        closed_at=ticket.closed_at,
         working_since=ticket.working_since,
         first_worked_at=ticket.first_worked_at,
         work_seconds=ticket.work_seconds,
@@ -161,6 +162,7 @@ def map_ticket_to_response(ticket: Ticket) -> TicketResponse:
         created_by_role=ticket.created_by_role,
         assignee_id=ticket.assignee_id,
         closed_at=ticket.closed_at,
+        resolved_at=ticket.resolved_at,
         is_archived=ticket.is_deleted,
         tags=[Tag(name=tag.name, color=tag.color) for tag in ticket.tags],
         attachments=[map_attachment_to_response(attachment) for attachment in ticket.attachments],

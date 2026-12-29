@@ -88,13 +88,13 @@ export function useTicketOptions({
           ? ((await directories.project(projectId)) as Project & { stages?: ProjectStageResponse[] })
           : null;
         if (stale) return;
-        const cpId = project ? project.counterparty_id : companyId;
-        if (!resumeBinding && project && preselectedCounterpartyId && cpId !== preselectedCounterpartyId) throw Error();
+        const cpId = isCustomer ? user?.counterparty_id : project ? project.counterparty_id : companyId;
+        if (!isCustomer && !resumeBinding && project && preselectedCounterpartyId && cpId !== preselectedCounterpartyId) throw Error();
         const stage = project?.stages?.find((item) => item.id === stageId);
         if (!resumeBinding && preselectedStageId && !stage) throw Error();
-        const company = !cpId || cpId === DIO_COMPANY_ID ? null : await directories.company(cpId);
+        const company = isCustomer || !cpId || cpId === DIO_COMPANY_ID ? null : await directories.company(cpId);
         if (stale) return;
-        setTicketViewType(company ? 'counterparty' : 'company');
+        setTicketViewType(isCustomer || company ? 'counterparty' : 'company');
         setSelectionType(resumeBinding ? draft.selectionType : project ? 'project' : 'counterparty');
         setSelectedCounterparty(company);
         setCounterpartySearch(company ? cpName(company) : '');
@@ -114,7 +114,7 @@ export function useTicketOptions({
     return () => {
       stale = true;
     };
-  }, [projectId, companyId, stageId, attempt]);
+  }, [projectId, companyId, stageId, attempt, isCustomer, user?.counterparty_id]);
 
   useEffect(() => {
     if (canSelectCounterparty) {

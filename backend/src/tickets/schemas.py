@@ -145,6 +145,7 @@ class TicketPreview(BaseModel):
 
 
 class TicketViewResponse(BaseModel):
+    closed_at: datetime | None = None
     working_since: datetime | None = None
     first_worked_at: datetime | None = None
     work_seconds: float = 0
@@ -184,6 +185,7 @@ class TicketViewResponse(BaseModel):
 
 
 class TicketResponse(TicketBase):
+    resolved_at: datetime | None = None
     working_since: datetime | None = None
     first_worked_at: datetime | None = None
     work_seconds: float = 0

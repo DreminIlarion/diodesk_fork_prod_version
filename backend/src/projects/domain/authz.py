@@ -26,6 +26,8 @@ class ProjectAuthZService:
         return IsStaffRule(subject).check()
 
     async def can_archive_project(self, subject: Subject, project_id: UUID) -> PermissionResult:
+        if subject.has_any_role(["customer", "customer_admin"]):
+            return PermissionResult(False, "Customers cannot manage projects")
         rules = [IsAdminRule(subject)]
 
         member = await self.member_repo.find(project_id, subject.id)
@@ -39,6 +41,8 @@ class ProjectAuthZService:
         return AnyOf(*rules).check()
 
     async def can_manage_project(self, subject: Subject, project_id: UUID) -> PermissionResult:
+        if subject.has_any_role(["customer", "customer_admin"]):
+            return PermissionResult(False, "Customers cannot manage projects")
         rules = [IsAdminRule(subject), IsStaffRule(subject)]   # ← support/staff без членства
 
         member = await self.member_repo.find(project_id, subject.id)
@@ -61,6 +65,8 @@ class ProjectAuthZService:
             invitee: User,
             target_roles: set[MemberRole],
     ) -> PermissionResult:
+        if subject.has_any_role(["customer", "customer_admin"]):
+            return PermissionResult(False, "Customers cannot manage projects")
         member = await self.member_repo.find(project.id, subject.id)
         actor_policy = AnyOf(
             IsAdminRule(subject),
@@ -75,6 +81,8 @@ class ProjectAuthZService:
     async def can_remove_member(
             self, subject: Subject, project_id: UUID, member_to_remove: ProjectMember
     ) -> PermissionResult:
+        if subject.has_any_role(["customer", "customer_admin"]):
+            return PermissionResult(False, "Customers cannot manage projects")
         rules = [IsAdminRule(subject)]
 
         actor_member = await self.member_repo.find(project_id, subject.id)

@@ -1,3 +1,4 @@
+import {History as EventHistory} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -77,7 +78,7 @@ export function Changes({uid,staff,tickets}:{uid:string;staff:boolean;tickets:Ti
   const failed = result.isError || !!result.data?.failures || (staff && board.isError);
   const busy = result.isFetching || (staff && board.isFetching);
   return <section className="hd-panel hd-changes">
-    <header><h2>{before && !recent?'Что изменилось':'Последние события'}</h2>
+    <header><h2><EventHistory/>{before && !recent?'Что изменилось':'Последние события'}</h2>
       <button className="hd-refresh" aria-label="Обновить события" disabled={busy} onClick={()=>{
         void result.refetch();
         if (staff) void board.refetch();

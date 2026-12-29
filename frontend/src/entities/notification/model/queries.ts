@@ -51,7 +51,7 @@ export function useMarkNotifications() {
       const lists = client.getQueriesData<Feed>({ queryKey: keys.lists });
       if (count != null) client.setQueryData(keys.count, id ? Math.max(0, count - 1) : 0);
       for (const [key, data] of lists) {
-        if (data && (!id || !key[keys.lists.length+2] || data.items.some(row=>row.id===id))) client.setQueryData(key, markPage(data, key[keys.lists.length] === true, id));
+        if (data && (!id || (!key[keys.lists.length+2] && !key[keys.lists.length+3]) || data.items.some(row=>row.id===id))) client.setQueryData(key, markPage(data, key[keys.lists.length] === true, id));
       }
       return { count, lists };
     },
@@ -67,7 +67,7 @@ export function useMarkNotifications() {
       if (!sameAccount()) return;
       if (!id) toast({ title: 'Все уведомления прочитаны', variant: 'success' });
       void client.invalidateQueries({queryKey:[...keys.root,'companyUnread']});
-      if (id) void client.invalidateQueries({queryKey:keys.lists,predicate:q=>!!q.queryKey[keys.lists.length+2]});
+      if (id) void client.invalidateQueries({queryKey:keys.lists,predicate:q=>!!q.queryKey[keys.lists.length+2] || !!q.queryKey[keys.lists.length+3]});
       // Removing a row shifts page boundaries only in the unread list.
       if (id && snapshot.lists.some(([key, data]) =>
         key[keys.lists.length] === true && data && data.total_pages > 1)) {
