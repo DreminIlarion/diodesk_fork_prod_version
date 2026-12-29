@@ -43,6 +43,7 @@ from .schemas import (
     TicketPredict,
     TicketResponse,
     TicketViewResponse,
+    TicketDetailResponse,
 )
 
 from src.tickets.access import require_ticket_scope
@@ -100,11 +101,11 @@ async def search_tickets_v2(
 @router.get(
     path="/{ticket_id}",
     status_code=status.HTTP_200_OK,
-    response_model=TicketResponse,
+    response_model=TicketDetailResponse,
     dependencies=[Depends(get_current_subject)],
     summary="Получить заявку",
 )
-async def get_ticket(ticket: TicketResponse = Depends(get_ticket_or_404)) -> TicketResponse:
+async def get_ticket(ticket: TicketDetailResponse = Depends(get_ticket_or_404)) -> TicketDetailResponse:
     return ticket
 
 

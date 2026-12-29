@@ -1,0 +1,21 @@
+.wr-tools,.wr-tools>div,.wr-person summary strong,.wr-item{display:flex;align-items:center;gap:8px}
+.wr-tools{flex-wrap:wrap;margin:15px 0;gap:10px;font-size:14px}
+.wr-tools>div{max-width:100%;flex-wrap:wrap}
+.wr-tools>button,.wr-items .wr-tools button{padding:8px 12px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-card);font-weight:550}
+.wr-tools button[aria-pressed=true]{background:var(--text-primary);color:var(--bg-card)}
+.insight .wr-person summary{display:grid;grid-template-columns: minmax(0,1.6fr) repeat(3,minmax(0,1fr));align-items:center;gap:12px;padding:14px 8px;list-style:none}
+.wr-person summary::-webkit-details-marker{display:none}
+.wr-person summary svg{flex:none;transition:transform .18s}
+.wr-person[open] summary svg{transform:rotate(90deg)}
+.wr-person{font-variant-numeric:tabular-nums}
+.wr-person small{display:block;color:var(--text-secondary);font-size:13px;font-weight:400}
+.wr-person summary:hover,.wr-item:hover{background:var(--hover-2)}
+.wr-items{padding:2px 14px 12px;background:var(--hover-1);border-radius:14px;margin-bottom:12px}
+.wr-item{justify-content:space-between;padding:12px 6px;border-top:1px solid var(--border-color);overflow-wrap:anywhere}
+.wr-item b{flex:none}
+@container(max-width:720px){
+.insight .wr-person summary{grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:8px;padding:12px 0;font-size:14px}
+.wr-person summary strong{grid-column:1/-1}
+.insight .wr{padding:12px}
+.wr-items{padding-inline:6px}
+}

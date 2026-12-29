@@ -31,6 +31,7 @@ export function TaskConnections({ board }: { board: RefObject<HTMLDivElement | n
     let frame = 0;
 
     function clear() {
+      if (!active) return;
       cancelAnimationFrame(frame);
       active = null;
       setEdges([]);

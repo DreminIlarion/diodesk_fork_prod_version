@@ -1,0 +1,21 @@
+
+.record-editor.record-editor{display:flex;flex-direction:column;max-height:92dvh;max-width:780px;box-shadow:0 20px 70px #0003}
+.record-editor.re-ticket{max-width:1080px}
+.record-editor>div:not(.re-body){flex:none;padding:17px 22px;background:var(--bg-card)}
+.record-editor .re-body{overflow:auto;overscroll-behavior:contain;min-height:0;display:grid;align-items:start;gap:22px;padding:22px}
+.record-editor .re-body>section{min-width:0;display:grid;gap:16px}
+.record-editor .re-body h3{font-size:16px;font-weight:650;color:var(--text-primary)}
+.record-editor .re-body label{color:var(--text-secondary);font-size:14px;font-weight:550}
+.record-editor .re-body input:not([type=file]),.record-editor .re-body textarea{min-width:0;font-size:15px;background:var(--hover-1)}
+.record-editor .re-body :is(input,textarea):focus{outline:2px solid var(--accent-ring);border-color:var(--accent)}
+.re-company .re-body>div{grid-column:1/-1}
+@media(min-width:900px){
+.re-company .re-body{grid-template-columns:1fr 1fr}
+.re-ticket .re-body{grid-template-columns:minmax(0,1.7fr) minmax(315px,1fr)}
+.record-editor .re-body>section+section{padding-left:22px;border-left:1px solid var(--border-color)}
+}
+@media(max-width:899px){
+.record-editor .re-body>section+section{padding-top:18px;border-top:1px solid var(--border-color)}
+.record-editor .re-body,.record-editor>div:not(.re-body){padding:14px}
+.record-editor>div:last-child button{min-width:0;padding-inline:10px}
+}

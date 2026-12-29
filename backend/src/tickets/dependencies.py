@@ -12,7 +12,7 @@ from src.core.database import session_factory
 from src.crm.dependencies import CounterpartyRepoDep
 from src.crm.domain.entities import Counterparty
 from src.crm.infra.repos import SqlCounterpartyRepository
-from src.iam.dependencies import UserRepoDep
+from src.iam.dependencies import CurrentSubjectDep, UserRepoDep
 from src.iam.domain.entities import User
 from src.iam.infra.repos import SqlUserRepository
 from src.projects.dependencies import ProjectMemberRepoDep, ProjectRepoDep
@@ -33,7 +33,7 @@ from .infra.repos import SqlCommentRepository, SqlReactionRepository, SqlTicketR
 from .mappers import map_ticket_to_response
 from .schemas import (
     LegacyTicketSearch,
-    TicketResponse,
+    TicketDetailResponse,
 )
 from datetime import datetime, timezone
 
@@ -165,9 +165,15 @@ CommentServiceDep = Annotated[CommentService, Depends(get_comment_service)]
 ReactionServiceDep = Annotated[ReactionService, Depends(get_reaction_service)]
 
 
-async def get_ticket_or_404(ticket_id: UUID, ticket_repo: TicketRepoDep) -> TicketResponse:
+async def get_ticket_or_404(
+    ticket_id: UUID, ticket_repo: TicketRepoDep, current_subject: CurrentSubjectDep,
+) -> TicketDetailResponse:
     ticket = await get_or_raise_404(ticket_repo.read, ticket_id, Ticket)
-    return map_ticket_to_response(ticket)
+    staff = current_subject.has_any_role(["admin", "support_manager", "support_agent"])
+    return TicketDetailResponse(
+        **map_ticket_to_response(ticket).model_dump(),
+        work_breakdown=ticket.work_by_assignee if staff else None,
+    )
 
 
 def get_legacy_ticket_search_expression(

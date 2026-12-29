@@ -57,7 +57,11 @@ export function useBoardScroll({
     // Horizontal overflow prevents CSS sticky from following the document.
     const top = document.querySelector('.app-content-shift > header')?.getBoundingClientRect().bottom ?? 0;
     const offset = Math.max(0, Math.min(top - rect.top, inner.offsetHeight - 52));
-    inner.style.setProperty('--kc-offset', offset + 'px');
+    // Updating an inherited property on the board invalidates every card on scroll.
+    const transform = 'translateY(' + offset + 'px)';
+    for (const heading of inner.querySelectorAll<HTMLElement>('.kc-heading')) {
+      if (heading.style.transform !== transform) heading.style.transform = transform;
+    }
 
     const hasHorizontalOverflow = contentWidth > viewportWidth + 2;
 
@@ -105,8 +109,13 @@ export function useBoardScroll({
       return;
     }
 
+    let frame = 0;
     const run = () => {
-      requestAnimationFrame(syncBoardScrollbarMetrics);
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        syncBoardScrollbarMetrics();
+      });
     };
 
     run();
@@ -125,6 +134,7 @@ export function useBoardScroll({
     window.addEventListener('scroll', run);
 
     return () => {
+      cancelAnimationFrame(frame);
       ro?.disconnect();
       window.removeEventListener('resize', run);
       window.removeEventListener('scroll', run);

@@ -60,7 +60,7 @@ export function StageTree({stages,users,tasks,projectId,timeline}:Props){
         const title=s?s.execution_order+'. '+s.name:id?'Этап недоступен':'Без этапа';
         const key='stage-'+id;
         const {budget,estimate,fact,pct,missing}=metrics(s,group,now);
-        const rows=taskTree(group,fold).rows;
+        const rows=single || !fold.has(key) ? taskTree(group,fold).rows : [];
         const lastChild=new Map<string,string>();
         for(const row of rows)lastChild.set(parentIdOf(row.task)??'',row.task.id);
         const continuing:boolean[]=[];

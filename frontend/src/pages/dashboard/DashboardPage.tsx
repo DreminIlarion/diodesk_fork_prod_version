@@ -1,3 +1,5 @@
+import {ProjectPulse} from './ui/ProjectPulse';
+import './day.css';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, Bell, MessageCircle, Plus, FolderOpen, Ticket } from 'lucide-react';
@@ -22,12 +24,8 @@ export default function DashboardPage() {
 
   const feed = useQuery({...ticketDirectory,enabled:!!uid,refetchInterval:60000});
   const {active} = homeQueue(feed.data?.items ?? [],staff,uid);
-  const projects = new Map<string,{name:string;count:number}>();
-  for (const ticket of active) {
-    if (!ticket.project?.id) continue;
-    const {id,name} = ticket.project;
-    projects.set(id,{name,count:(projects.get(id)?.count ?? 0)+1});
-  }
+  const reply=active.find(t=>t.status==='waiting');
+  const current=staff?active.find(t=>t.assignee?.id===uid&&t.status==='in_progress'):reply??active.find(t=>t.status==='resolved');
   const date = new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
   const shortcuts = (
           <nav className="hd-panel hd-shortcuts">
@@ -37,12 +35,6 @@ export default function DashboardPage() {
             <Link className="hd-mini" to="/notifications"><Bell size={16}/><span>Уведомления</span>{unreadCount ? <b>{unreadCount}</b> : <ArrowUpRight size={15}/>}</Link>
             <Link className="hd-mini" to="/projects"><FolderOpen size={17}/><span>Проекты</span><ArrowUpRight size={15}/></Link>
             <Link className="hd-mini" to="/support"><MessageCircle size={16}/><span>Поддержка DIO Desk</span><ArrowUpRight size={15}/></Link>
-            {!!projects.size && <div className="hq-projects">
-              <small>Открытые заявки по проектам</small>
-              {[...projects].sort((a,b)=>b[1].count-a[1].count).slice(0,3).map(([id,{name,count}])=><Link className="hd-mini" key={id} state={{fromDashboard:true}} to={'/projects/'+id}>
-                <FolderOpen size={16}/><span>{name}</span><b>{count}</b>
-              </Link>)}
-            </div>}
           </nav>
   );
   return <div className="desk-section hd" data-staff={staff}>
@@ -53,13 +45,21 @@ export default function DashboardPage() {
       feed.isPending ? <p role="status">Загружаем обращения…</p> : <>
 
 
+      {(current||!!unreadCount)&&<div className="day-focus">
+        {current&&<Link state={{fromDashboard:true}} to={'/tickets/'+current.number+(!staff&&reply?'?tab=chat':'')}>
+          <span>{staff?'Продолжить работу':reply?'Поддержка ждёт ответа':'Проверьте решение'}</span>
+          <strong>{current.title}</strong><ArrowUpRight size={17}/>
+        </Link>}
+        {!!unreadCount&&<Link to="/notifications"><Bell size={16}/>Непрочитанные · {unreadCount}</Link>}
+      </div>}
       <div className="hd-grid">
         <div className="hd-column">
           <WorkQueue tickets={active} uid={uid} staff={staff} support={support}/>
           <Changes key={uid} uid={uid} staff={staff} tickets={feed.data.items}/>
         </div>
         <aside>
-          {staff && <PersonalDeadlines/>}
+          {staff && <PersonalDeadlines uid={uid}/>}
+          <ProjectPulse tickets={active} uid={uid} staff={staff}/>
           {shortcuts}
         </aside>
       </div>

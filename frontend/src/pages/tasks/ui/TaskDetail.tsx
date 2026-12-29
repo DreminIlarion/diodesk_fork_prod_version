@@ -382,6 +382,9 @@ export function TaskDetail(props: Parameters<typeof useDetailModel>[0]) {
               <p className="text-sm text-[var(--text-primary)]/50 mt-1 line-clamp-2">
                 {t.title}
               </p>
+              <p className="text-sm text-[var(--text-secondary)] mt-3">
+                Задача исчезнет из рабочих списков, но сохранится в базе. Открытые подзадачи будут отменены.
+              </p>
             </div>
 
             <div className="flex border-t border-[var(--border-color)]">

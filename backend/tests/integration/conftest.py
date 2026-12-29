@@ -1,4 +1,5 @@
 import os
+from types import SimpleNamespace
 
 import pytest
 from ddf.infra.database.sqlalchemy import Base
@@ -51,7 +52,7 @@ def minio_container(minio_secret_key):
 @pytest.fixture(scope="session")
 def postgres_container():
     if ISOLATED:
-        yield "postgresql+asyncpg://postgres:local_checks_only@checks-db/postgres"
+        yield SimpleNamespace(get_connection_url=lambda: "postgresql+asyncpg://postgres:local_checks_only@checks-db/postgres")
         return
     with PostgresContainer(image="postgres:18.6", driver="asyncpg") as postgres:
         yield postgres
@@ -79,7 +80,7 @@ def redis_url(redis_container):
 @pytest.fixture
 async def engine(postgres_container):
     engine = create_async_engine(
-        url=postgres_container if ISOLATED else postgres_container.get_connection_url(), echo=False, pool_pre_ping=True
+        url=postgres_container.get_connection_url(), echo=False, pool_pre_ping=True
     )
     async with engine.begin() as conn:
         await conn.execute(

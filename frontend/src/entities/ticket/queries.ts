@@ -49,6 +49,7 @@ export function useTicketStatus(id?: string) {
       });
       await Promise.all(reading.map(q => client.cancelQueries({ queryKey: q.queryKey, exact: true })));
       const status = ticket.status ?? change.status;
+      void client.invalidateQueries({queryKey:['tickets','directory']});
       const rows = { queryKey: ['tickets', 'rows'] };
       client.setQueriesData<Rows>(rows, data => data && ({
         ...data,

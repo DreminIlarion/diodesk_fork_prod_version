@@ -27,7 +27,7 @@ export const STATUS_TRANSITIONS: Record<string, string[]> = {
   paused: ['in_progress', 'waiting', 'canceled'],
   resolved: ['closed', 'reopened'],
   closed: ['reopened'],
-  reopened: ['open'],
+  reopened: ['open', 'pending_approval'],
   rejected: ['pending_approval'],
   canceled: ['reopened'],
 };
@@ -55,7 +55,7 @@ export const STATUS_DESCRIPTIONS: Record<string, string> = {
   'paused': 'Работа временно приостановлена.',
   'resolved': 'Работа выполнена, ждём подтверждения',
   'closed': 'Заявка закрыта',
-  'reopened': 'Откройте заявку для повторной работы.',
+  'reopened': 'Откройте заявку для повторной работы или отправьте её на согласование.',
   'rejected': 'Заявку можно повторно отправить на согласование.',
   'canceled': 'Заявку можно переоткрыть и вернуть в работу.',
 };

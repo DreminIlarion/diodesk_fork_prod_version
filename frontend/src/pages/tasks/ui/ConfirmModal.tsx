@@ -1,3 +1,4 @@
+import { TaskHoursSummary } from './TaskHoursSummary';
 import { taskStaff, canReviewTask } from '@/entities/session/model/taskAccess';
 import { useAuthStore } from '@/entities/session/model/authStore';
 import { useEffect, useState } from 'react';
@@ -84,10 +85,12 @@ export function ConfirmModal({ intent, model }: { intent: MoveIntent; model: Ret
             <SelectDD value={rid} onChange={setRid} options={reviewers}
               placeholder={reviewers.length ? 'Выберите проверяющего' : 'Нет доступных проверяющих'} icon={UserCheck} searchable disabled={!!step || !reviewers.length}/>
           </div>}
-          {complete && <label className="block">Учтённые часы до текущей сессии · необязательно
+          {(complete || to === 'in_progress') && <TaskHoursSummary task={task}
+            adjustment={complete && hours.trim() && valid ? Number(hours) : null}/>}
+          {complete && <label className="block">Скорректировать ранее учтённые часы · необязательно
             <input inputMode="decimal" value={hours.replace('.', ',')} disabled={!!step}
               onChange={e => setHours(e.target.value.replace(",", "."))} className="mt-1.5 w-full px-3" placeholder="Рассчитать автоматически"/>
-            <small className="block mt-1">Уже учтено · {Number(task.actual_hours ?? 0).toLocaleString('ru-RU',{maximumFractionDigits:3})} ч. Время в работе добавится автоматически.</small>
+            <small className="block mt-1">Оставьте пустым для автоматического расчёта. Таймер прибавится отдельно.</small>
           </label>}
         </div>
         <div className="sticky bottom-0 mt-5 flex flex-wrap items-center justify-end gap-3 bg-[var(--bg-primary)] py-2">

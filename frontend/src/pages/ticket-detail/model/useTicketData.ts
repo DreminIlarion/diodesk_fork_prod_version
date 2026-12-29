@@ -41,6 +41,7 @@ export function useTicketData() {
   const detail = useQuery<Ticket | null>({
     queryKey: ['tickets', 'detail', number],
     enabled: !!number,
+    refetchInterval: 60_000,
     queryFn: async () => {
       const row = cachedTicket(client, number);
       const id = row?.id ?? client.getQueryData<Ticket>(['tickets', 'detail', number])?.id;

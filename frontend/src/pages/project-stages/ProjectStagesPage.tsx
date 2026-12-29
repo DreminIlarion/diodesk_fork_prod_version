@@ -1,4 +1,4 @@
-import { StatusBadge } from './ui/StatusBadge';
+import { CustomerStages } from './ui/CustomerStages';
 import { canViewTasks } from '@/entities/session/model/taskAccess';
 import { ProjectReport } from '@/widgets/project-report/ProjectReport';
 import { useLayoutEffect } from 'react';
@@ -102,14 +102,8 @@ export default function ProjectStagesPage() {
       )}
       {/* CONTENT */}
 
-        {readOnly && screen.type !== 'detail' && <section className="st-panel st-body">
-        {!stages.length && <p>Этапы пока не запланированы.</p>}
-        {stages.map(stage=><button type="button" className="st-record w-full text-left" key={stage.id} onClick={()=>goDetail(stage)}>
-          <div><strong>{stage.execution_order}. {stage.name}</strong>
-          <small>{stage.planned_end ? 'До '+new Date(stage.planned_end).toLocaleDateString('ru-RU') : 'Срок пока не указан'}</small></div>
-          <StatusBadge status={stage.status}/><ArrowUpRight size={17}/>
-        </button>)}
-      </section>}
+      {readOnly && screen.type !== 'detail' && <CustomerStages projectId={projectId}
+        project={project.name} stages={stages} users={users} onOpen={goDetail}/>}
       {!readOnly && screen.type === 'list' && (
           <motion.div key="list" initial={{ opacity: 0 }} animate={{ opacity: 1 }}
             className="st-stack">

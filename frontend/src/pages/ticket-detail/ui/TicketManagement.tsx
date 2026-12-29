@@ -36,7 +36,7 @@ export function TicketManagement({model}: {model: TicketModel}) {
     </div>
     <div className="ts-row">
       <h3>Исполнитель</h3>
-      {canAssign ? <button className="ts-trigger" disabled={updatingStatus || archiving}
+      {canAssign ? <button className="ts-trigger ts-assignee" disabled={updatingStatus || archiving}
         onClick={() => {void loadSupportUsers(); setShowAssigneeModal(true);}}>
         <span className="grid size-7 shrink-0 place-items-center rounded-full"><ProfilePhoto src={model.getAvatar(ticket.assignee_id)}><UserRound size={17}/></ProfilePhoto></span><span>{ticket.assignee_id ? getAssigneeName() : 'Выберите сотрудника'}</span>
         <ChevronDown size={16}/>

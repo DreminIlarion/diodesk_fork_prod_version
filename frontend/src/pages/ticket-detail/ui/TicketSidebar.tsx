@@ -1,3 +1,4 @@
+import { WorkTime } from '@/entities/ticket/ui/WorkTime';
 import { TicketBadge } from '@/entities/ticket/ui/TicketBadge';
 import { CopyValue } from '@/shared/ui/CopyValue';
 import { ProfilePhoto } from '@/shared/ui/ProfilePhoto';
@@ -14,6 +15,10 @@ export function TicketSidebar({ model }: { model: ReturnType<typeof useTicketDet
 
   return (
     <aside className="td-sidebar">
+      <WorkTime ticket={ticket} names={model.isStaff ? id=>{
+        const agent=model.supportUsers.find(u=>u.id===id);
+        return agent?.full_name||agent?.username||actorNames.get(id)||'Бывший исполнитель';
+      }:undefined}/>
       {model.activeTab !== 'manage' && <div className="td-assignee-card bg-[var(--hover-1)] backdrop-blur-sm rounded-xl border border-[var(--border-color)] p-6">
         <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-5 flex items-center gap-3">
           <UserCheck className="w-5 h-5 text-[var(--info)]" /> Исполнитель

@@ -4,12 +4,16 @@ import {dateKey,dateText} from './stageHours';
 
 export function makeScale(stages:Stage[],tasks:Task[],today:string){
   const dates=[...stages.flatMap(s=>[s.planned_start,s.planned_end,s.started_at,s.completed_at]),
-    ...tasks.flatMap(t=>[t.planned_start,t.due_date,t.started_at,t.completed_at])].map(dateKey).filter(Boolean).sort();
+    ...tasks.flatMap(t=>[t.planned_start,t.due_date,t.started_at,t.completed_at])].map(dateKey).filter(Boolean);
   if(!dates.length || tasks.some(t=>t.started_at && !t.completed_at && t.status!=='cancelled') ||
      stages.some(s=>s.started_at && !s.completed_at)) dates.push(today);
-  dates.sort();
+  let start=dates[0],end=start;
+  for(const date of dates){
+    if(date<start)start=date;
+    if(date>end)end=date;
+  }
   const day=86400000;
-  const min=Date.parse(dates[0])-day, span=Date.parse(dates[dates.length-1])+day-min;
+  const min=Date.parse(start)-day, span=Date.parse(end)+day-min;
   const at=(d:string)=>(Date.parse(d)-min)*100/span;
   const ticks=Array.from({length:Math.min(6,span/day+1)},(_,i)=>new Date(min+day*Math.round(i*span/day/Math.min(5,span/day))).toISOString().slice(0,10));
   return {at,ticks,today};

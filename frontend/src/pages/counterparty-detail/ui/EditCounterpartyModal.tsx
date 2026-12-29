@@ -1,3 +1,4 @@
+import '@/shared/ui/recordEditor.css';
 import { singleLine } from '@/shared/lib/displayText';
 import { useMutation } from '@tanstack/react-query';
 import { ActionButton } from '@/shared/ui/ActionButton';
@@ -114,7 +115,7 @@ export function EditCounterpartyModal({
       />
 
       <div
-        className="relative w-full max-w-lg bg-[var(--bg-card)] border border-[var(--border-color)] rounded-2xl overflow-hidden"
+        role="dialog" aria-modal="true" aria-label="Редактирование контрагента" className="record-editor re-company relative w-full max-w-lg bg-[var(--bg-card)] border border-[var(--border-color)] rounded-2xl overflow-hidden"
         style={{ boxShadow: 'var(--shadow-lg)' }}
       >
         <div className="flex items-center justify-between px-6 py-5 border-b border-[var(--border-color)]">
@@ -134,7 +135,7 @@ export function EditCounterpartyModal({
           </button>
         </div>
 
-        <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+        <div className="re-body">
           {error && (
             <div className="p-3 bg-[var(--accent)]/10 border border-[var(--accent)]/30 rounded-xl text-sm text-[var(--accent)] flex items-center gap-2">
               <AlertTriangle
@@ -145,6 +146,7 @@ export function EditCounterpartyModal({
             </div>
           )}
 
+          <section><h3>Реквизиты</h3>
           <div>
             <label className="block text-sm text-[var(--text-primary)]/50 mb-1.5">
               Название{' '}
@@ -191,7 +193,7 @@ export function EditCounterpartyModal({
             />
           </div>
 
-          <div className="grid md:grid-cols-2 gap-4">
+          </section><section><h3>Контакты</h3><div className="grid gap-4">
             <div>
               <label className="block text-sm text-[var(--text-primary)]/50 mb-1.5">
                 Телефон
@@ -253,6 +255,7 @@ export function EditCounterpartyModal({
               />
             </div>
           </div>
+          </section>
         </div>
 
         <div className="flex gap-3 px-6 py-5 border-t border-[var(--border-color)]">

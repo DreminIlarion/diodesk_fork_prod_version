@@ -87,3 +87,30 @@
 }
 
 .ta-controls .date-trigger {width:auto}
+
+.ta-report{font-variant-numeric:tabular-nums;min-width:0;width:100%}
+.ta-report .ta-attention{margin:0 0 16px;padding:12px 16px;border:var(--line);border-left:3px solid var(--accent);background:var(--bg-card)}
+.ta-metrics button{grid-template-rows:1fr auto 1fr;align-items:center;gap:6px;line-height:1.32}
+.ta-metrics button strong{line-height:1.12}
+.ta-grid aside,.ta-grid aside>*,.ta-item>span,.team-grid>*{min-width:0}
+.ta-report .ta-status{grid-template-columns:48% minmax(0,1fr) 4ch}
+.ta-status b,.ta-pair b,.team-row button{white-space:nowrap}
+.team-grid{grid-template-columns:minmax(0,1.8fr) repeat(3,minmax(0,1fr)) minmax(0,1.25fr) minmax(0,1.15fr) minmax(0,1.25fr) minmax(0,1fr)}
+.team-head button{overflow-wrap:normal;line-height:1.35}
+.team-row button{font-weight:550;padding-inline:3px}
+.team-row small{white-space:normal;line-height:1.25;font-weight:400}
+@container(max-width:1100px){
+.team-head{display:none}
+.team-row{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+.team-row strong{grid-column:1/-1}
+.team-row small{display:block;min-height:2.5em;margin-bottom:5px}
+.team-row button:nth-child(6){border:0}
+.team-row button{background:var(--hover-1);margin:2px}
+}
+@container(max-width:720px){
+.team-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ta-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ta-metrics button:first-child{grid-column:1/-1;display:flex;align-items:center}
+.ta-metrics small{display:none}
+.ta-metrics button{grid-template-rows:1fr auto}
+}

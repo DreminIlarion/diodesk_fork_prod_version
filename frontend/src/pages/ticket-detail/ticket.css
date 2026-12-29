@@ -202,3 +202,6 @@
   .td-main .td-title .td-actions button {max-width:100%;white-space:normal;overflow-wrap:anywhere}
   .td-title .td-code {font-size:14px}
 }
+
+.td-assignee > div,.td-assignee > div > div {min-width:0;max-width:100%;overflow-wrap:anywhere}
+.td-assignee > div > div:first-child {overflow:hidden}

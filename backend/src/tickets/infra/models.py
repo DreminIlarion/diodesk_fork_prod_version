@@ -39,6 +39,12 @@ class TicketOrm(EntityMixin, Base):
     status: Mapped[TicketStatus] = mapped_column(Enum(TicketStatus))
     priority: Mapped[Priority] = mapped_column(Enum(Priority))
 
+    working_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    first_worked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    work_seconds: Mapped[float] = mapped_column(server_default="0")
+    work_partial: Mapped[bool] = mapped_column(server_default="false")
+    work_by_assignee: Mapped[dict[str, float]] = mapped_column(JSONB, server_default="{}")
+
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

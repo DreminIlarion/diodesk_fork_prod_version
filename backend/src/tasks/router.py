@@ -2,6 +2,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
 
+from src.employee_work.api import employee_work
 from src.iam.dependencies import CurrentSubjectDep, get_current_subject
 from src.iam.domain.exceptions import PermissionDeniedError
 from src.iam.domain.vo import UserRole
@@ -42,6 +43,11 @@ router = APIRouter(
 )
 v2_router = APIRouter(
     prefix="/tasks", dependencies=[Depends(require_task_staff)], tags=["Задания сотрудникам v2"]
+)
+
+
+router.add_api_route(
+    "/employee-work", employee_work, methods=["GET"], summary="Время по исполнителям заявок и задач"
 )
 
 

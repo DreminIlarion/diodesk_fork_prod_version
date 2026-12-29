@@ -20,6 +20,7 @@ export function WorkPanel({rows,tasks,client,single}:Props){
   }
   const active=rows.filter(r=>r.active);
   const risk=active.filter(r=>r.late);
+  const urgent=risk.filter(r=>!r.agentId);
   const free=active.filter(r=>!r.agentId);
   const waiting=rows.filter(r=>r.waiting);
   const approved=rows.filter(r=>r.approved);
@@ -42,9 +43,12 @@ export function WorkPanel({rows,tasks,client,single}:Props){
       <button key={label} disabled={!items.length} data-tone={tone} onClick={()=>open(label,items)}>
         <span>{label}</span><strong>{items.length}</strong>{!!items.length&&<ChevronRight size={15}/>}
       </button>)}</div>
+    {tasks && !!urgent.length && <button className="wp-urgent" onClick={()=>open('Просрочено без исполнителя',urgent)}>
+      Просрочено без исполнителя · {urgent.length} <ChevronRight size={16}/>
+    </button>}
     {tasks && <div className="wp-time">
-      <button onClick={()=>open('Время по задачам',rows)}>Факт с таймерами <b>{duration(total(rows))}</b></button>
-      <button onClick={()=>open('Задачи с оценкой',plan)}>Оценка <b>{duration(estimate)}</b></button>
+      <button onClick={()=>open('Время по задачам',rows)}>Затрачено <b>{duration(total(rows))}</b></button>
+      <button onClick={()=>open('Задачи с оценкой',plan)}>План по оценённым <b>{duration(estimate)}</b></button>
       <button onClick={()=>open('Без оценки',rows.filter(r=>r.plan==null))}>Без оценки <b>{rows.length-plan.length}</b></button>
       <button onClick={()=>open('Сверх оценки',plan.filter(r=>r.time>r.plan!))}>Сверх оценки <b>{duration(plan.reduce((s,r)=>s+Math.max(0,r.time-r.plan!),0))}</b></button>
     </div>}

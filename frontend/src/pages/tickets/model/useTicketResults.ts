@@ -146,8 +146,13 @@ export function useTicketResults({
       return;
     }
 
+    let frame = 0;
     const run = () => {
-      requestAnimationFrame(syncBoardScrollbarMetrics);
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        syncBoardScrollbarMetrics();
+      });
     };
 
     run();
@@ -166,6 +171,7 @@ export function useTicketResults({
     window.addEventListener('scroll', run);
 
     return () => {
+      cancelAnimationFrame(frame);
       ro?.disconnect();
       window.removeEventListener('resize', run);
       window.removeEventListener('scroll', run);

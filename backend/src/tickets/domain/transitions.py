@@ -63,6 +63,7 @@ register_transition(
 # Повторная отправка на согласование
 register_transition(
     TicketStatus.REJECTED,
+    TicketStatus.REOPENED,
     action=TicketAction.SUBMIT_FOR_APPROVAL,
     to=TicketStatus.PENDING_APPROVAL,
 )

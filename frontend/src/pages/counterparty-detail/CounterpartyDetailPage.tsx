@@ -58,7 +58,7 @@ function CounterpartyDetail() {
 
   return (
     <div className="pd-page cp-detail">
-      <div className="pd-content">
+      <div className="pd-content" style={activeTab==='info'?undefined:{gridTemplateColumns:'minmax(0,1fr)'}}>
         <div className="pd-main">
           <header className="pd-header">
             {fromProduct || fromTicketForm || fromTicket || fromSearch ? <button className="pd-back" onClick={() => navigate(-1)} aria-label={backLabel} title={backLabel}>
@@ -106,9 +106,12 @@ function CounterpartyDetail() {
               <Plus size={17} />Создать заявку
             </ActionLink>
           </nav>
-      <TicketInsights tickets={model.tickets} title="Аналитика контрагента"/>
+
           <nav className="pd-tabs" aria-label="Разделы контрагента">
-            {tabs.filter(tab => !tab.hidden && tab.id !== 'history').map(tab => (
+            {tabs.filter(tab => !tab.hidden && tab.id !== 'history').sort((a,b)=>{
+                const order=['info','tickets','projects','products','contracts','contact','customers','branches'];
+                return order.indexOf(a.id)-order.indexOf(b.id);
+              }).map(tab => (
               <button key={tab.id} aria-pressed={activeTab === tab.id} onClick={() => setActiveTab(tab.id)}>
                 <tab.icon size={17} />
                 {tab.label}
@@ -116,9 +119,13 @@ function CounterpartyDetail() {
               </button>
             ))}
           </nav>
+          {activeTab==='tickets'&&<details className="cp-insights">
+            <summary>Аналитика заявок</summary>
+            <TicketInsights tickets={model.tickets} title="Аналитика контрагента"/>
+          </details>}
           <CounterpartyTabs model={{ ...model, counterparty }} />
         </div>
-        <CounterpartySidebar model={{ ...model, counterparty }} />
+        {activeTab==='info' && <CounterpartySidebar model={{ ...model, counterparty }} />}
       </div>
 
       {/* Модалки */}

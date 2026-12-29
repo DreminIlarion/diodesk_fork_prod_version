@@ -65,6 +65,12 @@ class Ticket(AggregateRoot):
     status: TicketStatus
     priority: Priority
 
+    working_since: datetime | None = None
+    first_worked_at: datetime | None = None
+    work_seconds: float = 0
+    work_partial: bool = False
+    work_by_assignee: dict[str, float] = field(default_factory=dict)
+
     approved_at: datetime | None = None
     resolved_at: datetime | None = None
     closed_at: datetime | None = None
@@ -79,6 +85,18 @@ class Ticket(AggregateRoot):
 
         if self.stage_id is not None and self.project_id is None:
             raise InvalidStateError("Ticket stage requires a project")
+
+    def _stop_work(self, now: datetime) -> None:
+        if self.working_since is None:
+            return
+        elapsed = max(0.0, (now - self.working_since).total_seconds())
+        self.work_seconds += elapsed
+        if self.assignee_id:
+            key = str(self.assignee_id)
+            self.work_by_assignee = {
+                **self.work_by_assignee, key: self.work_by_assignee.get(key, 0) + elapsed
+            }
+        self.working_since = None
 
     def _perform(self, action: TicketAction, actor_id: UUID, *args) -> None:
         """Выполняет переход в новое состояние."""
@@ -101,6 +119,12 @@ class Ticket(AggregateRoot):
 
         old_status = self.status
         self.status = transition.to
+        if old_status != self.status:
+            self._stop_work(self.updated_at)
+            if self.status == TicketStatus.IN_PROGRESS:
+                self.working_since = self.updated_at
+                if not self.first_worked_at and not self.work_partial:
+                    self.first_worked_at = self.updated_at
 
         self.register_event(
             TicketStatusChanged(
@@ -262,6 +286,7 @@ class Ticket(AggregateRoot):
             return
 
         self.deleted_at = current_datetime()
+        self._stop_work(self.deleted_at)
         self.updated_at = current_datetime()
 
         self.register_event(
@@ -396,6 +421,10 @@ class Ticket(AggregateRoot):
         if self.assignee_id == assignee_id:
             return
 
+        if self.working_since is not None:
+            now = current_datetime()
+            self._stop_work(now)
+            self.working_since = now
         old_assignee = self.assignee_id
         self.assignee_id = assignee_id
 

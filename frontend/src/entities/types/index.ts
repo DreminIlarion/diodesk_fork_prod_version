@@ -337,7 +337,15 @@ interface TicketPerson {
   roles?: string[];
 }
 
-export interface Ticket {
+export interface TicketWork {
+  first_worked_at?: string | null;
+  working_since?: string | null;
+  work_seconds?: number;
+  work_partial?: boolean;
+}
+
+export interface Ticket extends TicketWork {
+  work_breakdown?: Record<string,number> | null;
   updated_at: string;
   work_type?: string | null;
   stage_id?: string | null;
@@ -367,7 +375,8 @@ export interface Ticket {
 }
 
 // Заявка (краткая, из GET /tickets списка)
-export interface TicketListItem {
+export interface TicketListItem extends TicketWork {
+  my_work_seconds?: number | null;
   resolved_at?: string | null;
   approved_at?: string | null;
   stage_id?: string | null;

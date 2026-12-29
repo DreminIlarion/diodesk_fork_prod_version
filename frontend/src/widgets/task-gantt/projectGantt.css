@@ -41,3 +41,6 @@
 .pg [data-drop=true]{background:#29866822;box-shadow:inset 0 0 0 2px #298668}
 .pg .sp-transfer{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:90;background:var(--bg-card);border:1px solid var(--border-color);padding:12px;border-radius:14px;display:flex;align-items:center;gap:10px}
 .pg .sp-transfer div{padding:10px;border:1px solid var(--border-color);border-radius:8px}
+
+.pg-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.pg-top .pg-legend{flex:1 1 540px;padding:0}

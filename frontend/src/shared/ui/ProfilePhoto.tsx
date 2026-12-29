@@ -13,7 +13,8 @@ export function ProfilePhoto({ src, children }: ProfilePhotoProps) {
     <img
       src={src}
       alt=""
-      className="h-full w-full rounded-[inherit] object-cover"
+      className="block h-full w-full min-h-0 min-w-0 max-h-full max-w-full rounded-[inherit] object-cover"
+      style={{aspectRatio:"1 / 1",contain:"size"}}
       onError={() => setFailed(src)}
     />
   );

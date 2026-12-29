@@ -27,15 +27,6 @@ export default function TasksPage() {
 
 function TasksBoard() {
   const model = useTasksModel();
-  const [scrolled, setScrolled] = useState(false);
-  useLayoutEffect(() => {
-    const update = () => setScrolled(window.scrollY > 320 ||
-      Array.from(page.current?.querySelectorAll('[data-scroll-area]') ?? []).some(el => el.scrollTop > 320) ||
-      (page.current?.getBoundingClientRect().top ?? 0) < -320);
-    document.addEventListener('scroll', update, true);
-    update();
-    return () => document.removeEventListener('scroll', update, true);
-  }, [model.viewMode]);
   const page = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const header = document.querySelector<HTMLElement>('.app-content-shift > header');
@@ -58,11 +49,7 @@ function TasksBoard() {
 
   return (
     <div ref={page} data-view={viewMode} className="desk-section desk-board flex flex-col" onDragEnd={onDE}>
-      {scrolled && <button aria-label="Наверх" title="Наверх" className="fixed bottom-12 right-6 z-40 grid size-11 place-items-center rounded-full border border-[var(--border-color)] bg-[var(--bg-card)] shadow-lg hover:text-[var(--accent)]"
-        onClick={() => {
-          page.current?.querySelectorAll('[data-scroll-area]').forEach(el => el.scrollTo({top:0, behavior:'smooth'}));
-          page.current?.scrollIntoView({block:'start', behavior:'smooth'});
-        }}><ArrowUp size={21}/></button>}
+      <ScrollTop page={page} viewMode={viewMode}/>
       <TasksToolbar model={model} />
 
       <TaskBoardFilters model={model} />
@@ -253,4 +240,22 @@ function TasksBoard() {
       )}
     </div>
   );
+}
+
+
+function ScrollTop({page,viewMode}:{page:React.RefObject<HTMLDivElement|null>;viewMode:string}) {
+  const [scrolled, setScrolled] = useState(false);
+  useLayoutEffect(() => {
+    const update = () => setScrolled(window.scrollY > 320 ||
+      Array.from(page.current?.querySelectorAll('[data-scroll-area]') ?? []).some(el => el.scrollTop > 320) ||
+      (page.current?.getBoundingClientRect().top ?? 0) < -320);
+    document.addEventListener('scroll', update, true);
+    update();
+    return () => document.removeEventListener('scroll', update, true);
+  }, [page,viewMode]);
+  return scrolled ? <button aria-label="Наверх" title="Наверх" className="fixed bottom-12 right-6 z-40 grid size-11 place-items-center rounded-full border border-[var(--border-color)] bg-[var(--bg-card)] shadow-lg hover:text-[var(--accent)]"
+        onClick={() => {
+          page.current?.querySelectorAll('[data-scroll-area]').forEach(el => el.scrollTo({top:0, behavior:'smooth'}));
+          page.current?.scrollIntoView({block:'start', behavior:'smooth'});
+        }}><ArrowUp size={21}/></button> : null;
 }

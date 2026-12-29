@@ -12,3 +12,8 @@
 .td-people span { flex:1; min-width:0; overflow-wrap:anywhere; }
 .td-picker small,.td-picker p { display:block; font-size:14px; color:var(--text-secondary); }
 .td-picker footer { border-top:1px solid var(--border-color); padding-top:14px; }
+
+.td-picker footer {flex-wrap:wrap}
+.td-people button > b {overflow:hidden;grid-template-columns:minmax(0,1fr)}
+.td-people button > span {white-space:normal}
+.td-picker header,.td-picker footer,.td-picker > div {min-width:0;overflow-wrap:anywhere}

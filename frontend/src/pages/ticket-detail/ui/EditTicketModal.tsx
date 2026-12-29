@@ -1,3 +1,4 @@
+import '@/shared/ui/recordEditor.css';
 import { singleLine } from '@/shared/lib/displayText';
 import { PRIORITY_OPTIONS } from '@/entities/ticket/presentation';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
@@ -21,7 +22,7 @@ export function EditTicketModal({ model }: { model: ReturnType<typeof useTicketD
         onClick={() => !savingEdit && setShowEditModal(false)}
       />
       <div
-        className="relative w-full max-w-3xl max-h-[90vh] flex flex-col bg-[var(--bg-card)] border border-[var(--border-color)] rounded-2xl overflow-hidden"
+        className="record-editor re-ticket relative w-full max-w-3xl max-h-[90vh] flex flex-col bg-[var(--bg-card)] border border-[var(--border-color)] rounded-2xl overflow-hidden"
         style={{ boxShadow: 'var(--shadow-lg)' }}
       >
         <div className="flex items-center justify-between px-6 py-5 border-b border-[var(--border-color)] bg-[var(--hover-1)] flex-shrink-0">
@@ -42,7 +43,7 @@ export function EditTicketModal({ model }: { model: ReturnType<typeof useTicketD
           </button>
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-6">
+        <div className="re-body"><section><h3>Обращение</h3>
           <div>
             <label className="block text-base font-medium text-[var(--text-primary)]/70 mb-2">
               Тема <span className="text-[var(--accent)]">*</span>
@@ -55,6 +56,14 @@ export function EditTicketModal({ model }: { model: ReturnType<typeof useTicketD
             />
           </div>
 
+          <div>
+            <label className="block text-base font-medium text-[var(--text-primary)]/70 mb-2">
+              Описание
+            </label>
+            <TicketEditor blocks={editDescBlocks} onChange={setEditDescBlocks} />
+          </div>
+
+          </section><section><h3>Параметры</h3>
           {ticket.project_id && (
             <div>
               <label htmlFor="edit-ticket-stage" className="block text-base font-medium mb-2">Этап проекта</label>
@@ -79,17 +88,10 @@ export function EditTicketModal({ model }: { model: ReturnType<typeof useTicketD
           )}
 
           <div>
-            <label className="block text-base font-medium text-[var(--text-primary)]/70 mb-2">
-              Описание
-            </label>
-            <TicketEditor blocks={editDescBlocks} onChange={setEditDescBlocks} />
-          </div>
-
-          <div>
             <label className="block text-base font-medium text-[var(--text-primary)]/70 mb-3">
               Приоритет
             </label>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2  gap-2">
               {PRIORITY_OPTIONS.map((p) => (
                 <button
                   key={p.value}
@@ -167,6 +169,7 @@ export function EditTicketModal({ model }: { model: ReturnType<typeof useTicketD
               </button>
             </div>
           </div>
+          </section>
         </div>
 
         <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-[var(--border-color)] bg-[var(--hover-1)] flex-shrink-0">

@@ -1,3 +1,4 @@
+import '@/shared/ui/recordEditor.css';
 import { displayText, singleLine } from '@/shared/lib/displayText';
 import { directories } from '@/entities/api/directories';
 import { ActionButton } from '@/shared/ui/ActionButton';
@@ -150,7 +151,7 @@ export function ProjectEditModal({
       />
 
       <div
-        className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)]"
+        className="record-editor relative w-full max-w-2xl overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--bg-card)]"
         style={{ boxShadow: 'var(--shadow-lg)' }}
       >
         <div className="flex items-center justify-between gap-4 border-b border-[var(--border-color)] px-6 py-5">
@@ -183,7 +184,7 @@ export function ProjectEditModal({
           </button>
         </div>
 
-        <div className="max-h-[70vh] space-y-5 overflow-y-auto p-6">
+        <div className="re-body"><section><h3>О проекте</h3>
           <div>
             <label className="block mb-2 text-sm font-medium text-[var(--text-secondary)]">
               Название <span className="text-[var(--accent)]">*</span>
@@ -233,7 +234,7 @@ export function ProjectEditModal({
 
                 {canChangeCreator && (
                   <ProjectUserPicker
-                    label="Ответственный проекта"
+                    label="Ответственный"
                     value={creatorId}
                     options={users}
                     loading={loadingUsers}
@@ -251,7 +252,7 @@ export function ProjectEditModal({
               )}
             </div>
           )}
-        </div>
+          </section></div>
 
         <div className="flex justify-end gap-3 border-t border-[var(--border-color)] px-6 py-4">
           <button
